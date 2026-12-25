@@ -151,10 +151,13 @@ func _build_shell() -> void:
     var nav := HBoxContainer.new()
     nav.add_theme_constant_override("separation", 5)
     layout.add_child(nav)
+    var nav_font_size := 11 if get_viewport_rect().size.x < 600.0 else 15
     for item in ["BERANDA", "TIM", "PEMAIN", "SKILL", "PENGATURAN"]:
         var button := Button.new()
         button.text = item
         button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        button.custom_minimum_size.y = 42
+        button.add_theme_font_size_override("font_size", nav_font_size)
         button.pressed.connect(_on_nav.bind(item))
         nav.add_child(button)
 
