@@ -2,12 +2,23 @@ name: TARKAM SORE Android APK
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "export_presets.cfg"
+      - "project.godot"
+      - "**/*.gd"
+      - "**/*.tscn"
+      - ".github/workflows/android-apk.yml"
   push:
     branches:
       - main
     paths:
       - "export_presets.cfg"
       - "project.godot"
+      - "**/*.gd"
+      - "**/*.tscn"
       - ".github/workflows/android-apk.yml"
 
 permissions:
