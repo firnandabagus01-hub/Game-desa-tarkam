@@ -943,7 +943,7 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
         var facing_ball := -bot.global_transform.basis.z
         var to_ball := ball.global_position - bot.global_position
         to_ball.y = 0.0
-        var can_challenge := not bot.get_meta("keeper", false) and tackle_timer <= 0.0 and tackle_distance < 1.22 and ball.global_position.y < 1.15 and ball.linear_velocity.length() < 5.8 and to_ball.length_squared() > 0.01 and facing_ball.dot(to_ball.normalized()) > -0.15
+        var can_challenge: bool = not bot.get_meta("keeper", false) and tackle_timer <= 0.0 and tackle_distance < 1.22 and ball.global_position.y < 1.15 and ball.linear_velocity.length() < 5.8 and to_ball.length_squared() > 0.01 and facing_ball.dot(to_ball.normalized()) > -0.15
         if can_challenge:
             var clearance_direction := Vector3(0, 0, -1.0 if chasing_team else 1.0)
             var side_pressure := signf(bot.global_position.x - ball.global_position.x) * 0.18
