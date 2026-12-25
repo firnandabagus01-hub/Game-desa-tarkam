@@ -191,7 +191,7 @@ func _build_spectators():
     for i in range(12):
         var side := -1.0 if i < 6 else 1.0
         var index := i % 6
-        var pos := Vector3(-13.0 + index * 5.0, 0, side * 18.5)
+        var pos := Vector3(-10.0 + index * 4.0, 0, side * 23.5)
         _spectator(pos, i % 2 == 0)
 
 func _spectator(pos: Vector3, alternate: bool):
