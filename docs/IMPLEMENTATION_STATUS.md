@@ -28,7 +28,8 @@ This document tracks code integration separately from final runtime verification
 - Procedural locomotion, acceleration, turning, and action poses for pass, shot, tackle, and skills.
 - Tackle action has a cooldown; hit opponents enter a temporary fall state and play a recovery pose before returning to AI movement.
 - Nine skill entries: Step Over, Body Feint, Roulette, Elastico, Rainbow Flick, Heel Flick, Nutmeg, Bicycle Kick, and Power Shot.
-- Skills trigger color-coded expanding glow bursts in addition to the dedicated procedural player poses and ball/body impulses.\n- Original procedural offline sound cues for whistle, kick, tackle, goal, and skill actions.
+- Skills trigger color-coded expanding glow bursts in addition to the dedicated procedural player poses and ball/body impulses.
+- Original procedural offline sound cues for whistle, kick, tackle, goal, and skill actions.
 - A quiet, generated village crowd ambience loop plays during matches and stops when returning to the main menu.
 - Master audio volume is adjustable from settings and saved locally for future sessions.
 
@@ -44,8 +45,8 @@ This document tracks code integration separately from final runtime verification
 - Returning to the main menu preserves the five-player home roster.
 - Both AI teams have per-player kick cooldowns and can attempt shots toward the opposing goal when close to a slow ball.
 - Non-chasing outfield AI players from both teams adjust their support positions relative to the ball.
-- After a goal, both formations are restored, velocities and AI cooldowns are cleared, and the ball returns to the center for the next kickoff.
-- Side-line exits are identified as throw-in restarts. Goal-line exits outside the goal mouth use a neutral restart because last-touch ownership is not yet tracked; corner and goal-kick awards are not claimed as implemented.
+- After a goal, both formations are restored, velocities and AI cooldowns are cleared, and the next kickoff is awarded to the team that conceded.
+- Side-line exits become throw-ins; goal-line exits distinguish corners from goal kicks using last-touch ownership.
 
 ## AI possession and restart improvements
 
@@ -74,8 +75,10 @@ This document tracks code integration separately from final runtime verification
 - Actual touch layout across the device's aspect ratio and safe areas (responsive layout is implemented but still needs device review).
 - Performance, thermal behavior, memory use, and stable frame rate.
 - Ball collision, goal/restart edge cases, and AI behavior during a full match.
-- Crowd ambience and original menu music are not yet integrated.\n- A production skeletal rig and motion-captured animation set are not yet integrated; current movement is procedural.\n- Automated ARM64 Android debug APK export preset and GitHub Actions workflow are configured; APK generation and installation are still pending.
+- Generated village crowd ambience and match sound effects are integrated; original menu music remains future work.
+- A production skeletal rig and motion-captured animation set are not yet integrated; current movement is procedural.
+- Android ARM64 debug APK export is automated. Development APK version 0.1.2 exported and passed signature verification; version 0.1.3 with the original app icon is currently building.
 
 ## Final verification policy
 
-Do not mark the game complete based only on source changes or a successful GitHub commit. The Godot 4.4.1 import and headless runtime check passed on commit `c5b98e54f8b053b200ddb6214e48c4e6a3f45476` (GitHub Actions run 24). Complete the Android device review, resolve any device-only issues, then export and install an APK for the final device check.
+Do not mark the game complete based only on source changes or a successful GitHub commit. Godot 4.4.1 import, script parsing, and headless main-scene runtime have passed on the latest gameplay revision (GitHub Actions run 68). Android ARM64 APK export has succeeded on an earlier development revision; final completion still requires installing the latest APK and reviewing touch controls, visuals, performance, and a full match on the target Android device.
