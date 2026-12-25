@@ -1,4 +1,5 @@
 extends Node3D
+class_name TarkamPlayerVisual
 
 var age_scale := 1.0
 var shirt_color := Color(0.08, 0.28, 0.92)
