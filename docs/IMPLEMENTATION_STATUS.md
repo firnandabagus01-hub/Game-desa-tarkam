@@ -47,6 +47,13 @@ This document tracks code integration separately from final runtime verification
 - Goal-line exits outside the goal mouth now distinguish corner kicks from goal kicks based on the last-touch team.
 - Restart decisions are represented by the ball placement and match message; dedicated set-piece player formations, throw-in animations, and restart execution controls remain future work.
 
+## Defensive AI and goalkeeper response
+
+- Outfield AI can mark nearby opposing players when play enters its own half, and returns to supporting lanes when defending pressure is lower.
+- Goalkeepers respond to nearby dangerous balls with lateral dive movement, a fall action pose, and a clearance.
+- The current keeper save is a procedural approximation, not a full hand-catching or skeletal dive animation.
+- Dedicated set-piece execution and player assignment remain future work.
+
 ## Validation results
 
 - **Passed:** Godot 4.4.1 project import and script parsing through GitHub Actions.
