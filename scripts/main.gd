@@ -500,7 +500,10 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
         direction.y = 0
         if direction.length() > 0.8:
             direction = direction.normalized()
-            var ai_speed := 3.1 if chasing_team else 2.8
+            var opponent_scale := 1.0
+            if not chasing_team and match_config != null:
+                opponent_scale = [0.88, 1.0, 1.18][clampi(match_config.difficulty - 1, 0, 2)]
+            var ai_speed := (3.1 if chasing_team else 2.8) * opponent_scale
             bot.velocity.x = move_toward(bot.velocity.x, direction.x * ai_speed, 12.0 * delta)
             bot.velocity.z = move_toward(bot.velocity.z, direction.z * ai_speed, 12.0 * delta)
         else:
