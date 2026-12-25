@@ -279,7 +279,12 @@ func _attach_player_components(actor: CharacterBody3D) -> void:
         skills.configure(actor, ball, actor.get_node("AnimationDriver") as Node)
 
 func _switch_player() -> void:
-    if not home_team.any(func(entry): return entry["node"] == player):
+    var player_is_listed := false
+    for entry in home_team:
+        if entry["node"] == player:
+            player_is_listed = true
+            break
+    if not player_is_listed:
         home_team.append({"node": player, "home": player.global_position})
     var candidate: CharacterBody3D
     var nearest := INF
