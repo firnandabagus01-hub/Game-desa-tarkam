@@ -812,6 +812,7 @@ func _restart_match() -> void:
     result_panel.visible = false
     match_flow.start_match()
     set_physics_process(true)
+    _start_restart("KICK OFF", true, Vector3(0, 0.45, 0))
 
 func _return_to_menu() -> void:
     result_panel.visible = false
