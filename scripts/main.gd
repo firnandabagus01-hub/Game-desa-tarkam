@@ -474,6 +474,9 @@ func _on_tackle() -> void:
             opponent = actor
     if opponent == null:
         return
+    var opponent_animation := opponent.get_node_or_null("AnimationDriver")
+    if opponent_animation != null and opponent_animation.has_method("play_action"):
+        opponent_animation.play_action(TarkamAnimationDriver.Motion.FALL, 0.52)
     match_stats["tackles"] = int(match_stats.get("tackles", 0)) + 1
     var lunge_direction := opponent.global_position - player.global_position
     lunge_direction.y = 0
