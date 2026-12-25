@@ -470,7 +470,8 @@ func _set_rigged_bone_pose(fragment: String, axis: Vector3, angle: float) -> voi
     for bone_name in rigged_bone_indices.keys():
         if str(bone_name).ends_with(wanted) or str(bone_name) == wanted:
             var bone_index: int = int(rigged_bone_indices[bone_name])
-            rigged_skeleton.set_bone_pose_rotation(bone_index, Quaternion(axis.normalized(), angle))
+            var animated_pose: Quaternion = rigged_skeleton.get_bone_pose_rotation(bone_index)
+            rigged_skeleton.set_bone_pose_rotation(bone_index, animated_pose * Quaternion(axis.normalized(), angle))
             return
 
 func _process_rigged_pose() -> void:
