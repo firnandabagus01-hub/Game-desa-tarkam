@@ -366,6 +366,19 @@ func _on_shoot():
     target.y = 0
     ball.apply_central_impulse(target.normalized() * 10.0 + Vector3.UP * 2.5)
 
+func _update_dribble() -> void:
+    if not is_instance_valid(player) or not is_instance_valid(ball):
+        return
+    if not is_instance_valid(player_skills) or not player_skills.active_skill.is_empty():
+        return
+    var speed := Vector2(player.velocity.x, player.velocity.z).length()
+    if speed < 0.25 or player.global_position.distance_to(ball.global_position) > 1.55:
+        return
+    var forward := -player.global_transform.basis.z
+    var target := player.global_position + forward * 0.82 + Vector3.UP * 0.30
+    var correction := (target - ball.global_position) * 22.0 - ball.linear_velocity * 4.5
+    ball.apply_central_force(correction)
+
 func _on_skill_pressed() -> void:
     if not is_instance_valid(player_skills) or not is_instance_valid(skill_select):
         return
@@ -559,6 +572,7 @@ func _physics_process(_delta):
     player.velocity.x = move_toward(player.velocity.x, desired_velocity.x, 18.0 * _delta)
     player.velocity.z = move_toward(player.velocity.z, desired_velocity.z, 18.0 * _delta)
     player.move_and_slide()
+    _update_dribble()
     var actual_speed := Vector2(player.velocity.x, player.velocity.z).length()
     if actual_speed > 0.2:
         var target_angle := atan2(-player.velocity.x, -player.velocity.z)
