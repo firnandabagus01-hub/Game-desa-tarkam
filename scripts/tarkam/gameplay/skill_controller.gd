@@ -44,7 +44,7 @@ func request_skill(skill_id: String) -> bool:
     remaining_time = float(SKILLS[skill_id]["duration"])
     cooldown_time = float(SKILLS[skill_id]["cooldown"])
     if is_instance_valid(animation_driver) and animation_driver.has_method("play_action"):
-        animation_driver.play_action(6, remaining_time)
+        animation_driver.play_action(8, remaining_time)
     _apply_skill_impulse(skill_id)
     skill_started.emit(skill_id)
     return true
