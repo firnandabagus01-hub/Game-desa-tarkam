@@ -129,6 +129,9 @@ func make_character(tint: Color, at: Vector3, is_keeper := false) -> CharacterBo
 
 func make_player():
     player = make_character(Color(0.08, 0.28, 0.92), Vector3(0, 0.08, 8))
+    var visual := player.get_node_or_null("BodyVisual") as TarkamPlayerVisual
+    if visual != null:
+        visual.set_jersey_number(10)
 
 func make_ball():
     ball = RigidBody3D.new()
@@ -194,6 +197,7 @@ func _apply_ai_appearance(actor: CharacterBody3D, index: int, primary: Color, se
     var skin_tones := [0, 1, 2, 3]
     var hair_styles := [0, 1, 2]
     visual.set_appearance(2, primary, secondary, skin_tones[index % skin_tones.size()], hair_styles[index % hair_styles.size()])
+    visual.set_jersey_number(index + 1)
 
 func _attach_player_components(actor: CharacterBody3D) -> void:
     if actor.get_node_or_null("AnimationDriver") == null:
