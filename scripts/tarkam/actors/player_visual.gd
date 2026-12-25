@@ -25,6 +25,10 @@ var skin_parts: Array[MeshInstance3D] = []
 var hair_visual: MeshInstance3D
 var hair_style_index := 0
 var skin_tone_index := 1
+var hair_locks: Array[Node3D] = []
+var shirt_hem_flaps: Array[Node3D] = []
+var shorts_side_flaps: Array[Node3D] = []
+var motion_intensity := 0.0
 
 func configure(age_group: int, tint: Color) -> void:
     age_scale = [0.78, 0.91, 1.0][clampi(age_group, 0, 2)]
@@ -50,6 +54,14 @@ func set_appearance(age_group: int, tint: Color, secondary_tint: Color = Color("
         var hair_mesh := hair_visual.mesh as SphereMesh
         if hair_mesh != null:
             hair_mesh.height = [0.23, 0.30, 0.18][hair_style_index]
+    for flap in shirt_hem_flaps:
+        var flap_mesh := flap.get_child(0) as MeshInstance3D
+        if flap_mesh != null:
+            flap_mesh.material_override = TarkamCharacterMaterials.fabric(shirt_color, 0)
+    for flap in shorts_side_flaps:
+        var flap_mesh := flap.get_child(0) as MeshInstance3D
+        if flap_mesh != null:
+            flap_mesh.material_override = TarkamCharacterMaterials.fabric(secondary_color, 1)
 
 func _ready() -> void:
     _build_character()
@@ -131,6 +143,8 @@ func _build_character() -> void:
     hair.material_override = _make_material([Color("#100e0d"), Color("#211712"), Color("#302018")][hair_style_index])
     hair_visual = hair
     add_child(hair)
+    _build_hair_locks()
+    _build_loose_clothing()
     shorts = _add_capsule(self, 0.22, 0.48, secondary_color, Vector3(0, 0.82, 0))
     shorts.material_override = TarkamCharacterMaterials.fabric(secondary_color, 1)
     shorts.name = "Shorts"
@@ -204,8 +218,40 @@ func _build_character() -> void:
         skin_parts.append(_add_capsule(right_elbow, 0.018, 0.105, skin, Vector3(-0.052 + finger * 0.034, -0.405, -0.045)))
     skin_parts.append(_add_capsule(right_elbow, 0.018, 0.09, skin, Vector3(0.085, -0.355, -0.005)))
 
+func _build_hair_locks() -> void:
+    var hair_root := Node3D.new()
+    hair_root.name = "LooseHair"
+    hair_root.position = Vector3(0, 2.075, -0.015)
+    add_child(hair_root)
+    var lock_color := [Color("#100e0d"), Color("#211712"), Color("#302018")][hair_style_index]
+    for i in range(5):
+        var lock := _add_capsule(hair_root, 0.045, 0.17, lock_color, Vector3(-0.15 + float(i) * 0.075, 0.015, -0.105))
+        lock.rotation.z = -0.18 + float(i) * 0.09
+        hair_locks.append(lock)
+
+func _build_loose_clothing() -> void:
+    # Small independent fabric panels make hems react instead of behaving like rigid armor.
+    for side in [-1.0, 1.0]:
+        var shirt_flap := Node3D.new()
+        shirt_flap.name = "ShirtHemFlap"
+        shirt_flap.position = Vector3(side * 0.205, 0.91, -0.015)
+        add_child(shirt_flap)
+        var shirt_panel := _add_box(shirt_flap, "FabricHem", Vector3(0.14, 0.19, 0.045), shirt_color, Vector3(0, -0.045, 0))
+        shirt_panel.material_override = TarkamCharacterMaterials.fabric(shirt_color, 0)
+        shirt_hem_flaps.append(shirt_flap)
+        var shorts_flap := Node3D.new()
+        shorts_flap.name = "ShortsHemFlap"
+        shorts_flap.position = Vector3(side * 0.17, 0.70, -0.012)
+        add_child(shorts_flap)
+        var shorts_panel := _add_box(shorts_flap, "ShortsHem", Vector3(0.12, 0.16, 0.045), secondary_color, Vector3(0, -0.025, 0))
+        shorts_panel.material_override = TarkamCharacterMaterials.fabric(secondary_color, 1)
+        shorts_side_flaps.append(shorts_flap)
+
 func set_locomotion(speed: float) -> void:
     walk_amount = clampf(speed / 5.8, 0.0, 1.0)
+
+func set_motion_intensity(value: float) -> void:
+    motion_intensity = clampf(value, 0.0, 1.0)
 
 func set_action_pose(action_id: int, progress: float) -> void:
     action_pose_id = action_id
@@ -221,6 +267,18 @@ func _process(delta: float) -> void:
     var counter_swing := cos(walk_phase) * walk_amount
     var stride_lift := absf(cos(walk_phase)) * walk_amount * 0.045
     position.y = stride_lift + sin(walk_phase * 2.0) * walk_amount * 0.012
+    var fabric_flutter := (0.025 + motion_intensity * 0.075) * walk_amount
+    for i in range(shirt_hem_flaps.size()):
+        var side_phase := 1.0 if i == 0 else -1.0
+        shirt_hem_flaps[i].rotation.x = sin(walk_phase + side_phase * 0.7) * fabric_flutter
+        shirt_hem_flaps[i].rotation.z = side_phase * (0.025 + absf(sin(walk_phase)) * fabric_flutter * 0.7)
+    for i in range(shorts_side_flaps.size()):
+        var side_phase := 1.0 if i == 0 else -1.0
+        shorts_side_flaps[i].rotation.x = sin(walk_phase + side_phase) * fabric_flutter * 0.8
+        shorts_side_flaps[i].rotation.z = side_phase * absf(cos(walk_phase)) * fabric_flutter * 0.35
+    for i in range(hair_locks.size()):
+        hair_locks[i].rotation.x = sin(walk_phase * 0.7 + float(i) * 0.6) * (0.025 + motion_intensity * 0.08) * walk_amount
+        hair_locks[i].rotation.z = sin(walk_phase * 0.5 + float(i)) * 0.035 * walk_amount
 
     if left_leg != null:
         var left_action := 0.0
