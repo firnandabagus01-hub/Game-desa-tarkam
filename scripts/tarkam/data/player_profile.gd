@@ -5,8 +5,8 @@ enum AgeGroup { CHILD, TEEN, ADULT }
 
 @export var player_name: String = "Pemain Baru"
 @export var age_group: AgeGroup = AgeGroup.ADULT
-@export var jersey_number: int = 10
-@export var position_name: String = "MF"
+@export_range(1, 99) var jersey_number: int = 10
+@export_enum("GK", "DF", "MF", "FW") var position_name: String = "MF"
 @export var skill_ids: PackedStringArray = []
 
 func height_scale() -> float:
@@ -30,8 +30,10 @@ func to_dict() -> Dictionary:
 static func from_dict(data: Dictionary) -> PlayerProfile:
     var profile := PlayerProfile.new()
     profile.player_name = str(data.get("player_name", "Pemain Baru"))
-    profile.age_group = int(data.get("age_group", AgeGroup.ADULT)) as AgeGroup
-    profile.jersey_number = int(data.get("jersey_number", 10))
+    profile.age_group = clampi(int(data.get("age_group", AgeGroup.ADULT)), AgeGroup.CHILD, AgeGroup.ADULT)
+    profile.jersey_number = clampi(int(data.get("jersey_number", 10)), 1, 99)
     profile.position_name = str(data.get("position_name", "MF"))
+    if not ["GK", "DF", "MF", "FW"].has(profile.position_name):
+        profile.position_name = "MF"
     profile.skill_ids = PackedStringArray(data.get("skill_ids", []))
     return profile
