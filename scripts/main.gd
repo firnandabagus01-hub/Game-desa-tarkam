@@ -22,6 +22,8 @@ var player_animation: TarkamAnimationDriver
 var skill_select: OptionButton
 var pause_panel: PanelContainer
 var pause_button: Button
+var result_panel: PanelContainer
+var result_label: Label
 var move_axis := Vector2.ZERO
 var sprinting := false
 var home_score := 0
@@ -366,6 +368,33 @@ func make_hud():
     resume_button.pressed.connect(_resume_match)
     pause_layout.add_child(resume_button)
 
+    result_panel = PanelContainer.new()
+    result_panel.position = Vector2(390, 170)
+    result_panel.size = Vector2(500, 360)
+    result_panel.visible = false
+    layer.add_child(result_panel)
+    var result_layout := VBoxContainer.new()
+    result_layout.add_theme_constant_override("separation", 16)
+    result_panel.add_child(result_layout)
+    var result_title := Label.new()
+    result_title.text = "PERTANDINGAN SELESAI"
+    result_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    result_layout.add_child(result_title)
+    result_label = Label.new()
+    result_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    result_label.add_theme_font_size_override("font_size", 30)
+    result_layout.add_child(result_label)
+    var rematch_button := Button.new()
+    rematch_button.text = "MAIN LAGI"
+    rematch_button.custom_minimum_size.y = 56
+    rematch_button.pressed.connect(_restart_match)
+    result_layout.add_child(rematch_button)
+    var menu_button := Button.new()
+    menu_button.text = "KEMBALI KE MENU UTAMA"
+    menu_button.custom_minimum_size.y = 56
+    menu_button.pressed.connect(_return_to_menu)
+    result_layout.add_child(menu_button)
+
     joystick = JOYSTICK_SCRIPT.new()
     joystick.position = Vector2(25, 500)
     joystick.size = Vector2(180, 180)
@@ -620,7 +649,9 @@ func _apply_team_appearance(team_data: TeamData) -> void:
         actor.add_child(name_tag)
 
 func _on_match_phase_changed(phase: String) -> void:
-    if phase == "HALF_TIME":
+    if phase == "FIRST_HALF":
+        game_message = "KICK OFF"
+    elif phase == "HALF_TIME":
         set_physics_process(false)
         halftime_button.visible = true
         game_message = "ISTIRAHAT BABAK PERTAMA"
@@ -633,7 +664,10 @@ func _on_match_phase_changed(phase: String) -> void:
         halftime_button.visible = false
         game_message = "PERTANDINGAN SELESAI"
         if is_instance_valid(hud):
-            hud.text = "HASIL AKHIR  •  BIRU %d - %d MERAH" % [home_score, away_score]
+            hud.text = "HASIL AKHIR  •  %s %d - %d MERAH" % [active_team_name, home_score, away_score]
+        if is_instance_valid(result_panel):
+            result_label.text = "%s  %d  -  %d  MERAH" % [active_team_name, home_score, away_score]
+            result_panel.visible = true
 
 func _toggle_pause() -> void:
     if match_flow.phase not in [TarkamMatchFlowController.Phase.FIRST_HALF, TarkamMatchFlowController.Phase.SECOND_HALF]:
@@ -641,6 +675,37 @@ func _toggle_pause() -> void:
     match_flow.pause_match()
     set_physics_process(false)
     pause_panel.visible = true
+
+func _restart_match() -> void:
+    home_score = 0
+    away_score = 0
+    update_score()
+    var current_is_in_team := false
+    for entry in home_team:
+        var actor: CharacterBody3D = entry["node"]
+        actor.global_position = entry["home"]
+        actor.velocity = Vector3.ZERO
+        if actor == player:
+            current_is_in_team = true
+    if not current_is_in_team:
+        player.global_position = Vector3(0, 0, 8)
+        player.velocity = Vector3.ZERO
+    for entry in away_team:
+        var opponent: CharacterBody3D = entry["node"]
+        opponent.global_position = entry["home"]
+        opponent.velocity = Vector3.ZERO
+    reset_ball()
+    result_panel.visible = false
+    match_flow.start_match()
+    set_physics_process(true)
+
+func _return_to_menu() -> void:
+    result_panel.visible = false
+    set_physics_process(false)
+    var menu_manager = get_node_or_null("MenuLayer/MenuManager")
+    if menu_manager != null:
+        menu_manager.show_home()
+        menu_manager.visible = true
 
 func _resume_match() -> void:
     if match_flow.phase == TarkamMatchFlowController.Phase.PAUSED:
