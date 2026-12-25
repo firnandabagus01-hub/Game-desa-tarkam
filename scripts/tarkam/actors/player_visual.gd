@@ -309,7 +309,7 @@ func _build_character() -> void:
 
     # Small football-kit details make the procedural figures read as players,
     # rather than plain coloured mannequins. Numbers are visible from both sides.
-    var chest_badge := _add_sphere(self, "JerseyBadge", 0.035, 0.07, Vector3(-0.16, 1.48, -0.245), _make_material(Color("#f3df9a")))
+    var chest_badge := _add_sphere(self, "JerseyBadge", 0.035, Color("#f3df9a"), Vector3(-0.16, 1.48, -0.245))
     chest_badge.scale = Vector3(1.0, 1.0, 0.42)
     _add_box(self, "JerseyPipingLeft", Vector3(0.025, 0.48, 0.018), Color("#e9dfc7"), Vector3(-0.225, 1.27, -0.145))
     _add_box(self, "JerseyPipingRight", Vector3(0.025, 0.48, 0.018), Color("#e9dfc7"), Vector3(0.225, 1.27, -0.145))
