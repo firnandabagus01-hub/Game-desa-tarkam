@@ -33,6 +33,7 @@ var away_score := 0
 var home_team: Array[Dictionary] = []
 var away_team: Array[Dictionary] = []
 var keeper_save_cooldowns: Dictionary = {}
+var ai_kick_cooldowns: Dictionary = {}
 var game_message := "TARKAM SORE"
 var active_team_name := "BIRU"
 var match_config: MatchConfig
@@ -485,10 +486,18 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
         bot.move_and_slide()
         if bot.is_on_floor() and bot.global_position.y < 0.02:
             bot.global_position.y = 0.02
-        if not chasing_team and bot == closest and bot.global_position.distance_to(ball.global_position) < 1.4 and ball.linear_velocity.length() < 2.0:
-            var attack_direction := Vector3(0, 0, 20.5) - ball.global_position
+        var bot_id := bot.get_instance_id()
+        var kick_cooldown := maxf(0.0, float(ai_kick_cooldowns.get(bot_id, 0.0)) - delta)
+        ai_kick_cooldowns[bot_id] = kick_cooldown
+        if bot == closest and kick_cooldown <= 0.0 and bot.global_position.distance_to(ball.global_position) < 1.45 and ball.linear_velocity.length() < 2.0:
+            # Both teams attack the opposite goal; the controlled player remains human-driven.
+            var goal_z := -20.5 if chasing_team else 20.5
+            var attack_direction := Vector3(0, 0, goal_z) - ball.global_position
             attack_direction.y = 0
-            ball.apply_central_impulse(attack_direction.normalized() * 5.5 + Vector3.UP * 1.0)
+            if attack_direction.length_squared() > 0.01:
+                var shot_power := 5.0 if chasing_team else 5.5
+                ball.apply_central_impulse(attack_direction.normalized() * shot_power + Vector3.UP * 1.0)
+                ai_kick_cooldowns[bot_id] = 0.9
         var bot_visual = bot.get_node_or_null("BodyVisual")
         if bot_visual != null and bot_visual.has_method("set_locomotion"):
             bot_visual.set_locomotion(Vector2(bot.velocity.x, bot.velocity.z).length())
