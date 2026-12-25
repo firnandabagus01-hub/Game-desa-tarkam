@@ -17,7 +17,7 @@ This document tracks code integration separately from final runtime verification
 - Match HUD and touch controls reposition and resize for portrait or landscape viewport dimensions using the viewport's visible rectangle.
 - Ball rigid-body physics and close-control dribbling force.
 - Goal detection, throw-ins, corner kicks, goal kicks, and kick-off with a timed restart setup, assigned restart team, nearest taker, and paused match clock.
-- Match clock, two halves, halftime continuation, pause/resume, result screen, and rematch.
+- Match clock, two halves, halftime continuation, pause/resume, winner/draw/loss result screen, and rematch.
 
 ### Players and animation
 - Procedural low-poly humanoid model with head, hair, facial details, torso, arms, legs, shorts, and boots.
