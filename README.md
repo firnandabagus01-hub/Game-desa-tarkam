@@ -29,7 +29,7 @@ Game sepak bola tarkam 3D bergaya street-football Indonesia, dibangun dengan God
 
 ## Status pembangunan
 
-Fitur di atas sudah ditulis dan dihubungkan di repositori. **Godot 4.4.1 berhasil mengimpor proyek dan menjalankan scene utama secara headless melalui GitHub Actions.** Ekspor APK Android ARM64 juga sudah berhasil pada build pengembangan pertama; build revisi terbaru sedang menjalani verifikasi tanda tangan dan metadata APK. Uji langsung pada perangkat Android tetap diperlukan untuk memastikan kontrol sentuh, grafis, dan performa.
+Fitur di atas sudah ditulis dan dihubungkan di repositori. **Godot 4.4.1 berhasil mengimpor proyek dan menjalankan scene utama secara headless melalui GitHub Actions.** APK Android ARM64 versi 0.1.3 sudah berhasil diekspor, ditandatangani untuk debug, dan lolos verifikasi tanda tangan serta metadata paket. Uji langsung pada perangkat Android tetap diperlukan untuk memastikan kontrol sentuh, grafis, dan performa.
 
 Lihat:
 - `docs/MASTER_PLAN.md`
