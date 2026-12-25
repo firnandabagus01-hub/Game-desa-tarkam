@@ -140,6 +140,11 @@ func make_teams():
         _attach_player_components(p)
         home_team.append({"node": p, "home": home_positions[i]})
 
+    # The controlled player is the fifth member of the home team.
+    # Keeping the actor in the roster makes team AI, passing, switching,
+    # appearance assignment, and match resets share one consistent lineup.
+    home_team.append({"node": default_player, "home": Vector3(0, 0.08, 8)})
+
     var away_positions = [
         Vector3(0, 0.08, -17),
         Vector3(-5, 0.08, -10),
@@ -563,9 +568,14 @@ func _on_match_requested(config: MatchConfig) -> void:
 
 func _apply_team_appearance(team_data: TeamData) -> void:
     var actors: Array[CharacterBody3D] = []
+    var controlled_player_is_listed := false
     for entry in home_team:
-        actors.append(entry["node"])
-    actors.append(player)
+        var actor: CharacterBody3D = entry["node"]
+        actors.append(actor)
+        if actor == player:
+            controlled_player_is_listed = true
+    if not controlled_player_is_listed:
+        actors.append(player)
     for i in range(mini(actors.size(), team_data.players.size())):
         var actor := actors[i]
         var profile: PlayerProfile = team_data.players[i]
@@ -655,9 +665,8 @@ func _restart_match() -> void:
 func _return_to_menu() -> void:
     result_panel.visible = false
     set_physics_process(false)
-    for i in range(home_team.size() - 1, -1, -1):
-        if home_team[i]["node"] == default_player:
-            home_team.remove_at(i)
+    # The default controlled player remains the fifth roster member
+    # when returning to the menu; do not remove it from the lineup.
     player = default_player
     player_animation = player.get_node("AnimationDriver") as TarkamAnimationDriver
     player_skills = player.get_node("SkillController") as TarkamSkillController
