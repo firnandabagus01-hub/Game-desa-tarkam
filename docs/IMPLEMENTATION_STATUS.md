@@ -14,6 +14,7 @@ This document tracks code integration separately from final runtime verification
 ### Match
 - Five-a-side setup: one goalkeeper and four outfield players per team.
 - Virtual joystick, sprint, pass, shoot, tackle, skill action, and player switching.
+- Match HUD and touch controls reposition and resize for portrait or landscape viewport dimensions.
 - Ball rigid-body physics and close-control dribbling force.
 - Goal detection, throw-ins, corner kicks, goal kicks, and kick-off with a timed restart setup, assigned restart team, nearest taker, and paused match clock.
 - Match clock, two halves, halftime continuation, pause/resume, result screen, and rematch.
@@ -64,7 +65,7 @@ This document tracks code integration separately from final runtime verification
 
 - Runtime launch and touch interaction on the target Infinix Android device.
 - Visual review of the new skin tone and hairstyle choices on the target Android device.
-- Actual touch layout across the device's aspect ratio and safe areas.
+- Actual touch layout across the device's aspect ratio and safe areas (responsive layout is implemented but still needs device review).
 - Performance, thermal behavior, memory use, and stable frame rate.
 - Ball collision, goal/restart edge cases, and AI behavior during a full match.
 - Crowd ambience and original menu music are not yet integrated.\n- A production skeletal rig and motion-captured animation set are not yet integrated; current movement is procedural.\n- Final Android APK export and installation.
