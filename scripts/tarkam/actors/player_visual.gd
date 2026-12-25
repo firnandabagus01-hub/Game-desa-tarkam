@@ -20,7 +20,9 @@ var skill_variant := 0
 var torso: MeshInstance3D
 var shorts: MeshInstance3D
 var secondary_color := Color("#25354a")
-var skin_color := skin_color
+var skin_color := Color("#b97c56")
+var skin_parts: Array[MeshInstance3D] = []
+var hair_visual: MeshInstance3D
 var hair_style_index := 0
 
 func configure(age_group: int, tint: Color) -> void:
@@ -38,6 +40,14 @@ func set_appearance(age_group: int, tint: Color, secondary_tint: Color = Color("
         torso.material_override = _make_material(shirt_color)
     if shorts != null:
         shorts.material_override = _make_material(secondary_color)
+    for skin_part in skin_parts:
+        if is_instance_valid(skin_part):
+            skin_part.material_override = _make_material(skin_color)
+    if is_instance_valid(hair_visual):
+        hair_visual.material_override = _make_material([Color("#17120f"), Color("#382319"), Color("#704329")][hair_style_index])
+        var hair_mesh := hair_visual.mesh as SphereMesh
+        if hair_mesh != null:
+            hair_mesh.height = [0.23, 0.30, 0.18][hair_style_index]
 
 func _ready() -> void:
     _build_character()
@@ -99,6 +109,7 @@ func _build_character() -> void:
     head.position = Vector3(0, 1.94, 0)
     head.material_override = _make_material(skin_color)
     add_child(head)
+    skin_parts.append(head)
 
     _add_sphere(self, "LeftEar", 0.075, Color("#b97c56"), Vector3(-0.22, 1.92, 0))
     _add_sphere(self, "RightEar", 0.075, Color("#b97c56"), Vector3(0.22, 1.92, 0))
@@ -115,6 +126,7 @@ func _build_character() -> void:
     hair.mesh = hair_mesh
     hair.position = Vector3(0, [2.08, 2.10, 2.05][hair_style_index], 0)
     hair.material_override = _make_material([Color("#17120f"), Color("#382319"), Color("#704329")][hair_style_index])
+    hair_visual = hair
     add_child(hair)
     shorts = _add_capsule(self, 0.22, 0.48, secondary_color, Vector3(0, 0.82, 0))
     shorts.name = "Shorts"
@@ -155,34 +167,34 @@ func _build_character() -> void:
     left_arm.position = Vector3(-0.30, 1.49, 0)
     add_child(left_arm)
     _add_sphere(left_arm, "LeftShoulderCap", 0.13, shirt_color, Vector3(0, -0.015, 0))
-    _add_capsule(left_arm, 0.082, 0.39, skin, Vector3(0, -0.19, 0))
+    skin_parts.append(_add_capsule(left_arm, 0.082, 0.39, skin, Vector3(0, -0.19, 0)))
     left_elbow = Node3D.new()
     left_elbow.name = "LeftElbow"
     left_elbow.position = Vector3(0, -0.37, 0)
     left_arm.add_child(left_elbow)
-    _add_sphere(left_elbow, "LeftElbowJoint", 0.075, skin, Vector3.ZERO)
-    _add_capsule(left_elbow, 0.068, 0.34, skin, Vector3(0, -0.16, 0))
-    _add_sphere(left_elbow, "LeftPalm", 0.083, skin, Vector3(0, -0.34, -0.015))
+    skin_parts.append(_add_sphere(left_elbow, "LeftElbowJoint", 0.075, skin, Vector3.ZERO))
+    skin_parts.append(_add_capsule(left_elbow, 0.068, 0.34, skin, Vector3(0, -0.16, 0)))
+    skin_parts.append(_add_sphere(left_elbow, "LeftPalm", 0.083, skin, Vector3(0, -0.34, -0.015)))
     for finger in range(4):
-        _add_capsule(left_elbow, 0.018, 0.105, skin, Vector3(-0.052 + finger * 0.034, -0.405, -0.045))
-    _add_capsule(left_elbow, 0.018, 0.09, skin, Vector3(-0.085, -0.355, -0.005))
+        skin_parts.append(_add_capsule(left_elbow, 0.018, 0.105, skin, Vector3(-0.052 + finger * 0.034, -0.405, -0.045)))
+    skin_parts.append(_add_capsule(left_elbow, 0.018, 0.09, skin, Vector3(-0.085, -0.355, -0.005)))
 
     right_arm = Node3D.new()
     right_arm.name = "RightShoulder"
     right_arm.position = Vector3(0.30, 1.49, 0)
     add_child(right_arm)
     _add_sphere(right_arm, "RightShoulderCap", 0.13, shirt_color, Vector3(0, -0.015, 0))
-    _add_capsule(right_arm, 0.082, 0.39, skin, Vector3(0, -0.19, 0))
+    skin_parts.append(_add_capsule(right_arm, 0.082, 0.39, skin, Vector3(0, -0.19, 0)))
     right_elbow = Node3D.new()
     right_elbow.name = "RightElbow"
     right_elbow.position = Vector3(0, -0.37, 0)
     right_arm.add_child(right_elbow)
-    _add_sphere(right_elbow, "RightElbowJoint", 0.075, skin, Vector3.ZERO)
-    _add_capsule(right_elbow, 0.068, 0.34, skin, Vector3(0, -0.16, 0))
-    _add_sphere(right_elbow, "RightPalm", 0.083, skin, Vector3(0, -0.34, -0.015))
+    skin_parts.append(_add_sphere(right_elbow, "RightElbowJoint", 0.075, skin, Vector3.ZERO))
+    skin_parts.append(_add_capsule(right_elbow, 0.068, 0.34, skin, Vector3(0, -0.16, 0)))
+    skin_parts.append(_add_sphere(right_elbow, "RightPalm", 0.083, skin, Vector3(0, -0.34, -0.015)))
     for finger in range(4):
-        _add_capsule(right_elbow, 0.018, 0.105, skin, Vector3(-0.052 + finger * 0.034, -0.405, -0.045))
-    _add_capsule(right_elbow, 0.018, 0.09, skin, Vector3(0.085, -0.355, -0.005))
+        skin_parts.append(_add_capsule(right_elbow, 0.018, 0.105, skin, Vector3(-0.052 + finger * 0.034, -0.405, -0.045)))
+    skin_parts.append(_add_capsule(right_elbow, 0.018, 0.09, skin, Vector3(0.085, -0.355, -0.005)))
 
 func set_locomotion(speed: float) -> void:
     walk_amount = clampf(speed / 5.8, 0.0, 1.0)
