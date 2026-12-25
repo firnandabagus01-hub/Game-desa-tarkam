@@ -640,6 +640,8 @@ func _start_restart(kind: String, awarded_home: bool, location: Vector3) -> void
     restart_type = kind
     restart_team_home = awarded_home
     restart_countdown = 2.6
+    if match_flow != null:
+        match_flow.clock_running = false
     restart_taker = null
     move_axis = Vector2.ZERO
     sprinting = false
@@ -677,6 +679,8 @@ func _finish_restart() -> void:
     ball.linear_velocity = Vector3.ZERO
     ball.angular_velocity = Vector3.ZERO
     ball.freeze = false
+    if match_flow != null and match_flow.phase in [TarkamMatchFlowController.Phase.FIRST_HALF, TarkamMatchFlowController.Phase.SECOND_HALF]:
+        match_flow.clock_running = true
     game_message = "MULAI LAGI • %s" % ("BIRU" if restart_team_home else "MERAH")
     if not restart_team_home and is_instance_valid(restart_taker):
         ai_kick_cooldowns[restart_taker.get_instance_id()] = 0.0
