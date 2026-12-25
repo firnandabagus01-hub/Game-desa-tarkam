@@ -1,0 +1,44 @@
+# Implementation Status — TARKAM SORE
+
+This document tracks code integration separately from final runtime verification.
+
+## Integrated in the repository
+
+### Application and menus
+- Main scene starts with the TARKAM SORE menu.
+- Offline team data is saved under the Godot user data directory.
+- Team name and home/away colors can be customized.
+- The five-player roster supports editing player name, age group, position, and jersey number.
+- Match setup includes half duration and difficulty selection.
+
+### Match
+- Five-a-side setup: one goalkeeper and four outfield players per team.
+- Virtual joystick, sprint, pass, shoot, tackle, skill action, and player switching.
+- Ball rigid-body physics and close-control dribbling force.
+- Goal detection, throw-in and goal-line restart placement.
+- Match clock, two halves, halftime continuation, pause/resume, result screen, and rematch.
+
+### Players and animation
+- Procedural low-poly humanoid model with head, hair, facial details, torso, arms, legs, shorts, and boots.
+- Child, teen, and adult height scaling.
+- Name and jersey metadata from the saved roster.
+- Procedural locomotion, acceleration, turning, and action poses for pass, shot, tackle, and skills.
+- Nine skill entries: Step Over, Body Feint, Roulette, Elastico, Rainbow Flick, Heel Flick, Nutmeg, Bicycle Kick, and Power Shot.
+
+### World and AI
+- Indonesian village environment with a five-a-side pitch, goals, houses, warung, coconut trees, spectators, and late-afternoon lighting.
+- Physical collision surface under the pitch.
+- Teammate positioning, opponent pursuit, goalkeeper lateral tracking, and a basic close-range save/clearance behavior.
+
+## Not yet verified
+
+- Godot parser/import pass on the complete repository.
+- Runtime launch and interaction on the target Infinix Android device.
+- Actual touch layout across the device's aspect ratio and safe areas.
+- Performance, thermal behavior, memory use, and stable frame rate.
+- Ball collision, goal/restart edge cases, and AI behavior during a full match.
+- Final Android APK export and installation.
+
+## Final verification policy
+
+Do not mark the game complete based only on source changes or a successful GitHub commit. Complete one consolidated Godot import/runtime review, resolve all errors found, then export and install an Android APK for the final device check.
