@@ -827,6 +827,14 @@ func _on_match_requested(config: MatchConfig) -> void:
     _start_restart("KICK OFF", true, Vector3(0, 0.45, 0))
 
 func _apply_team_appearance(team_data: TeamData) -> void:
+    var formation_positions: Array[Vector3] = []
+    match team_data.formation_id:
+        "1-1-2":
+            formation_positions = [Vector3(0, 0.08, 16), Vector3(0, 0.08, 10), Vector3(-4.5, 0.08, 5), Vector3(4.5, 0.08, 5), Vector3(0, 0.08, 1)]
+        "1-3":
+            formation_positions = [Vector3(0, 0.08, 16), Vector3(-6.0, 0.08, 9), Vector3(0, 0.08, 9), Vector3(6.0, 0.08, 9), Vector3(0, 0.08, 3)]
+        _:
+            formation_positions = [Vector3(0, 0.08, 16), Vector3(-5.0, 0.08, 10), Vector3(5.0, 0.08, 10), Vector3(0, 0.08, 5), Vector3(0, 0.08, 1)]
     var actors: Array[CharacterBody3D] = []
     var controlled_player_is_listed := false
     for entry in home_team:
@@ -838,6 +846,8 @@ func _apply_team_appearance(team_data: TeamData) -> void:
         actors.append(player)
     for i in range(mini(actors.size(), team_data.players.size())):
         var actor := actors[i]
+        if i < formation_positions.size() and i < home_team.size():
+            home_team[i]["home"] = formation_positions[i]
         var profile: PlayerProfile = team_data.players[i]
         actor.set_meta("player_name", profile.player_name)
         actor.set_meta("jersey_number", profile.jersey_number)
