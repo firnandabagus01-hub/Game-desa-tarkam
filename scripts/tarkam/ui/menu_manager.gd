@@ -269,6 +269,7 @@ func show_player() -> void:
     position_select = OptionButton.new()
     for position in ["Penjaga gawang", "Bek", "Gelandang", "Penyerang"]:
         position_select.add_item(position)
+    position_select.select(3)
     page.add_child(position_select)
 
     var number_label := Label.new()
