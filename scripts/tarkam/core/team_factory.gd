@@ -16,7 +16,9 @@ static func create_default_team(team_name: String, tint: Color) -> TeamData:
         profile.player_name = default_names[i]
         profile.jersey_number = i + 1
         profile.position_name = ["GK", "DF", "MF", "FW", "FW"][i]
-        profile.age_group = PlayerProfile.AgeGroup.ADULT
+        profile.age_group = PlayerProfile.AgeGroup.CHILD
+        profile.skin_tone = [1, 2, 1, 0, 2][i]
+        profile.hair_style = [0, 1, 2, 0, 1][i]
         team.players.append(profile)
 
     return team
