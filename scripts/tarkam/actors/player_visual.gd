@@ -101,6 +101,7 @@ func set_appearance(age_group: int, tint: Color, secondary_tint: Color = Color("
             flap_mesh.material_override = TarkamCharacterMaterials.fabric(secondary_color, 1)
 
 func _ready() -> void:
+    set_process_priority(100)
     if not _load_rigged_body():
         _build_character()
 
@@ -132,7 +133,7 @@ func _cache_rigged_skeleton() -> void:
     for bone_index in range(rigged_skeleton.get_bone_count()):
         var bone_name := rigged_skeleton.get_bone_name(bone_index).to_lower().replace(" ", "").replace("_", "")
         rigged_bone_indices[bone_name] = bone_index
-        rigged_rest_rotations[bone_name] = rigged_skeleton.get_bone_rest(bone_index).basis.get_rotation_quaternion()
+        rigged_rest_rotations[bone_name] = Quaternion.IDENTITY
 
 func _find_animation_name(wanted: PackedStringArray) -> String:
     if rigged_animation_player == null:
@@ -469,18 +470,15 @@ func _set_rigged_bone_pose(fragment: String, axis: Vector3, angle: float) -> voi
     for bone_name in rigged_bone_indices.keys():
         if str(bone_name).ends_with(wanted) or str(bone_name) == wanted:
             var bone_index: int = int(rigged_bone_indices[bone_name])
-            var rest_rotation: Quaternion = rigged_rest_rotations[bone_name]
-            rigged_skeleton.set_bone_pose_rotation(bone_index, rest_rotation * Quaternion(axis.normalized(), angle))
+            var current_pose: Quaternion = rigged_skeleton.get_bone_pose_rotation(bone_index)
+            rigged_skeleton.set_bone_pose_rotation(bone_index, current_pose * Quaternion(axis.normalized(), angle))
             return
 
 func _process_rigged_pose() -> void:
     if rigged_skeleton == null:
         return
-    # Restore the imported rest pose first; the AnimationPlayer continues to
-    # provide idle/walk/run, while these overlays add football action accents.
-    for bone_name in rigged_bone_indices.keys():
-        var bone_index: int = int(rigged_bone_indices[bone_name])
-        rigged_skeleton.set_bone_pose_rotation(bone_index, rigged_rest_rotations[bone_name])
+    # AnimationPlayer updates the imported locomotion first; this late process
+    # priority composes a short action offset on the currently animated pose.
     if action_pose_id < 0 or action_blend <= 0.0:
         return
     var pulse := sin(action_blend * PI)
