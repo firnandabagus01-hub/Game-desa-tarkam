@@ -5,6 +5,7 @@ const MATCH_FLOW_SCRIPT = preload("res://scripts/tarkam/gameplay/match_flow_cont
 const SKILL_SCRIPT = preload("res://scripts/tarkam/gameplay/skill_controller.gd")
 const ANIMATION_SCRIPT = preload("res://scripts/tarkam/actors/animation_driver.gd")
 const SKILL_CATALOG_SCRIPT = preload("res://scripts/tarkam/gameplay/skill_catalog.gd")
+const PLAYER_VISUAL_SCRIPT = preload("res://scripts/tarkam/actors/player_visual.gd")
 
 var player: CharacterBody3D
 var ball: RigidBody3D
@@ -185,33 +186,19 @@ func make_character(tint: Color, at: Vector3, is_keeper := false) -> CharacterBo
     body.set_meta("keeper", is_keeper)
     add_child(body)
 
-    var capsule = MeshInstance3D.new()
-    var cm = CapsuleMesh.new()
-    cm.radius = 0.42
-    cm.height = 1.7
-    capsule.mesh = cm
-    capsule.name = "BodyVisual"
-    capsule.position.y = 0.85
-    capsule.material_override = material(tint)
-    body.add_child(capsule)
-
-    var head = MeshInstance3D.new()
-    var hm = SphereMesh.new()
-    hm.radius = 0.23
-    hm.height = 0.46
-    head.mesh = hm
-    head.name = "HeadVisual"
-    head.position.y = 1.85
-    head.material_override = material(Color(0.66, 0.43, 0.29))
-    body.add_child(head)
+    var visual := Node3D.new()
+    visual.name = "BodyVisual"
+    visual.set_script(PLAYER_VISUAL_SCRIPT)
+    visual.configure(2, tint)
+    body.add_child(visual)
 
     var collision = CollisionShape3D.new()
     var shape = CapsuleShape3D.new()
-    shape.radius = 0.42
-    shape.height = 1.7
+    shape.radius = 0.30
+    shape.height = 1.75
     collision.shape = shape
     collision.name = "PlayerCollision"
-    collision.position.y = 0.85
+    collision.position.y = 0.87
     body.add_child(collision)
     return body
 
@@ -411,6 +398,9 @@ func move_ai(team: Array[Dictionary], chasing_team: bool):
         else:
             bot.velocity = Vector3.ZERO
         bot.move_and_slide()
+        var bot_visual = bot.get_node_or_null("BodyVisual")
+        if bot_visual != null and bot_visual.has_method("set_locomotion"):
+            bot_visual.set_locomotion(Vector2(bot.velocity.x, bot.velocity.z).length())
 
 func check_goal():
     if abs(ball.global_position.x) < 3.5:
@@ -454,16 +444,10 @@ func _apply_team_appearance(team_data: TeamData) -> void:
         actor.set_meta("player_name", profile.player_name)
         actor.set_meta("jersey_number", profile.jersey_number)
         var age_scale := profile.height_scale()
-        var body_visual := actor.get_node_or_null("BodyVisual") as MeshInstance3D
-        var head_visual := actor.get_node_or_null("HeadVisual") as MeshInstance3D
+        var body_visual := actor.get_node_or_null("BodyVisual") as Node3D
         var collision := actor.get_node_or_null("PlayerCollision") as CollisionShape3D
-        if body_visual != null:
-            body_visual.material_override = material(team_data.primary_color)
-            body_visual.scale = Vector3.ONE * age_scale
-            body_visual.position.y = 0.85 * age_scale
-        if head_visual != null:
-            head_visual.scale = Vector3.ONE * age_scale
-            head_visual.position.y = 1.85 * age_scale
+        if body_visual != null and body_visual.has_method("set_appearance"):
+            body_visual.set_appearance(int(profile.age_group), team_data.primary_color)
         if collision != null and collision.shape is CapsuleShape3D:
             var capsule_shape := collision.shape as CapsuleShape3D
             capsule_shape.height = 1.7 * age_scale
