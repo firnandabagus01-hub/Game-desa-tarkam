@@ -23,7 +23,7 @@ This document tracks code integration separately from final runtime verification
 - Child, teen, and adult height scaling.
 - Name and jersey metadata from the saved roster.
 - Procedural locomotion, acceleration, turning, and action poses for pass, shot, tackle, and skills.
-- Nine skill entries: Step Over, Body Feint, Roulette, Elastico, Rainbow Flick, Heel Flick, Nutmeg, Bicycle Kick, and Power Shot.
+- Nine skill entries: Step Over, Body Feint, Roulette, Elastico, Rainbow Flick, Heel Flick, Nutmeg, Bicycle Kick, and Power Shot.\n- Original procedural offline sound cues for whistle, kick, tackle, goal, and skill actions.
 
 ### World and AI
 - Indonesian village environment with a five-a-side pitch, goals, houses, warung, coconut trees, spectators, and late-afternoon lighting.
@@ -41,8 +41,8 @@ This document tracks code integration separately from final runtime verification
 - Actual touch layout across the device's aspect ratio and safe areas.
 - Performance, thermal behavior, memory use, and stable frame rate.
 - Ball collision, goal/restart edge cases, and AI behavior during a full match.
-- Sound effects, crowd ambience, and original menu music are not yet integrated.\n- A production skeletal rig and motion-captured animation set are not yet integrated; current movement is procedural.\n- Final Android APK export and installation.
+- Crowd ambience and original menu music are not yet integrated.\n- A production skeletal rig and motion-captured animation set are not yet integrated; current movement is procedural.\n- Final Android APK export and installation.
 
 ## Final verification policy
 
-Do not mark the game complete based only on source changes or a successful GitHub commit. The Godot 4.4.1 import and headless runtime check passed on commit `7a6d106e2279ee666fd695dc7bf5a2dad7347f51`. Complete the Android device review, resolve any device-only issues, then export and install an APK for the final device check.
+Do not mark the game complete based only on source changes or a successful GitHub commit. The Godot 4.4.1 import and headless runtime check passed on commit `c5b98e54f8b053b200ddb6214e48c4e6a3f45476` (GitHub Actions run 24). Complete the Android device review, resolve any device-only issues, then export and install an APK for the final device check.
