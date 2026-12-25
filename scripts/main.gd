@@ -62,6 +62,10 @@ var camera_last_pointer := Vector2.ZERO
 var camera_touch_index := -1
 var control_mode_home := true
 var control_mode_refresh := 0.0
+var pending_ball_contact_time := 0.0
+var pending_ball_impulse := Vector3.ZERO
+var pending_ball_contact_label := ""
+var dribble_touch_time := 0.0
 
 func _ready():
     match_flow = MATCH_FLOW_SCRIPT.new()
@@ -552,8 +556,8 @@ func _on_through_pass() -> void:
     var lead := player.global_position + forward * 10.0
     var target := lead - ball.global_position
     target.y = 0.0
-    ball.apply_central_impulse(target.normalized() * 8.5 + Vector3.UP * 0.65)
-    ball_last_touch_home = true
+    if not _queue_ball_contact(target.normalized() * 8.5 + Vector3.UP * 0.65, 0.20, "TEROBOSAN"):
+        return
     match_stats["passes"] = int(match_stats.get("passes", 0)) + 1
 
 func _on_lofted_pass() -> void:
@@ -581,7 +585,8 @@ func _on_lofted_pass() -> void:
     direction.y = 0.0
     if direction.length_squared() < 0.01:
         direction = -player.global_transform.basis.z
-    ball.apply_central_impulse(direction.normalized() * 6.8 + Vector3.UP * 3.0)
+    if not _queue_ball_contact(direction.normalized() * 6.8 + Vector3.UP * 3.0, 0.25, "UMPAN LAMBUNG"):
+        return
     if is_instance_valid(player_animation):
         player_animation.play_action(TarkamAnimationDriver.Motion.PASS, 0.62)
     audio_manager.play_cue("kick")
@@ -599,9 +604,8 @@ func _on_clearance() -> void:
     var clear_direction := Vector3(0.0, 0.0, 1.0)
     if player.global_position.z > 0.0:
         clear_direction.z = -1.0
-    ball.apply_central_impulse(clear_direction * 10.0 + Vector3.UP * 1.8)
-    ball_last_touch_home = true
-    game_message = "BOLA DISAPU JAUH"
+    if not _queue_ball_contact(clear_direction * 10.0 + Vector3.UP * 1.8, 0.20, "BOLA DISAPU JAUH"):
+        return
 
 func _on_joystick_moved(value: Vector2):
     move_axis = value
@@ -623,21 +627,32 @@ func _on_shoot():
         player_animation.play_action(TarkamAnimationDriver.Motion.SHOOT, 0.62)
     var target = Vector3(0, 0, -20) - ball.global_position
     target.y = 0
-    ball.apply_central_impulse(target.normalized() * 10.0 + Vector3.UP * 2.5)
-    ball_last_touch_home = true
+    var shot_impulse := target.normalized() * 10.0 + Vector3.UP * 2.5
+    if not _queue_ball_contact(shot_impulse, 0.25, "TEMBAKAN"):
+        return
 
-func _update_dribble() -> void:
+func _update_dribble(delta: float) -> void:
     if not is_instance_valid(player) or not is_instance_valid(ball):
         return
-    if not is_instance_valid(player_skills) or not player_skills.active_skill.is_empty():
+    if pending_ball_contact_time > 0.0:
         return
+    if is_instance_valid(player_skills) and not player_skills.active_skill.is_empty():
+        return
+    dribble_touch_time = maxf(0.0, dribble_touch_time - delta)
     var speed := Vector2(player.velocity.x, player.velocity.z).length()
-    if speed < 0.25 or player.global_position.distance_to(ball.global_position) > 1.55:
+    var distance := player.global_position.distance_to(ball.global_position)
+    if speed < 0.35 or distance > 1.75 or dribble_touch_time > 0.0:
         return
     var forward := -player.global_transform.basis.z
-    var target := player.global_position + forward * 0.82 + Vector3.UP * 0.30
-    var correction := (target - ball.global_position) * 22.0 - ball.linear_velocity * 4.5
-    ball.apply_central_force(correction)
+    var desired_offset := 0.62 + clampf(speed / 8.0, 0.0, 1.0) * 0.28
+    var target := player.global_position + forward * desired_offset + Vector3.UP * 0.28
+    var delta_to_ball := target - ball.global_position
+    delta_to_ball.y = 0.0
+    if delta_to_ball.length() > 0.42:
+        var tap_strength := clampf(delta_to_ball.length() * 1.35, 0.7, 2.0)
+        ball.apply_central_impulse(delta_to_ball.normalized() * tap_strength)
+        ball.sleeping = false
+    dribble_touch_time = lerpf(0.24, 0.15, clampf(speed / 8.0, 0.0, 1.0))
 
 func _find_ball_carrier(max_player_distance: float, max_ball_distance: float) -> CharacterBody3D:
     var target: CharacterBody3D
@@ -699,6 +714,31 @@ func _on_skill_pressed() -> void:
             match_stats["skills"] = int(match_stats.get("skills", 0)) + 1
             audio_manager.play_cue("skill")
 
+func _queue_ball_contact(impulse: Vector3, delay: float, label: String) -> bool:
+    if not is_instance_valid(ball) or pending_ball_contact_time > 0.0:
+        return false
+    if player.global_position.distance_to(ball.global_position) > 2.15:
+        game_message = "BOLA TERLALU JAUH UNTUK MENENDANG"
+        return false
+    pending_ball_impulse = impulse
+    pending_ball_contact_time = maxf(0.04, delay)
+    pending_ball_contact_label = label
+    return true
+
+func _resolve_ball_contact(delta: float) -> void:
+    if pending_ball_contact_time <= 0.0:
+        return
+    pending_ball_contact_time = maxf(0.0, pending_ball_contact_time - delta)
+    if pending_ball_contact_time > 0.0:
+        return
+    if is_instance_valid(ball):
+        ball.apply_central_impulse(pending_ball_impulse)
+        ball.sleeping = false
+        ball_last_touch_home = true
+        game_message = pending_ball_contact_label
+    pending_ball_impulse = Vector3.ZERO
+    pending_ball_contact_label = ""
+
 func _on_pass():
     if player.global_position.distance_to(ball.global_position) > 3.0:
         return
@@ -734,8 +774,9 @@ func _on_pass():
     target.y = 0
     if target.length_squared() < 0.01:
         target = -player.global_transform.basis.z
-    ball.apply_central_impulse(target.normalized() * 7.2 + Vector3.UP * 0.85)
-    ball_last_touch_home = true
+    var pass_impulse := target.normalized() * 7.2 + Vector3.UP * 0.85
+    if not _queue_ball_contact(pass_impulse, 0.18, "UMPAN"):
+        return
 
 func _reset_match_stats() -> void:
     match_stats = {"shots": 0, "passes": 0, "tackles": 0, "skills": 0}
@@ -1284,7 +1325,8 @@ func _physics_process(_delta):
     # Keep the root grounded; only deliberate skill/action poses may lift the visual slightly.
     if player.is_on_floor() and player.global_position.y < 0.02:
         player.global_position.y = 0.02
-    _update_dribble()
+    _resolve_ball_contact(_delta)
+    _update_dribble(_delta)
     _try_player_header()
     _refresh_control_mode()
     var actual_speed := Vector2(player.velocity.x, player.velocity.z).length()
