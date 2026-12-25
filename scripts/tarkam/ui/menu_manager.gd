@@ -260,7 +260,7 @@ func show_player() -> void:
     age_select.add_item("Anak-anak")
     age_select.add_item("Remaja")
     age_select.add_item("Dewasa")
-    age_select.selected = 2
+    age_select.select(2)
     page.add_child(age_select)
 
     var pos_label := Label.new()
