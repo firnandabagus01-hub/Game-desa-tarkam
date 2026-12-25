@@ -5,6 +5,7 @@ class_name TeamData
 @export var primary_color: Color = Color(0.08, 0.28, 0.92)
 @export var secondary_color: Color = Color.WHITE
 @export var emblem_id: String = "default"
+@export var formation_id: String = "1-2-1"
 @export var players: Array[PlayerProfile] = []
 
 func to_dict() -> Dictionary:
@@ -18,6 +19,7 @@ func to_dict() -> Dictionary:
         "primary_color": primary_color.to_html(true),
         "secondary_color": secondary_color.to_html(true),
         "emblem_id": emblem_id,
+        "formation_id": formation_id,
         "players": player_data
     }
 
@@ -33,6 +35,9 @@ static func from_dict(data: Dictionary) -> TeamData:
         Color.WHITE
     )
     team.emblem_id = str(data.get("emblem_id", "default"))
+    team.formation_id = str(data.get("formation_id", "1-2-1"))
+    if not ["1-2-1", "1-1-2", "1-3"].has(team.formation_id):
+        team.formation_id = "1-2-1"
 
     for item in data.get("players", []):
         if item is Dictionary:
