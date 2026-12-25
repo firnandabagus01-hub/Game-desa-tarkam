@@ -16,6 +16,7 @@ var joystick: Control
 var hud: Label
 var clock_label: Label
 var message_label: Label
+var control_mode_label: Label
 var halftime_button: Button
 var match_flow: TarkamMatchFlowController
 var audio_manager: TarkamAudioManager
@@ -284,6 +285,13 @@ func make_hud():
     message_label.add_theme_color_override("font_color", Color("#ffcf8b"))
     layer.add_child(message_label)
 
+    control_mode_label = Label.new()
+    control_mode_label.text = "MENYERANG"
+    control_mode_label.add_theme_font_size_override("font_size", 16)
+    control_mode_label.add_theme_color_override("font_color", Color("#fff0c2"))
+    control_mode_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    layer.add_child(control_mode_label)
+
     halftime_button = Button.new()
     halftime_button.text = "MULAI BABAK KEDUA"
     halftime_button.position = Vector2(360, 250)
@@ -410,6 +418,8 @@ func _layout_hud() -> void:
     _place_hud_button("SAPU", right, bottom - button_size - gap, button_size, button_size)
     _place_hud_button("GANTI", right - button_size - gap, bottom - button_size - gap, button_size, button_size)
     _place_hud_button("SPRINT", margin + joystick_size * 0.72, height - margin - joystick_size - 70.0, 66.0, 66.0)
+    control_mode_label.position = Vector2(right - button_size - gap, bottom - button_size - gap - 25.0)
+    control_mode_label.size = Vector2(button_size * 2.0 + gap, 22.0)
     skill_select.position = Vector2(margin, margin + (146.0 if portrait else 110.0))
     skill_select.size = Vector2(190.0 if portrait else 220.0, 42.0)
 
@@ -477,6 +487,9 @@ func _refresh_control_mode(force := false) -> void:
         elif nearest_away + 0.35 < nearest_home:
             ball_last_touch_home = false
     control_mode_home = ball_last_touch_home
+    if is_instance_valid(control_mode_label):
+        control_mode_label.text = "MENYERANG" if control_mode_home else "BERTAHAN"
+        control_mode_label.add_theme_color_override("font_color", Color("#9ee6b2") if control_mode_home else Color("#ffbd8b"))
     for name in ["UMPAN", "TEMBAK", "TEROBOS", "SKILL"]:
         if hud_buttons.has(name):
             hud_buttons[name].visible = control_mode_home
@@ -670,7 +683,9 @@ func update_camera():
 
 func _input(event: InputEvent) -> void:
     if event is InputEventScreenTouch:
-        if event.pressed and event.position.x > get_viewport().get_visible_rect().size.x * 0.48:
+        var viewport_size := get_viewport().get_visible_rect().size
+        # Keep the lower action-pad zone reserved for buttons; camera orbit uses the open upper-right area.
+        if event.pressed and event.position.x > viewport_size.x * 0.48 and event.position.y < viewport_size.y * 0.62:
             camera_dragging = true
             camera_touch_index = event.index
             camera_last_pointer = event.position
