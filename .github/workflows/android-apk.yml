@@ -76,6 +76,8 @@ jobs:
           godot --headless --verbose --path . --export-debug "Android" build/TARKAM-SORE-debug.apk
           test -s build/TARKAM-SORE-debug.apk
           file build/TARKAM-SORE-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs build/TARKAM-SORE-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging build/TARKAM-SORE-debug.apk | head -n 5
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
