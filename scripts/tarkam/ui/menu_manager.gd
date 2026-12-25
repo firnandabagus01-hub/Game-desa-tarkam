@@ -18,6 +18,8 @@ var player_name_input: LineEdit
 var age_select: OptionButton
 var position_select: OptionButton
 var number_select: SpinBox
+var skin_select: OptionButton
+var hair_select: OptionButton
 var home_color: ColorPickerButton
 var away_color: ColorPickerButton
 var half_select: OptionButton
@@ -339,9 +341,24 @@ func show_player() -> void:
         edit_number.value = profile.jersey_number
         options.add_child(edit_number)
 
+        var appearance_options := HBoxContainer.new()
+        editor.add_child(appearance_options)
+        var edit_skin := OptionButton.new()
+        for skin_name in ["Cerah", "Sawo matang", "Cokelat", "Gelap"]:
+            edit_skin.add_item(skin_name)
+        edit_skin.select(clampi(profile.skin_tone, 0, 3))
+        edit_skin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        appearance_options.add_child(edit_skin)
+        var edit_hair := OptionButton.new()
+        for hair_name in ["Pendek", "Tebal", "Cepak"]:
+            edit_hair.add_item(hair_name)
+        edit_hair.select(clampi(profile.hair_style, 0, 2))
+        edit_hair.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        appearance_options.add_child(edit_hair)
+
         var save_player_button := Button.new()
         save_player_button.text = "SIMPAN PERUBAHAN PEMAIN"
-        save_player_button.pressed.connect(_save_existing_player.bind(i, edit_name, edit_age, edit_position, edit_number))
+        save_player_button.pressed.connect(_save_existing_player.bind(i, edit_name, edit_age, edit_position, edit_number, edit_skin, edit_hair))
         editor.add_child(save_player_button)
 
     player_name_input = LineEdit.new()
@@ -376,11 +393,29 @@ func show_player() -> void:
     number_select.value = _next_jersey_number()
     page.add_child(number_select)
 
+    var appearance_label := Label.new()
+    appearance_label.text = "Warna kulit"
+    page.add_child(appearance_label)
+    skin_select = OptionButton.new()
+    for skin_name in ["Cerah", "Sawo matang", "Cokelat", "Gelap"]:
+        skin_select.add_item(skin_name)
+    skin_select.select(1)
+    page.add_child(skin_select)
+
+    var hair_label := Label.new()
+    hair_label.text = "Gaya rambut"
+    page.add_child(hair_label)
+    hair_select = OptionButton.new()
+    for hair_name in ["Pendek", "Tebal", "Cepak"]:
+        hair_select.add_item(hair_name)
+    hair_select.select(0)
+    page.add_child(hair_select)
+
     var add_button := _button("TAMBAHKAN KE TIM", _add_player)
     add_button.disabled = team.players.size() >= 5
     _button("KEMBALI", show_home)
 
-func _save_existing_player(index: int, name_input: LineEdit, age_option: OptionButton, position_option: OptionButton, number_input: SpinBox) -> void:
+func _save_existing_player(index: int, name_input: LineEdit, age_option: OptionButton, position_option: OptionButton, number_input: SpinBox, skin_option: OptionButton, hair_option: OptionButton) -> void:
     if index < 0 or index >= team.players.size():
         return
     var new_name := name_input.text.strip_edges()
@@ -397,6 +432,8 @@ func _save_existing_player(index: int, name_input: LineEdit, age_option: OptionB
     profile.age_group = clampi(age_option.selected, 0, 2)
     profile.position_name = ["GK", "DF", "MF", "FW"][position_option.selected]
     profile.jersey_number = new_number
+    profile.skin_tone = clampi(skin_option.selected, 0, 3)
+    profile.hair_style = clampi(hair_option.selected, 0, 2)
     if SAVE_SCRIPT.save_team(team):
         team_updated.emit(team)
         _set_status("Profil %s berhasil diperbarui." % new_name)
@@ -422,6 +459,8 @@ func _add_player() -> void:
     profile.age_group = clampi(age_select.selected, PlayerProfile.AgeGroup.CHILD, PlayerProfile.AgeGroup.ADULT)
     profile.position_name = ["GK", "DF", "MF", "FW"][position_select.selected]
     profile.jersey_number = jersey
+    profile.skin_tone = clampi(skin_select.selected, 0, 3)
+    profile.hair_style = clampi(hair_select.selected, 0, 2)
     team.players.append(profile)
     if SAVE_SCRIPT.save_team(team):
         team_updated.emit(team)
