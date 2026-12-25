@@ -365,6 +365,7 @@ func make_hud():
     add_button(layer, "OPER", Vector2(870, 520), Vector2(115, 70), _on_pass)
     add_button(layer, "TENDANG", Vector2(1000, 520), Vector2(150, 85), _on_shoot)
     add_button(layer, "SPRINT", Vector2(870, 605), Vector2(115, 65), _on_sprint_down, _on_sprint_up)
+    add_button(layer, "TEKEL", Vector2(1000, 605), Vector2(125, 65), _on_tackle)
 
     skill_select = OptionButton.new()
     skill_select.position = Vector2(870, 105)
@@ -414,6 +415,28 @@ func _update_dribble() -> void:
     var target := player.global_position + forward * 0.82 + Vector3.UP * 0.30
     var correction := (target - ball.global_position) * 22.0 - ball.linear_velocity * 4.5
     ball.apply_central_force(correction)
+
+func _on_tackle() -> void:
+    if is_instance_valid(player_animation):
+        player_animation.play_action(TarkamAnimationDriver.Motion.TACKLE, 0.55)
+    var opponent: CharacterBody3D
+    var nearest := 2.4
+    for entry in away_team:
+        var actor: CharacterBody3D = entry["node"]
+        var distance := actor.global_position.distance_to(player.global_position)
+        if distance < nearest:
+            nearest = distance
+            opponent = actor
+    if opponent == null:
+        return
+    var clear_direction := player.global_position - opponent.global_position
+    clear_direction.y = 0
+    if clear_direction.length_squared() < 0.01:
+        clear_direction = -player.global_transform.basis.z
+    clear_direction = clear_direction.normalized()
+    opponent.velocity += clear_direction * 2.5
+    if ball.global_position.distance_to(opponent.global_position) < 2.8:
+        ball.apply_central_impulse(clear_direction * 5.5 + Vector3.UP * 0.8)
 
 func _on_skill_pressed() -> void:
     if not is_instance_valid(player_skills) or not is_instance_valid(skill_select):
