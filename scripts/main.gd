@@ -14,6 +14,7 @@ var away_score := 0
 var home_team: Array[Dictionary] = []
 var away_team: Array[Dictionary] = []
 var game_message := "TARKAM SORE"
+var match_config: MatchConfig
 
 func _ready():
     make_environment()
@@ -25,6 +26,10 @@ func _ready():
     make_camera()
     make_hud()
     update_score()
+    var menu_manager = get_node_or_null("MenuLayer/MenuManager")
+    if menu_manager != null:
+        menu_manager.match_requested.connect(_on_match_requested)
+    set_physics_process(false)
 
 func material(color: Color, roughness := 0.9) -> StandardMaterial3D:
     var m = StandardMaterial3D.new()
@@ -369,6 +374,14 @@ func reset_ball():
     ball.angular_velocity = Vector3.ZERO
     ball.global_position = Vector3(0, 0.45, 0)
     player.global_position = Vector3(0, 0, 8)
+
+func _on_match_requested(config: MatchConfig) -> void:
+    match_config = config
+    var menu_manager = get_node_or_null("MenuLayer/MenuManager")
+    if menu_manager != null:
+        menu_manager.visible = false
+    set_physics_process(true)
+    game_message = "KICK OFF"
 
 func _physics_process(_delta):
     if not is_instance_valid(player):
