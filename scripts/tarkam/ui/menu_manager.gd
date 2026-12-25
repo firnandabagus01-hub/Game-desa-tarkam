@@ -55,6 +55,21 @@ func _build_shell() -> void:
     bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     add_child(bg)
 
+    var street_accent := Polygon2D.new()
+    street_accent.polygon = PackedVector2Array([Vector2(0, 0), Vector2(520, 0), Vector2(0, 280)])
+    street_accent.color = Color("#d85b35")
+    add_child(street_accent)
+
+    var blue_accent := Polygon2D.new()
+    blue_accent.polygon = PackedVector2Array([Vector2(1280, 0), Vector2(1280, 330), Vector2(940, 0)])
+    blue_accent.color = Color("#1748e8")
+    add_child(blue_accent)
+
+    var sunset_accent := Polygon2D.new()
+    sunset_accent.polygon = PackedVector2Array([Vector2(0, 720), Vector2(0, 620), Vector2(440, 720)])
+    sunset_accent.color = Color("#ffb347")
+    add_child(sunset_accent)
+
     var margin := MarginContainer.new()
     margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     margin.add_theme_constant_override("margin_left", 22)
