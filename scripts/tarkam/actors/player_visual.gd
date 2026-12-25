@@ -13,18 +13,22 @@ var action_pose_id := -1
 var action_blend := 0.0
 var skill_variant := 0
 var torso: MeshInstance3D
+var shorts: MeshInstance3D
+var secondary_color := Color("#25354a")
 
 func configure(age_group: int, tint: Color) -> void:
     age_scale = [0.78, 0.91, 1.0][clampi(age_group, 0, 2)]
     shirt_color = tint
 
-func set_appearance(age_group: int, tint: Color) -> void:
+func set_appearance(age_group: int, tint: Color, secondary_tint: Color = Color("#25354a")) -> void:
     age_scale = [0.78, 0.91, 1.0][clampi(age_group, 0, 2)]
     shirt_color = tint
+    secondary_color = secondary_tint
     scale = Vector3.ONE * age_scale
-    var torso := get_node_or_null("Torso") as MeshInstance3D
     if torso != null:
         torso.material_override = _make_material(shirt_color)
+    if shorts != null:
+        shorts.material_override = _make_material(secondary_color)
 
 func _ready() -> void:
     _build_character()
@@ -103,7 +107,8 @@ func _build_character() -> void:
     hair.position = Vector3(0, 2.08, 0)
     hair.material_override = _make_material(Color(0.12, 0.075, 0.045))
     add_child(hair)
-    _add_capsule(self, 0.22, 0.38, Color("#25354a"), Vector3(0, 0.82, 0))
+    shorts = _add_capsule(self, 0.22, 0.38, secondary_color, Vector3(0, 0.82, 0))
+    shorts.name = "Shorts"
 
     # Legs
     left_leg = Node3D.new()
