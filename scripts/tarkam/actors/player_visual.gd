@@ -10,6 +10,10 @@ var left_leg: Node3D
 var right_leg: Node3D
 var left_arm: Node3D
 var right_arm: Node3D
+var left_knee: Node3D
+var right_knee: Node3D
+var left_elbow: Node3D
+var right_elbow: Node3D
 var action_pose_id := -1
 var action_blend := 0.0
 var skill_variant := 0
@@ -111,29 +115,70 @@ func _build_character() -> void:
     shorts = _add_capsule(self, 0.22, 0.48, secondary_color, Vector3(0, 0.82, 0))
     shorts.name = "Shorts"
 
-    # Legs
+    # Legs: separate thigh, knee, shin, ankle and shoe joints.
     left_leg = Node3D.new()
-    left_leg.position = Vector3(-0.14, 0.78, 0)
+    left_leg.name = "LeftHip"
+    left_leg.position = Vector3(-0.14, 0.79, 0)
     add_child(left_leg)
-    _add_capsule(left_leg, 0.105, 0.72, Color(0.12, 0.12, 0.16), Vector3(0, -0.27, 0))
+    _add_capsule(left_leg, 0.125, 0.48, Color("#30333a"), Vector3(0, -0.22, 0))
+    left_knee = Node3D.new()
+    left_knee.name = "LeftKnee"
+    left_knee.position = Vector3(0, -0.44, 0)
+    left_leg.add_child(left_knee)
+    _add_capsule(left_knee, 0.085, 0.43, Color("#252a32"), Vector3(0, -0.20, 0))
+    _add_sphere(left_knee, "LeftAnkle", 0.075, Color("#b97c56"), Vector3(0, -0.40, 0))
+    _add_box(left_knee, "LeftBoot", Vector3(0.19, 0.13, 0.34), Color("#171b22"), Vector3(0, -0.43, -0.105))
+    _add_box(left_knee, "LeftBootSole", Vector3(0.195, 0.035, 0.33), Color("#080b0f"), Vector3(0, -0.495, -0.105))
 
     right_leg = Node3D.new()
-    right_leg.position = Vector3(0.14, 0.78, 0)
+    right_leg.name = "RightHip"
+    right_leg.position = Vector3(0.14, 0.79, 0)
     add_child(right_leg)
-    _add_capsule(right_leg, 0.105, 0.72, Color(0.12, 0.12, 0.16), Vector3(0, -0.27, 0))
-    _add_box(left_leg, "LeftBoot", Vector3(0.22, 0.12, 0.38), Color("#171b22"), Vector3(0, -0.62, -0.06))
-    _add_box(right_leg, "RightBoot", Vector3(0.22, 0.12, 0.38), Color("#171b22"), Vector3(0, -0.62, -0.06))
+    _add_capsule(right_leg, 0.125, 0.48, Color("#30333a"), Vector3(0, -0.22, 0))
+    right_knee = Node3D.new()
+    right_knee.name = "RightKnee"
+    right_knee.position = Vector3(0, -0.44, 0)
+    right_leg.add_child(right_knee)
+    _add_capsule(right_knee, 0.085, 0.43, Color("#252a32"), Vector3(0, -0.20, 0))
+    _add_sphere(right_knee, "RightAnkle", 0.075, Color("#b97c56"), Vector3(0, -0.40, 0))
+    _add_box(right_knee, "RightBoot", Vector3(0.19, 0.13, 0.34), Color("#171b22"), Vector3(0, -0.43, -0.105))
+    _add_box(right_knee, "RightBootSole", Vector3(0.195, 0.035, 0.33), Color("#080b0f"), Vector3(0, -0.495, -0.105))
 
-    # Arms
+    # Arms: shoulder caps, upper arms, elbow joints, forearms, palms and five fingers.
+    var skin := Color("#b97c56")
     left_arm = Node3D.new()
-    left_arm.position = Vector3(-0.31, 1.48, 0)
+    left_arm.name = "LeftShoulder"
+    left_arm.position = Vector3(-0.30, 1.49, 0)
     add_child(left_arm)
-    _add_capsule(left_arm, 0.095, 0.62, Color(0.68, 0.46, 0.32), Vector3(0, -0.25, 0))
+    _add_sphere(left_arm, "LeftShoulderCap", 0.13, shirt_color, Vector3(0, -0.015, 0))
+    _add_capsule(left_arm, 0.082, 0.39, skin, Vector3(0, -0.19, 0))
+    left_elbow = Node3D.new()
+    left_elbow.name = "LeftElbow"
+    left_elbow.position = Vector3(0, -0.37, 0)
+    left_arm.add_child(left_elbow)
+    _add_sphere(left_elbow, "LeftElbowJoint", 0.075, skin, Vector3.ZERO)
+    _add_capsule(left_elbow, 0.068, 0.34, skin, Vector3(0, -0.16, 0))
+    _add_sphere(left_elbow, "LeftPalm", 0.083, skin, Vector3(0, -0.34, -0.015))
+    for finger in range(4):
+        _add_capsule(left_elbow, 0.018, 0.105, skin, Vector3(-0.052 + finger * 0.034, -0.405, -0.045))
+    _add_capsule(left_elbow, 0.018, 0.09, skin, Vector3(-0.085, -0.355, -0.005))
 
     right_arm = Node3D.new()
-    right_arm.position = Vector3(0.31, 1.48, 0)
+    right_arm.name = "RightShoulder"
+    right_arm.position = Vector3(0.30, 1.49, 0)
     add_child(right_arm)
-    _add_capsule(right_arm, 0.095, 0.62, Color(0.68, 0.46, 0.32), Vector3(0, -0.25, 0))
+    _add_sphere(right_arm, "RightShoulderCap", 0.13, shirt_color, Vector3(0, -0.015, 0))
+    _add_capsule(right_arm, 0.082, 0.39, skin, Vector3(0, -0.19, 0))
+    right_elbow = Node3D.new()
+    right_elbow.name = "RightElbow"
+    right_elbow.position = Vector3(0, -0.37, 0)
+    right_arm.add_child(right_elbow)
+    _add_sphere(right_elbow, "RightElbowJoint", 0.075, skin, Vector3.ZERO)
+    _add_capsule(right_elbow, 0.068, 0.34, skin, Vector3(0, -0.16, 0))
+    _add_sphere(right_elbow, "RightPalm", 0.083, skin, Vector3(0, -0.34, -0.015))
+    for finger in range(4):
+        _add_capsule(right_elbow, 0.018, 0.105, skin, Vector3(-0.052 + finger * 0.034, -0.405, -0.045))
+    _add_capsule(right_elbow, 0.018, 0.09, skin, Vector3(0.085, -0.355, -0.005))
 
 func set_locomotion(speed: float) -> void:
     walk_amount = clampf(speed / 5.8, 0.0, 1.0)
@@ -206,8 +251,17 @@ func _process(delta: float) -> void:
                 arm_action = 0.9 * pulse
         left_leg.rotation.x = swing + left_action
         right_leg.rotation.x = -swing + right_action
+        # Natural knee flexion: the trailing leg bends slightly during the recovery phase.
+        if left_knee != null:
+            left_knee.rotation.x = maxf(0.0, -swing) * 0.42 + maxf(0.0, left_action) * 0.22
+        if right_knee != null:
+            right_knee.rotation.x = maxf(0.0, swing) * 0.42 + maxf(0.0, right_action) * 0.22
         left_arm.rotation.x = -swing * 0.82 - arm_action
         right_arm.rotation.x = swing * 0.82 + arm_action
+        if left_elbow != null:
+            left_elbow.rotation.x = -0.12 - maxf(0.0, swing) * 0.24
+        if right_elbow != null:
+            right_elbow.rotation.x = -0.12 - maxf(0.0, -swing) * 0.24
         left_arm.rotation.z = -0.06 - counter_swing * 0.035
         right_arm.rotation.z = 0.06 + counter_swing * 0.035
         if torso != null:
