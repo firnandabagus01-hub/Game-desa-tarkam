@@ -850,10 +850,15 @@ func _on_match_phase_changed(phase: String) -> void:
         set_physics_process(false)
         halftime_button.visible = false
         game_message = "PERTANDINGAN SELESAI"
+        var outcome := "KAMU MENANG!"
+        if home_score < away_score:
+            outcome = "KALAH • COBA LAGI"
+        elif home_score == away_score:
+            outcome = "HASIL IMBANG"
         if is_instance_valid(hud):
             hud.text = "HASIL AKHIR  •  %s %d - %d MERAH" % [active_team_name, home_score, away_score]
         if is_instance_valid(result_panel):
-            result_label.text = "%s  %d  -  %d  MERAH" % [active_team_name, home_score, away_score]
+            result_label.text = "%s\n%s %d - %d MERAH" % [outcome, active_team_name, home_score, away_score]
             result_panel.visible = true
 
 func _toggle_pause() -> void:
