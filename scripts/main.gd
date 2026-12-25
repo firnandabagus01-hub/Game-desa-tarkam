@@ -534,8 +534,14 @@ func update_score():
 func update_camera():
     if not is_instance_valid(player):
         return
-    camera.global_position = player.global_position + Vector3(0, 5.5, 10)
-    camera.look_at(player.global_position + Vector3(0, 0.7, -3), Vector3.UP)
+    var ball_distance := player.global_position.distance_to(ball.global_position) if is_instance_valid(ball) else 0.0
+    var zoom_back := clampf(ball_distance * 0.10, 0.0, 2.8)
+    var desired_position := player.global_position + Vector3(0, 5.5 + zoom_back * 0.45, 10.0 + zoom_back)
+    var focus_position := player.global_position + Vector3(0, 0.7, -2.2)
+    if is_instance_valid(ball):
+        focus_position = focus_position.lerp(ball.global_position + Vector3(0, 0.25, 0), 0.28)
+    camera.global_position = camera.global_position.lerp(desired_position, 0.16)
+    camera.look_at(focus_position, Vector3.UP)
 
 func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
     var closest: CharacterBody3D
