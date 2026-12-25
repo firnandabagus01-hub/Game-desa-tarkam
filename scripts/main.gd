@@ -56,6 +56,8 @@ var camera_distance := 15.0
 var camera_dragging := false
 var camera_last_pointer := Vector2.ZERO
 var camera_touch_index := -1
+var control_mode_home := true
+var control_mode_refresh := 0.0
 
 func _ready():
     match_flow = MATCH_FLOW_SCRIPT.new()
@@ -348,20 +350,25 @@ func make_hud():
     layer.add_child(joystick)
     joystick.moved.connect(_on_joystick_moved)
 
-    add_button(layer, "OPER", Vector2(870, 520), Vector2(115, 70), _on_pass)
-    add_button(layer, "TENDANG", Vector2(1000, 520), Vector2(150, 85), _on_shoot)
-    add_button(layer, "SPRINT", Vector2(870, 605), Vector2(115, 65), _on_sprint_down, _on_sprint_up)
-    add_button(layer, "TEKEL", Vector2(1000, 605), Vector2(125, 65), _on_tackle)
+    # Contextual football controls: round action pads swap with possession.
+    add_button(layer, "UMPAN", Vector2.ZERO, Vector2(88, 88), _on_pass)
+    add_button(layer, "TEMBAK", Vector2.ZERO, Vector2(96, 96), _on_shoot)
+    add_button(layer, "TEROBOS", Vector2.ZERO, Vector2(82, 82), _on_through_pass)
+    add_button(layer, "SKILL", Vector2.ZERO, Vector2(78, 78), _on_skill_pressed)
+    add_button(layer, "TEKEL", Vector2.ZERO, Vector2(88, 88), _on_tackle)
+    add_button(layer, "PRESS", Vector2.ZERO, Vector2(82, 82), _on_pressure_down, _on_pressure_up)
+    add_button(layer, "SAPU", Vector2.ZERO, Vector2(88, 88), _on_clearance)
+    add_button(layer, "GANTI", Vector2.ZERO, Vector2(78, 78), _switch_player)
+    add_button(layer, "SPRINT", Vector2.ZERO, Vector2(72, 72), _on_sprint_down, _on_sprint_up)
 
     skill_select = OptionButton.new()
     skill_select.position = Vector2(870, 105)
-    skill_select.size = Vector2(260, 48)
+    skill_select.size = Vector2(220, 42)
     for skill in SKILL_CATALOG_SCRIPT.all_skills():
         skill_select.add_item(str(skill["name"]))
     skill_select.select(0)
     layer.add_child(skill_select)
-    add_button(layer, "AKSI SKILL", Vector2(870, 160), Vector2(170, 60), _on_skill_pressed)
-    add_button(layer, "GANTI PEMAIN", Vector2(1135, 605), Vector2(125, 65), _switch_player)
+    _refresh_control_mode(true)
     get_viewport().size_changed.connect(_layout_hud)
     _layout_hud()
 
@@ -388,21 +395,23 @@ func _layout_hud() -> void:
     var joystick_size := 150.0 if portrait else 170.0
     joystick.position = Vector2(margin, height - joystick_size - margin)
     joystick.size = Vector2.ONE * joystick_size
-    var button_width := 92.0 if portrait else 112.0
-    var button_height := 54.0 if portrait else 64.0
-    var gap := 8.0
-    var right_x: float = width - button_width - margin
-    var left_x: float = right_x - button_width - gap
-    var row_bottom: float = height - button_height - margin
-    var row_top: float = row_bottom - button_height - gap
-    _place_hud_button("OPER", left_x, row_bottom, button_width, button_height)
-    _place_hud_button("TENDANG", right_x, row_bottom, button_width, button_height)
-    _place_hud_button("SPRINT", left_x, row_top, button_width, button_height)
-    _place_hud_button("TEKEL", right_x, row_top, button_width, button_height)
-    _place_hud_button("GANTI PEMAIN", right_x, row_top - button_height - gap, button_width, button_height)
+    var button_size := 76.0 if portrait else 88.0
+    var primary_size := 88.0 if portrait else 100.0
+    var gap := 9.0
+    var right := width - margin - primary_size
+    var bottom := height - margin - primary_size
+    # Football-game diamond cluster; the shot button is the largest and most prominent.
+    _place_hud_button("TEMBAK", right, bottom, primary_size, primary_size)
+    _place_hud_button("UMPAN", right - button_size - gap, bottom + 5.0, button_size, button_size)
+    _place_hud_button("TEROBOS", right - button_size * 0.52, bottom - button_size - gap, button_size, button_size)
+    _place_hud_button("SKILL", right - button_size - gap, bottom - button_size - gap, button_size, button_size)
+    _place_hud_button("TEKEL", right, bottom, primary_size, primary_size)
+    _place_hud_button("PRESS", right - button_size - gap, bottom + 5.0, button_size, button_size)
+    _place_hud_button("SAPU", right - button_size * 0.52, bottom - button_size - gap, button_size, button_size)
+    _place_hud_button("GANTI", right - button_size - gap, bottom - button_size - gap, button_size, button_size)
+    _place_hud_button("SPRINT", margin + joystick_size + 10.0, height - margin - 66.0, 66.0, 66.0)
     skill_select.position = Vector2(margin, margin + (146.0 if portrait else 110.0))
     skill_select.size = Vector2(190.0 if portrait else 220.0, 42.0)
-    _place_hud_button("AKSI SKILL", margin + (198.0 if portrait else 230.0), margin + (146.0 if portrait else 110.0), 116.0, 42.0)
 
 func _place_hud_button(caption: String, x: float, y: float, width: float, height: float) -> void:
     var button: Button = hud_buttons.get(caption)
@@ -416,12 +425,111 @@ func add_button(layer: CanvasLayer, caption: String, pos: Vector2, dimensions: V
     b.name = caption.replace(" ", "_")
     b.position = pos
     b.size = dimensions
-    b.add_theme_font_size_override("font_size", 19)
+    b.add_theme_font_size_override("font_size", 15)
+    b.add_theme_color_override("font_color", Color("#fff8e9"))
+    b.add_theme_color_override("font_pressed_color", Color.WHITE)
+    b.add_theme_color_override("font_hover_color", Color("#fff0c2"))
+    var normal := StyleBoxFlat.new()
+    normal.bg_color = Color("#183e32")
+    normal.border_color = Color("#d6b56d")
+    normal.set_border_width_all(3)
+    normal.set_corner_radius_all(999)
+    normal.shadow_color = Color(0, 0, 0, 0.42)
+    normal.shadow_size = 7
+    normal.content_margin_left = 4
+    normal.content_margin_right = 4
+    normal.content_margin_top = 4
+    normal.content_margin_bottom = 4
+    var pressed := normal.duplicate() as StyleBoxFlat
+    pressed.bg_color = Color("#c66b27")
+    pressed.border_color = Color("#fff0c2")
+    var hover := normal.duplicate() as StyleBoxFlat
+    hover.bg_color = Color("#28654d")
+    b.add_theme_stylebox_override("normal", normal)
+    b.add_theme_stylebox_override("pressed", pressed)
+    b.add_theme_stylebox_override("hover", hover)
+    b.add_theme_stylebox_override("focus", hover)
+    b.add_theme_color_override("font_color", Color("#fff8e9"))
     layer.add_child(b)
     hud_buttons[caption] = b
     b.button_down.connect(down)
     if up.is_valid():
         b.button_up.connect(up)
+
+func _refresh_control_mode(force := false) -> void:
+    control_mode_refresh += get_physics_process_delta_time()
+    if not force and control_mode_refresh < 0.12:
+        return
+    control_mode_refresh = 0.0
+    var nearest_home := INF
+    var nearest_away := INF
+    for entry in home_team:
+        var actor: CharacterBody3D = entry["node"]
+        if is_instance_valid(actor):
+            nearest_home = minf(nearest_home, actor.global_position.distance_to(ball.global_position))
+    for entry in away_team:
+        var actor: CharacterBody3D = entry["node"]
+        if is_instance_valid(actor):
+            nearest_away = minf(nearest_away, actor.global_position.distance_to(ball.global_position))
+    if minf(nearest_home, nearest_away) < 2.6:
+        control_mode_home = nearest_home <= nearest_away
+        ball_last_touch_home = control_mode_home
+    else:
+        control_mode_home = ball_last_touch_home
+    for name in ["UMPAN", "TEMBAK", "TEROBOS", "SKILL"]:
+        if hud_buttons.has(name):
+            hud_buttons[name].visible = control_mode_home
+    for name in ["TEKEL", "PRESS", "SAPU", "GANTI"]:
+        if hud_buttons.has(name):
+            hud_buttons[name].visible = not control_mode_home
+    if hud_buttons.has("SPRINT"):
+        hud_buttons["SPRINT"].visible = true
+    if is_instance_valid(skill_select):
+        skill_select.visible = control_mode_home
+
+func _on_pressure_down() -> void:
+    sprinting = true
+    _face_ball()
+
+func _on_pressure_up() -> void:
+    sprinting = false
+
+func _face_ball() -> void:
+    if not is_instance_valid(player) or not is_instance_valid(ball):
+        return
+    var toward := ball.global_position - player.global_position
+    toward.y = 0.0
+    if toward.length_squared() > 0.01:
+        player.rotation.y = atan2(-toward.x, -toward.z)
+
+func _on_through_pass() -> void:
+    if player.global_position.distance_to(ball.global_position) > 3.0:
+        game_message = "DEKATI BOLA UNTUK TEROBOSAN"
+        return
+    audio_manager.play_cue("kick")
+    if is_instance_valid(player_animation):
+        player_animation.play_action(TarkamAnimationDriver.Motion.PASS, 0.48)
+    var forward := -player.global_transform.basis.z
+    var lead := player.global_position + forward * 10.0
+    var target := lead - ball.global_position
+    target.y = 0.0
+    ball.apply_central_impulse(target.normalized() * 8.5 + Vector3.UP * 0.65)
+    ball_last_touch_home = true
+    match_stats["passes"] = int(match_stats.get("passes", 0)) + 1
+
+func _on_clearance() -> void:
+    if player.global_position.distance_to(ball.global_position) > 3.2:
+        game_message = "DEKATI BOLA UNTUK SAPUAN"
+        return
+    audio_manager.play_cue("kick")
+    if is_instance_valid(player_animation):
+        player_animation.play_action(TarkamAnimationDriver.Motion.SHOOT, 0.5)
+    var clear_direction := Vector3(0.0, 0.0, 1.0)
+    if player.global_position.z > 0.0:
+        clear_direction.z = -1.0
+    ball.apply_central_impulse(clear_direction * 10.0 + Vector3.UP * 1.8)
+    ball_last_touch_home = true
+    game_message = "BOLA DISAPU JAUH"
 
 func _on_joystick_moved(value: Vector2):
     move_axis = value
@@ -1084,6 +1192,7 @@ func _physics_process(_delta):
         player.global_position.y = 0.02
     _update_dribble()
     _try_player_header()
+    _refresh_control_mode()
     var actual_speed := Vector2(player.velocity.x, player.velocity.z).length()
     if actual_speed > 0.2:
         var target_angle := atan2(-player.velocity.x, -player.velocity.z)
