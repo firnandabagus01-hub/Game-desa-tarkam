@@ -75,9 +75,8 @@ func make_character(tint: Color, at: Vector3, is_keeper := false) -> CharacterBo
     body.set_meta("keeper", is_keeper)
     add_child(body)
 
-    var visual := Node3D.new()
+    var visual: TarkamPlayerVisual = PLAYER_VISUAL_SCRIPT.new()
     visual.name = "BodyVisual"
-    visual.set_script(PLAYER_VISUAL_SCRIPT)
     visual.configure(2, tint)
     body.add_child(visual)
 
@@ -535,9 +534,9 @@ func _apply_team_appearance(team_data: TeamData) -> void:
         actor.set_meta("player_name", profile.player_name)
         actor.set_meta("jersey_number", profile.jersey_number)
         var age_scale := profile.height_scale()
-        var body_visual := actor.get_node_or_null("BodyVisual") as Node3D
+        var body_visual := actor.get_node_or_null("BodyVisual") as TarkamPlayerVisual
         var collision := actor.get_node_or_null("PlayerCollision") as CollisionShape3D
-        if body_visual != null and body_visual.has_method("set_appearance"):
+        if body_visual != null:
             body_visual.set_appearance(int(profile.age_group), team_data.primary_color, team_data.secondary_color)
         if collision != null and collision.shape is CapsuleShape3D:
             var capsule_shape := collision.shape as CapsuleShape3D
