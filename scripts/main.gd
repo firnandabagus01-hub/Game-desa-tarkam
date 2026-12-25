@@ -31,6 +31,8 @@ var result_panel: PanelContainer
 var result_label: Label
 var move_axis := Vector2.ZERO
 var sprinting := false
+var sprint_button_down := false
+var pressure_mode := false
 var home_score := 0
 var away_score := 0
 var home_team: Array[Dictionary] = []
@@ -363,10 +365,12 @@ func make_hud():
     add_button(layer, "TEMBAK", Vector2.ZERO, Vector2(96, 96), _on_shoot)
     add_button(layer, "TEROBOS", Vector2.ZERO, Vector2(82, 82), _on_through_pass)
     add_button(layer, "SKILL", Vector2.ZERO, Vector2(78, 78), _on_skill_pressed)
+    add_button(layer, "LAMBUNG", Vector2.ZERO, Vector2(72, 72), _on_lofted_pass)
     add_button(layer, "TEKEL", Vector2.ZERO, Vector2(88, 88), _on_tackle)
     add_button(layer, "PRESS", Vector2.ZERO, Vector2(82, 82), _on_pressure_down, _on_pressure_up)
     add_button(layer, "SAPU", Vector2.ZERO, Vector2(88, 88), _on_clearance)
     add_button(layer, "GANTI", Vector2.ZERO, Vector2(78, 78), _switch_player)
+    add_button(layer, "SLIDE", Vector2.ZERO, Vector2(72, 72), _on_slide_tackle)
     add_button(layer, "SPRINT", Vector2.ZERO, Vector2(72, 72), _on_sprint_down, _on_sprint_up)
 
     skill_select = OptionButton.new()
@@ -413,12 +417,14 @@ func _layout_hud() -> void:
     _place_hud_button("UMPAN", right - button_size - gap, bottom + 5.0, button_size, button_size)
     _place_hud_button("TEROBOS", right, bottom - button_size - gap, button_size, button_size)
     _place_hud_button("SKILL", right - button_size - gap, bottom - button_size - gap, button_size, button_size)
+    _place_hud_button("LAMBUNG", right - button_size - gap, bottom - button_size * 2.0 - gap * 2.0, button_size, button_size)
     _place_hud_button("TEKEL", right, bottom, primary_size, primary_size)
     _place_hud_button("PRESS", right - button_size - gap, bottom + 5.0, button_size, button_size)
     _place_hud_button("SAPU", right, bottom - button_size - gap, button_size, button_size)
     _place_hud_button("GANTI", right - button_size - gap, bottom - button_size - gap, button_size, button_size)
+    _place_hud_button("SLIDE", right - button_size - gap, bottom - button_size * 2.0 - gap * 2.0, button_size, button_size)
     _place_hud_button("SPRINT", margin + joystick_size * 0.72, height - margin - joystick_size - 70.0, 66.0, 66.0)
-    control_mode_label.position = Vector2(right - button_size - gap, bottom - button_size - gap - 25.0)
+    control_mode_label.position = Vector2(right - button_size - gap, bottom - button_size * 2.0 - gap * 2.0 - 24.0)
     control_mode_label.size = Vector2(button_size * 2.0 + gap, 22.0)
     skill_select.position = Vector2(margin, margin + (146.0 if portrait else 110.0))
     skill_select.size = Vector2(190.0 if portrait else 220.0, 42.0)
@@ -490,10 +496,10 @@ func _refresh_control_mode(force := false) -> void:
     if is_instance_valid(control_mode_label):
         control_mode_label.text = "MENYERANG" if control_mode_home else "BERTAHAN"
         control_mode_label.add_theme_color_override("font_color", Color("#9ee6b2") if control_mode_home else Color("#ffbd8b"))
-    for name in ["UMPAN", "TEMBAK", "TEROBOS", "SKILL"]:
+    for name in ["UMPAN", "TEMBAK", "TEROBOS", "SKILL", "LAMBUNG"]:
         if hud_buttons.has(name):
             hud_buttons[name].visible = control_mode_home
-    for name in ["TEKEL", "PRESS", "SAPU", "GANTI"]:
+    for name in ["TEKEL", "PRESS", "SAPU", "GANTI", "SLIDE"]:
         if hud_buttons.has(name):
             hud_buttons[name].visible = not control_mode_home
     if hud_buttons.has("SPRINT"):
@@ -502,11 +508,13 @@ func _refresh_control_mode(force := false) -> void:
         skill_select.visible = control_mode_home
 
 func _on_pressure_down() -> void:
+    pressure_mode = true
     sprinting = true
     _face_ball()
 
 func _on_pressure_up() -> void:
-    sprinting = false
+    pressure_mode = false
+    sprinting = sprint_button_down
 
 func _face_ball() -> void:
     if not is_instance_valid(player) or not is_instance_valid(ball):
@@ -531,6 +539,39 @@ func _on_through_pass() -> void:
     ball_last_touch_home = true
     match_stats["passes"] = int(match_stats.get("passes", 0)) + 1
 
+func _on_lofted_pass() -> void:
+    if player.global_position.distance_to(ball.global_position) > 3.0:
+        game_message = "DEKATI BOLA UNTUK UMPAN LAMBUNG"
+        return
+    var receiver: CharacterBody3D
+    var best_score := -INF
+    for entry in home_team:
+        var teammate: CharacterBody3D = entry["node"]
+        if teammate == player or teammate.get_meta("keeper", false):
+            continue
+        var forward_progress := player.global_position.z - teammate.global_position.z
+        var separation := player.global_position.distance_to(teammate.global_position)
+        if separation < 2.0 or separation > 18.0:
+            continue
+        var score := forward_progress - absf(player.global_position.x - teammate.global_position.x) * 0.35
+        if score > best_score:
+            best_score = score
+            receiver = teammate
+    if receiver == null:
+        game_message = "TIDAK ADA REKAN UNTUK UMPAN LAMBUNG"
+        return
+    var direction := receiver.global_position - ball.global_position
+    direction.y = 0.0
+    if direction.length_squared() < 0.01:
+        direction = -player.global_transform.basis.z
+    ball.apply_central_impulse(direction.normalized() * 6.8 + Vector3.UP * 3.0)
+    if is_instance_valid(player_animation):
+        player_animation.play_action(TarkamAnimationDriver.Motion.PASS, 0.62)
+    audio_manager.play_cue("kick")
+    ball_last_touch_home = true
+    match_stats["passes"] = int(match_stats.get("passes", 0)) + 1
+    game_message = "UMPAN LAMBUNG"
+
 func _on_clearance() -> void:
     if player.global_position.distance_to(ball.global_position) > 3.2:
         game_message = "DEKATI BOLA UNTUK SAPUAN"
@@ -549,10 +590,12 @@ func _on_joystick_moved(value: Vector2):
     move_axis = value
 
 func _on_sprint_down():
+    sprint_button_down = true
     sprinting = true
 
 func _on_sprint_up():
-    sprinting = false
+    sprint_button_down = false
+    sprinting = pressure_mode
 
 func _on_shoot():
     if player.global_position.distance_to(ball.global_position) > 3.0:
@@ -579,41 +622,56 @@ func _update_dribble() -> void:
     var correction := (target - ball.global_position) * 22.0 - ball.linear_velocity * 4.5
     ball.apply_central_force(correction)
 
-func _on_tackle() -> void:
-    if tackle_cooldown > 0.0:
-        return
-    tackle_cooldown = 0.9
-    audio_manager.play_cue("tackle")
-    if is_instance_valid(player_animation):
-        player_animation.play_action(TarkamAnimationDriver.Motion.TACKLE, 0.55)
-    var opponent: CharacterBody3D
-    var nearest := 2.4
+func _find_ball_carrier(max_player_distance: float, max_ball_distance: float) -> CharacterBody3D:
+    var target: CharacterBody3D
+    var best_score := INF
     for entry in away_team:
         var actor: CharacterBody3D = entry["node"]
-        var distance := actor.global_position.distance_to(player.global_position)
-        if distance < nearest:
-            nearest = distance
-            opponent = actor
-    if opponent == null:
+        var player_distance := actor.global_position.distance_to(player.global_position)
+        var ball_distance := actor.global_position.distance_to(ball.global_position)
+        if player_distance > max_player_distance or ball_distance > max_ball_distance:
+            continue
+        var score := player_distance + ball_distance * 0.7
+        if score < best_score:
+            best_score = score
+            target = actor
+    return target
+
+func _on_tackle() -> void:
+    _execute_tackle(false)
+
+func _on_slide_tackle() -> void:
+    _execute_tackle(true)
+
+func _execute_tackle(sliding: bool) -> void:
+    if tackle_cooldown > 0.0:
         return
-    match_stats["tackles"] = int(match_stats.get("tackles", 0)) + 1
+    var opponent := _find_ball_carrier(3.0 if sliding else 2.55, 2.35)
+    if opponent == null:
+        game_message = "DEKATI PEMBAWA BOLA UNTUK TEKEL"
+        return
+    tackle_cooldown = 1.15 if sliding else 0.82
+    audio_manager.play_cue("tackle")
+    if is_instance_valid(player_animation):
+        player_animation.play_action(TarkamAnimationDriver.Motion.TACKLE, 0.72 if sliding else 0.55)
     var lunge_direction := opponent.global_position - player.global_position
-    lunge_direction.y = 0
+    lunge_direction.y = 0.0
     if lunge_direction.length_squared() > 0.01:
-        player.velocity += lunge_direction.normalized() * 4.8
+        player.velocity += lunge_direction.normalized() * (6.0 if sliding else 4.8)
     var clear_direction := player.global_position - opponent.global_position
-    clear_direction.y = 0
+    clear_direction.y = 0.0
     if clear_direction.length_squared() < 0.01:
         clear_direction = -player.global_transform.basis.z
     clear_direction = clear_direction.normalized()
-    opponent.velocity += clear_direction * 2.5
-    opponent.set_meta("fall_time", 0.72)
+    opponent.velocity += clear_direction * (3.8 if sliding else 2.5)
+    opponent.set_meta("fall_time", 0.82 if sliding else 0.68)
     var opponent_animation := opponent.get_node_or_null("AnimationDriver")
     if opponent_animation != null and opponent_animation.has_method("play_action"):
-        opponent_animation.play_action(TarkamAnimationDriver.Motion.FALL, 0.72)
-    if ball.global_position.distance_to(opponent.global_position) < 2.8:
-        ball.apply_central_impulse(clear_direction * 5.5 + Vector3.UP * 0.8)
-        ball_last_touch_home = true
+        opponent_animation.play_action(TarkamAnimationDriver.Motion.FALL, 0.82 if sliding else 0.68)
+    ball.apply_central_impulse(clear_direction * (7.2 if sliding else 5.5) + Vector3.UP * (1.0 if sliding else 0.8))
+    ball_last_touch_home = true
+    match_stats["tackles"] = int(match_stats.get("tackles", 0)) + 1
+    game_message = "TEKEL BERHASIL" if not sliding else "SLIDE TACKLE BERHASIL"
 
 func _on_skill_pressed() -> void:
     if not is_instance_valid(player_skills) or not is_instance_valid(skill_select):
@@ -1188,6 +1246,12 @@ func _physics_process(_delta):
         return
 
     var direction = Vector3(move_axis.x, 0, move_axis.y)
+    if pressure_mode:
+        var to_ball := ball.global_position - player.global_position
+        to_ball.y = 0.0
+        if to_ball.length_squared() > 0.01:
+            var assisted_direction := to_ball.normalized()
+            direction = (direction * 0.65 + assisted_direction * (0.8 if move_axis.length() < 0.15 else 0.35)).normalized()
     if direction.length() > 1:
         direction = direction.normalized()
 
@@ -1207,7 +1271,9 @@ func _physics_process(_delta):
     _try_player_header()
     _refresh_control_mode()
     var actual_speed := Vector2(player.velocity.x, player.velocity.z).length()
-    if actual_speed > 0.2:
+    if pressure_mode:
+        _face_ball()
+    elif actual_speed > 0.2:
         var target_angle := atan2(-player.velocity.x, -player.velocity.z)
         player.rotation.y = lerp_angle(player.rotation.y, target_angle, minf(_delta * 10.0, 1.0))
     if is_instance_valid(player_animation):
