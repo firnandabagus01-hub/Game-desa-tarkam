@@ -7,7 +7,7 @@ This document tracks code integration separately from final runtime verification
 ### Application and menus
 - Main scene starts with the TARKAM SORE menu.
 - Offline team data is saved under the Godot user data directory.
-- Team name and home/away colors can be customized.
+- Team name, home/away colors, and one of six offline emblem choices can be customized.
 - The five-player roster supports editing player name, age group, position, jersey number, skin tone, and hairstyle.
 - Match setup includes half duration and difficulty selection.
 
