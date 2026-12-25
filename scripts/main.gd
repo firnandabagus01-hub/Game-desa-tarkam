@@ -466,9 +466,25 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
         elif bot == closest:
             target = ball.global_position
         else:
-            # Non-chasing outfield players from either team shift into support lanes.
-            # The same ball-relative offset works for both attacking directions.
-            target = home + Vector3(0, 0, clampf(ball.global_position.z - home.z, -3.0, 3.0) * 0.25)
+            # Defenders track the nearest opponent when play enters their half;
+            # otherwise they spread into supporting lanes.
+            var defending_half := (chasing_team and ball.global_position.z > 0.0) or (not chasing_team and ball.global_position.z < 0.0)
+            if defending_half:
+                var opponents: Array[Dictionary] = away_team if chasing_team else home_team
+                var marked_opponent: CharacterBody3D
+                var mark_distance := INF
+                for opponent_entry in opponents:
+                    var opponent: CharacterBody3D = opponent_entry["node"]
+                    if opponent == bot or opponent.get_meta("keeper", false):
+                        continue
+                    var distance_to_lane := opponent.global_position.distance_to(home)
+                    if distance_to_lane < mark_distance:
+                        mark_distance = distance_to_lane
+                        marked_opponent = opponent
+                if marked_opponent != null:
+                    target = marked_opponent.global_position + Vector3(0, 0, 1.15 if chasing_team else -1.15)
+            else:
+                target = home + Vector3(0, 0, clampf(ball.global_position.z - home.z, -3.0, 3.0) * 0.25)
 
         var direction = target - bot.global_position
         direction.y = 0
@@ -530,13 +546,26 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
             keeper_save_cooldowns[keeper_id] = cooldown
             if cooldown <= 0.0 and bot_visual != null:
                 bot_visual.rotation.z = move_toward(bot_visual.rotation.z, 0.0, delta * 2.0)
-            if cooldown <= 0.0 and bot.global_position.distance_to(ball.global_position) < 1.65 and ball.linear_velocity.length() > 1.0:
+            var ball_to_keeper := bot.global_position.distance_to(ball.global_position)
+            var ball_heading_to_goal := (chasing_team and ball.linear_velocity.z > 0.5) or (not chasing_team and ball.linear_velocity.z < -0.5)
+            var danger_zone := absf(ball.global_position.z - home.z) < 5.5
+            if cooldown <= 0.0 and ball_to_keeper < 2.25 and ball.linear_velocity.length() > 1.0 and (ball_heading_to_goal or danger_zone):
+                var dive_side := signf(ball.global_position.x - bot.global_position.x)
+                if is_zero_approx(dive_side):
+                    dive_side = 1.0 if int(keeper_id % 2) == 0 else -1.0
+                bot.velocity.x += dive_side * 3.8
+                bot.velocity.y = 1.7
                 var clear_direction := Vector3(ball.global_position.x - bot.global_position.x, 0, -signf(home.z)).normalized()
+                if clear_direction.length_squared() < 0.01:
+                    clear_direction = Vector3(0, 0, -signf(home.z))
                 ball.linear_velocity = clear_direction * 7.0 + Vector3.UP * 1.8
                 ball_last_touch_home = chasing_team
-                keeper_save_cooldowns[keeper_id] = 1.15
+                keeper_save_cooldowns[keeper_id] = 1.25
                 if bot_visual != null:
-                    bot_visual.rotation.z = signf(ball.global_position.x - bot.global_position.x) * 0.45
+                    bot_visual.rotation.z = dive_side * 0.62
+                var keeper_animation := bot.get_node_or_null("AnimationDriver")
+                if keeper_animation != null and keeper_animation.has_method("play_action"):
+                    keeper_animation.play_action(TarkamAnimationDriver.Motion.FALL, 0.55)
 
 func check_goal():
     var position := ball.global_position
