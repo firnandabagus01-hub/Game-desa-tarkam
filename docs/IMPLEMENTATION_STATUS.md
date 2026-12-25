@@ -15,7 +15,7 @@ This document tracks code integration separately from final runtime verification
 - Five-a-side setup: one goalkeeper and four outfield players per team, with three selectable team formations.
 - Smoothed third-person camera dynamically widens its follow distance and shifts focus toward the ball during long passes or clearances.
 - Virtual joystick, sprint, pass, shoot, tackle, skill action, and player switching.
-- Main menu navigation typography, match HUD, and touch controls adapt to narrow portrait or landscape viewport dimensions.
+- Android game is configured for landscape play; main menu navigation typography, match HUD, and touch controls still adapt to viewport dimensions.
 - Ball rigid-body physics and close-control dribbling force.
 - Goal detection, throw-ins, corner kicks, goal kicks, and kick-off with a timed restart setup, assigned restart team, nearest taker, and paused match clock.
 - Match clock, two halves, halftime continuation, pause/resume, winner/draw/loss result screen, and rematch.
