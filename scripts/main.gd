@@ -507,6 +507,11 @@ func _refresh_control_mode(force := false) -> void:
     if is_instance_valid(skill_select):
         skill_select.visible = control_mode_home
 
+func _clear_control_holds() -> void:
+    pressure_mode = false
+    sprint_button_down = false
+    sprinting = false
+
 func _on_pressure_down() -> void:
     pressure_mode = true
     sprinting = true
@@ -972,7 +977,7 @@ func _reset_for_kickoff(awarded_home: bool = true) -> void:
     ai_kick_cooldowns.clear()
     keeper_save_cooldowns.clear()
     move_axis = Vector2.ZERO
-    sprinting = false
+    _clear_control_holds()
     _start_restart("KICK OFF", awarded_home, Vector3(0, 0.45, 0))
 
 func _start_restart(kind: String, awarded_home: bool, location: Vector3) -> void:
@@ -983,7 +988,7 @@ func _start_restart(kind: String, awarded_home: bool, location: Vector3) -> void
         match_flow.clock_running = false
     restart_taker = null
     move_axis = Vector2.ZERO
-    sprinting = false
+    _clear_control_holds()
     var restart_team: Array[Dictionary] = home_team if awarded_home else away_team
     var nearest_distance := INF
     for entry in restart_team:
@@ -1114,7 +1119,7 @@ func _on_match_phase_changed(phase: String) -> void:
     elif phase == "HALF_TIME":
         audio_manager.play_cue("whistle")
         move_axis = Vector2.ZERO
-        sprinting = false
+        _clear_control_holds()
         set_physics_process(false)
         halftime_button.visible = true
         game_message = "ISTIRAHAT BABAK PERTAMA"
@@ -1126,7 +1131,7 @@ func _on_match_phase_changed(phase: String) -> void:
     elif phase == "FULL_TIME":
         audio_manager.play_cue("whistle")
         move_axis = Vector2.ZERO
-        sprinting = false
+        _clear_control_holds()
         set_physics_process(false)
         halftime_button.visible = false
         game_message = "PERTANDINGAN SELESAI"
@@ -1146,7 +1151,7 @@ func _toggle_pause() -> void:
         return
     match_flow.pause_match()
     move_axis = Vector2.ZERO
-    sprinting = false
+    _clear_control_holds()
     paused_ball_linear_velocity = ball.linear_velocity
     paused_ball_angular_velocity = ball.angular_velocity
     ball_frozen_before_pause = ball.freeze
@@ -1189,7 +1194,7 @@ func _return_to_menu() -> void:
     player_animation = player.get_node("AnimationDriver") as TarkamAnimationDriver
     player_skills = player.get_node("SkillController") as TarkamSkillController
     move_axis = Vector2.ZERO
-    sprinting = false
+    _clear_control_holds()
     var menu_manager = get_node_or_null("MenuLayer/MenuManager")
     if menu_manager != null:
         menu_manager.show_home()
