@@ -9,6 +9,9 @@ var left_leg: Node3D
 var right_leg: Node3D
 var left_arm: Node3D
 var right_arm: Node3D
+var action_pose_id := -1
+var action_blend := 0.0
+var torso: MeshInstance3D
 
 func configure(age_group: int, tint: Color) -> void:
     age_scale = [0.78, 0.91, 1.0][clampi(age_group, 0, 2)]
@@ -47,7 +50,7 @@ func _build_character() -> void:
     scale = Vector3.ONE * age_scale
 
     # Torso
-    var torso := _add_capsule(self, 0.27, 0.82, shirt_color, Vector3(0, 1.25, 0))
+    torso = _add_capsule(self, 0.27, 0.82, shirt_color, Vector3(0, 1.25, 0))
     torso.name = "Torso"
 
     # Head and hair
@@ -94,12 +97,38 @@ func _build_character() -> void:
 func set_locomotion(speed: float) -> void:
     walk_amount = clampf(speed / 6.0, 0.0, 1.0)
 
+func set_action_pose(action_id: int, progress: float) -> void:
+    action_pose_id = action_id
+    action_blend = clampf(progress, 0.0, 1.0)
+
 func _process(delta: float) -> void:
     walk_phase += delta * lerpf(3.0, 11.0, walk_amount)
     var swing := sin(walk_phase) * walk_amount * 0.72
 
     if left_leg != null:
-        left_leg.rotation.x = swing
-        right_leg.rotation.x = -swing
-        left_arm.rotation.x = -swing * 0.7
-        right_arm.rotation.x = swing * 0.7
+        var left_action := 0.0
+        var right_action := 0.0
+        var arm_action := 0.0
+        var pulse := sin(action_blend * PI)
+        match action_pose_id:
+            8:
+                left_action = -0.95 * pulse
+                right_action = 0.55 * pulse
+                arm_action = 0.65 * pulse
+            6:
+                right_action = -1.35 * pulse
+                arm_action = 0.35 * pulse
+            5:
+                left_action = -0.45 * pulse
+                arm_action = 0.25 * pulse
+            7, 9:
+                left_action = -0.8 * pulse
+                right_action = 0.8 * pulse
+                arm_action = 0.9 * pulse
+        left_leg.rotation.x = swing + left_action
+        right_leg.rotation.x = -swing + right_action
+        left_arm.rotation.x = -swing * 0.7 - arm_action
+        right_arm.rotation.x = swing * 0.7 + arm_action
+        if torso != null:
+            torso.rotation.z = sin(walk_phase * 0.5) * 0.035 * walk_amount
+            torso.rotation.x = -0.12 * pulse if action_pose_id in [6, 8] else 0.0
