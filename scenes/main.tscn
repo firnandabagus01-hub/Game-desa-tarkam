@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/main.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/tarkam/ui/menu_manager.gd" id="2"]
 
-[node name="TarkamSore" type="Node3D]
+[node name="TarkamSore" type="Node3D"]
 script = ExtResource("1")
 
 [node name="MenuLayer" type="CanvasLayer" parent="."]
