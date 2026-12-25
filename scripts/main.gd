@@ -47,6 +47,7 @@ var restart_taker: CharacterBody3D
 var paused_ball_linear_velocity := Vector3.ZERO
 var paused_ball_angular_velocity := Vector3.ZERO
 var ball_frozen_before_pause := false
+var tackle_cooldown := 0.0
 
 func _ready():
     match_flow = MATCH_FLOW_SCRIPT.new()
@@ -445,6 +446,9 @@ func _update_dribble() -> void:
     ball.apply_central_force(correction)
 
 func _on_tackle() -> void:
+    if tackle_cooldown > 0.0:
+        return
+    tackle_cooldown = 0.9
     audio_manager.play_cue("tackle")
     if is_instance_valid(player_animation):
         player_animation.play_action(TarkamAnimationDriver.Motion.TACKLE, 0.55)
@@ -461,13 +465,17 @@ func _on_tackle() -> void:
     var lunge_direction := opponent.global_position - player.global_position
     lunge_direction.y = 0
     if lunge_direction.length_squared() > 0.01:
-        player.velocity += lunge_direction.normalized() * 3.8
+        player.velocity += lunge_direction.normalized() * 4.8
     var clear_direction := player.global_position - opponent.global_position
     clear_direction.y = 0
     if clear_direction.length_squared() < 0.01:
         clear_direction = -player.global_transform.basis.z
     clear_direction = clear_direction.normalized()
     opponent.velocity += clear_direction * 2.5
+    opponent.set_meta("fall_time", 0.72)
+    var opponent_animation := opponent.get_node_or_null("AnimationDriver")
+    if opponent_animation != null and opponent_animation.has_method("play_action"):
+        opponent_animation.play_action(TarkamAnimationDriver.Motion.FALL, 0.72)
     if ball.global_position.distance_to(opponent.global_position) < 2.8:
         ball.apply_central_impulse(clear_direction * 5.5 + Vector3.UP * 0.8)
         ball_last_touch_home = true
@@ -542,6 +550,20 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
     for entry in team:
         var bot: CharacterBody3D = entry["node"]
         if bot == player:
+            continue
+        var fall_time := float(bot.get_meta("fall_time", 0.0))
+        if fall_time > 0.0:
+            fall_time = maxf(0.0, fall_time - delta)
+            bot.set_meta("fall_time", fall_time)
+            bot.velocity.x = move_toward(bot.velocity.x, 0.0, 14.0 * delta)
+            bot.velocity.z = move_toward(bot.velocity.z, 0.0, 14.0 * delta)
+            if bot.is_on_floor():
+                bot.velocity.y = 0.0
+            bot.move_and_slide()
+            if fall_time <= 0.0:
+                var recovery_animation := bot.get_node_or_null("AnimationDriver")
+                if recovery_animation != null and recovery_animation.has_method("play_action"):
+                    recovery_animation.play_action(TarkamAnimationDriver.Motion.RECOVER, 0.48)
             continue
         var home: Vector3 = entry["home"]
         var target = home
@@ -937,6 +959,7 @@ func _begin_second_half() -> void:
     match_flow.begin_second_half()
 
 func _process(delta: float) -> void:
+    tackle_cooldown = maxf(0.0, tackle_cooldown - delta)
     if is_instance_valid(clock_label) and match_flow != null:
         clock_label.text = match_flow.get_clock_text()
     if restart_countdown > 0.0 and match_flow != null and match_flow.phase != TarkamMatchFlowController.Phase.PAUSED:
