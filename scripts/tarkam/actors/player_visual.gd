@@ -54,6 +54,10 @@ func set_appearance(age_group: int, tint: Color, secondary_tint: Color = Color("
         var hair_mesh := hair_visual.mesh as SphereMesh
         if hair_mesh != null:
             hair_mesh.height = [0.23, 0.30, 0.18][hair_style_index]
+    for lock in hair_locks:
+        var lock_mesh := lock as MeshInstance3D
+        if lock_mesh != null:
+            lock_mesh.material_override = _make_material([Color("#100e0d"), Color("#211712"), Color("#302018")][hair_style_index])
     for flap in shirt_hem_flaps:
         var flap_mesh := flap.get_child(0) as MeshInstance3D
         if flap_mesh != null:
@@ -125,9 +129,10 @@ func _build_character() -> void:
     head.material_override = _make_material(skin_color)
     add_child(head)
     skin_parts.append(head)
-
-    _add_sphere(self, "LeftEar", 0.075, skin_color, Vector3(-0.24, 1.92, 0))
-    _add_sphere(self, "RightEar", 0.075, skin_color, Vector3(0.24, 1.92, 0))
+    var neck := _add_capsule(self, 0.085, 0.20, skin_color, Vector3(0, 1.66, 0))
+    skin_parts.append(neck)
+    skin_parts.append(_add_sphere(self, "LeftEar", 0.075, skin_color, Vector3(-0.24, 1.92, 0)))
+    skin_parts.append(_add_sphere(self, "RightEar", 0.075, skin_color, Vector3(0.24, 1.92, 0)))
     _add_sphere(self, "LeftEyeWhite", 0.045, Color("#f7f3e8"), Vector3(-0.085, 1.98, -0.195))
     _add_sphere(self, "RightEyeWhite", 0.045, Color("#f7f3e8"), Vector3(0.085, 1.98, -0.195))
     _add_sphere(self, "LeftPupil", 0.022, Color("#171717"), Vector3(-0.085, 1.98, -0.232))
@@ -161,7 +166,7 @@ func _build_character() -> void:
     left_knee.position = Vector3(0, -0.44, 0)
     left_leg.add_child(left_knee)
     _add_capsule(left_knee, 0.085, 0.43, Color("#252a32"), Vector3(0, -0.20, 0))
-    _add_sphere(left_knee, "LeftAnkle", 0.075, Color("#b97c56"), Vector3(0, -0.40, 0))
+    skin_parts.append(_add_sphere(left_knee, "LeftAnkle", 0.075, skin_color, Vector3(0, -0.40, 0)))
     _add_box(left_knee, "LeftBoot", Vector3(0.19, 0.13, 0.34), Color("#171b22"), Vector3(0, -0.43, -0.105))
     _add_box(left_knee, "LeftBootSole", Vector3(0.195, 0.035, 0.33), Color("#080b0f"), Vector3(0, -0.495, -0.105))
 
@@ -176,7 +181,7 @@ func _build_character() -> void:
     right_knee.position = Vector3(0, -0.44, 0)
     right_leg.add_child(right_knee)
     _add_capsule(right_knee, 0.085, 0.43, Color("#252a32"), Vector3(0, -0.20, 0))
-    _add_sphere(right_knee, "RightAnkle", 0.075, Color("#b97c56"), Vector3(0, -0.40, 0))
+    skin_parts.append(_add_sphere(right_knee, "RightAnkle", 0.075, skin_color, Vector3(0, -0.40, 0)))
     _add_box(right_knee, "RightBoot", Vector3(0.19, 0.13, 0.34), Color("#171b22"), Vector3(0, -0.43, -0.105))
     _add_box(right_knee, "RightBootSole", Vector3(0.195, 0.035, 0.33), Color("#080b0f"), Vector3(0, -0.495, -0.105))
 
