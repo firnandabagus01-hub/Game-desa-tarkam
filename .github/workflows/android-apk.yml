@@ -59,6 +59,11 @@ jobs:
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           EOF
+          echo "--- Godot Android export settings ---"
+          cat "$HOME/.config/godot/editor_settings-4.4.tres"
+          echo "--- Android SDK packages ---"
+          ls -1 "$ANDROID_HOME/platforms"
+          ls -1 "$ANDROID_HOME/build-tools"
 
       - name: Import project
         run: |
