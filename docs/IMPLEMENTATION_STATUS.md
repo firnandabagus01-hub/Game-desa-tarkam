@@ -77,8 +77,8 @@ This document tracks code integration separately from final runtime verification
 - Ball collision, goal/restart edge cases, and AI behavior during a full match.
 - Generated village crowd ambience and match sound effects are integrated; original menu music remains future work.
 - A production skeletal rig and motion-captured animation set are not yet integrated; current movement is procedural.
-- Android ARM64 debug APK export is automated. Development APK version 0.1.2 exported and passed signature verification; version 0.1.3 with the original app icon is currently building.
+- Android ARM64 debug APK version 0.1.3 (version code 4) exported successfully with the original app icon. APK signature verification and package metadata validation passed; package ID is `com.palapa.tarkamsore`.
 
 ## Final verification policy
 
-Do not mark the game complete based only on source changes or a successful GitHub commit. Godot 4.4.1 import, script parsing, and headless main-scene runtime have passed on the latest gameplay revision (GitHub Actions run 68). Android ARM64 APK export has succeeded on an earlier development revision; final completion still requires installing the latest APK and reviewing touch controls, visuals, performance, and a full match on the target Android device.
+Do not mark the game complete based only on source changes or a successful GitHub commit. Godot 4.4.1 import, script parsing, and headless main-scene runtime have passed on the latest gameplay revision (GitHub Actions run 68). Android ARM64 APK version 0.1.3 has been exported and signature-verified. Final completion still requires installing it and reviewing touch controls, visuals, performance, and a full match on the target Android device.
