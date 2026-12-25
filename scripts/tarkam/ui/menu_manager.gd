@@ -29,6 +29,73 @@ func _ready() -> void:
     _load_or_create_team()
     _build_shell()
     show_home()
+    queue_redraw()
+
+func _draw() -> void:
+    # Original illustrated street-football backdrop, drawn responsively in CanvasItem space.
+    var viewport := get_rect().size
+    if viewport.x < 2.0 or viewport.y < 2.0:
+        viewport = Vector2(1280, 720)
+    var scale_xy := Vector2(viewport.x / 1280.0, viewport.y / 720.0)
+    var radius_scale := minf(scale_xy.x, scale_xy.y)
+    for band in range(24):
+        var t := float(band) / 23.0
+        var shade := Color("#101820").lerp(Color("#3b2630"), t * 0.78)
+        draw_rect(Rect2(0, viewport.y * band / 24.0, viewport.x, viewport.y / 24.0 + 2.0), shade)
+    # Warm floodlights and distant village silhouettes.
+    draw_circle(Vector2(1050, 165) * scale_xy, 150.0 * radius_scale, Color(1.0, 0.47, 0.20, 0.10))
+    draw_rect(Rect2(Vector2(0, 355) * scale_xy, Vector2(viewport.x, viewport.y * 0.16)), Color("#17232b"))
+    for i in range(18):
+        var x := 24.0 + float(i) * 74.0
+        var h := 34.0 + float((i * 17) % 46)
+        draw_rect(Rect2(Vector2(x, 355.0 - h) * scale_xy, Vector2(48, h) * scale_xy), Color("#202e35"))
+        draw_rect(Rect2(Vector2(x + 8, 365) * scale_xy, Vector2(7, 9) * scale_xy), Color("#ffb347", 0.65))
+        draw_rect(Rect2(Vector2(x + 29, 365) * scale_xy, Vector2(7, 9) * scale_xy), Color("#ffb347", 0.45))
+    # Floodlit pitch perspective.
+    draw_colored_polygon(PackedVector2Array([
+        Vector2(410, 390) * scale_xy, Vector2(1280, 390) * scale_xy,
+        Vector2(1280, 720) * scale_xy, Vector2(245, 720) * scale_xy
+    ]), Color("#183b37", 0.92))
+    for i in range(7):
+        var y := 420.0 + float(i) * 48.0
+        draw_line(Vector2(410.0 - i * 24.0, y) * scale_xy, Vector2(1280, y) * scale_xy, Color(0.82, 0.91, 0.76, 0.20), 2.0 * radius_scale, true)
+    draw_line(Vector2(410, 390) * scale_xy, Vector2(245, 720) * scale_xy, Color("#d8e0c4"), 2.0 * radius_scale, true)
+    draw_line(Vector2(1280, 390) * scale_xy, Vector2(1280, 720) * scale_xy, Color("#d8e0c4"), 2.0 * radius_scale, true)
+    draw_arc(Vector2(820, 610) * scale_xy, 115.0 * radius_scale, 3.15, 6.25, 40, Color(0.9, 0.95, 0.82, 0.45), 2.0 * radius_scale, true)
+    # Crowd silhouettes.
+    for i in range(34):
+        var x := 440.0 + float(i) * 24.0
+        var y := 378.0 + float((i * 11) % 17)
+        draw_circle(Vector2(x, y) * scale_xy, 5.0 * radius_scale, Color("#e7a46c", 0.8))
+        draw_rect(Rect2(Vector2(x - 5, y + 5) * scale_xy, Vector2(10, 17) * scale_xy), Color("#263e59"))
+    # A bold, anonymous street-player silhouette and ball, not copied from any game artwork.
+    draw_circle(Vector2(1035, 218) * scale_xy, 36.0 * radius_scale, Color("#10151a"))
+    draw_colored_polygon(PackedVector2Array([
+        Vector2(1002, 260) * scale_xy, Vector2(1068, 255) * scale_xy,
+        Vector2(1100, 395) * scale_xy, Vector2(1040, 418) * scale_xy,
+        Vector2(985, 370) * scale_xy
+    ]), Color("#10151a"))
+    draw_colored_polygon(PackedVector2Array([
+        Vector2(1002, 365) * scale_xy, Vector2(1040, 405) * scale_xy,
+        Vector2(980, 555) * scale_xy, Vector2(940, 548) * scale_xy
+    ]), Color("#10151a"))
+    draw_colored_polygon(PackedVector2Array([
+        Vector2(1050, 395) * scale_xy, Vector2(1092, 380) * scale_xy,
+        Vector2(1150, 520) * scale_xy, Vector2(1120, 542) * scale_xy
+    ]), Color("#10151a"))
+    draw_colored_polygon(PackedVector2Array([
+        Vector2(1008, 278) * scale_xy, Vector2(965, 330) * scale_xy,
+        Vector2(900, 390) * scale_xy, Vector2(882, 370) * scale_xy
+    ]), Color("#10151a"))
+    draw_colored_polygon(PackedVector2Array([
+        Vector2(1060, 275) * scale_xy, Vector2(1105, 310) * scale_xy,
+        Vector2(1165, 345) * scale_xy, Vector2(1150, 365) * scale_xy
+    ]), Color("#10151a"))
+    draw_circle(Vector2(878, 560) * scale_xy, 17.0 * radius_scale, Color("#f2eee2"))
+    draw_circle(Vector2(872, 554) * scale_xy, 4.0 * radius_scale, Color("#1d2830"))
+    draw_circle(Vector2(886, 564) * scale_xy, 4.0 * radius_scale, Color("#1d2830"))
+    draw_line(Vector2(0, 0) * scale_xy, Vector2(390, 0) * scale_xy, Color("#ffb347"), 8.0 * radius_scale, true)
+    draw_line(Vector2(0, 0) * scale_xy, Vector2(0, 250) * scale_xy, Color("#e45b3f"), 8.0 * radius_scale, true)
 
 func _load_or_create_team() -> void:
     team = SAVE_SCRIPT.load_team("Anak Kampung FC")
@@ -50,25 +117,8 @@ func _load_or_create_team() -> void:
 
 func _build_shell() -> void:
     set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    var bg := ColorRect.new()
-    bg.color = Color("#101820")
-    bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    add_child(bg)
-
-    var street_accent := Polygon2D.new()
-    street_accent.polygon = PackedVector2Array([Vector2(0, 0), Vector2(520, 0), Vector2(0, 280)])
-    street_accent.color = Color("#d85b35")
-    add_child(street_accent)
-
-    var blue_accent := Polygon2D.new()
-    blue_accent.polygon = PackedVector2Array([Vector2(1280, 0), Vector2(1280, 330), Vector2(940, 0)])
-    blue_accent.color = Color("#1748e8")
-    add_child(blue_accent)
-
-    var sunset_accent := Polygon2D.new()
-    sunset_accent.polygon = PackedVector2Array([Vector2(0, 720), Vector2(0, 620), Vector2(440, 720)])
-    sunset_accent.color = Color("#ffb347")
-    add_child(sunset_accent)
+    mouse_filter = Control.MOUSE_FILTER_PASS
+    theme = _build_visual_theme()
 
     var margin := MarginContainer.new()
     margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -85,7 +135,7 @@ func _build_shell() -> void:
     var title := Label.new()
     title.text = "TARKAM SORE"
     title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    title.add_theme_font_size_override("font_size", 30)
+    title.add_theme_font_size_override("font_size", 42)
     title.add_theme_color_override("font_color", Color("#ffb347"))
     layout.add_child(title)
 
@@ -117,8 +167,49 @@ func _build_shell() -> void:
     status_label = Label.new()
     status_label.text = "MODE OFFLINE • DATA DISIMPAN DI PERANGKAT"
     status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    status_label.add_theme_color_override("font_color", Color("#9fb3c8"))
+    status_label.add_theme_color_override("font_color", Color("#ffcf8b"))
     layout.add_child(status_label)
+
+func _build_visual_theme() -> Theme:
+    var ui_theme := Theme.new()
+    var normal := _style_box(Color("#172631"), Color("#49616a"), 12)
+    var hover := _style_box(Color("#29434b"), Color("#ffb347"), 12)
+    var pressed := _style_box(Color("#a94332"), Color("#ffd08b"), 12)
+    var panel := _style_box(Color("#101c25"), Color("#d85b35"), 16)
+    ui_theme.set_stylebox("normal", "Button", normal)
+    ui_theme.set_stylebox("hover", "Button", hover)
+    ui_theme.set_stylebox("pressed", "Button", pressed)
+    ui_theme.set_stylebox("focus", "Button", hover)
+    ui_theme.set_color("font_color", "Button", Color("#f4f1e8"))
+    ui_theme.set_color("font_hover_color", "Button", Color("#ffcf8b"))
+    ui_theme.set_color("font_pressed_color", "Button", Color.WHITE)
+    ui_theme.set_font_size("font_size", "Button", 17)
+    ui_theme.set_stylebox("panel", "PanelContainer", panel)
+    ui_theme.set_stylebox("normal", "LineEdit", _style_box(Color("#101820"), Color("#536d75"), 8))
+    ui_theme.set_stylebox("focus", "LineEdit", _style_box(Color("#172631"), Color("#ffb347"), 8))
+    ui_theme.set_color("font_color", "LineEdit", Color("#f4f1e8"))
+    ui_theme.set_color("font_placeholder_color", "LineEdit", Color("#8fa5aa"))
+    ui_theme.set_stylebox("normal", "SpinBox", _style_box(Color("#101820"), Color("#536d75"), 8))
+    ui_theme.set_stylebox("focus", "SpinBox", _style_box(Color("#172631"), Color("#ffb347"), 8))
+    ui_theme.set_stylebox("normal", "OptionButton", normal)
+    ui_theme.set_stylebox("hover", "OptionButton", hover)
+    ui_theme.set_color("font_color", "OptionButton", Color("#f4f1e8"))
+    ui_theme.set_color("font_hover_color", "OptionButton", Color("#ffcf8b"))
+    return ui_theme
+
+func _style_box(fill: Color, edge: Color, radius: int) -> StyleBoxFlat:
+    var style := StyleBoxFlat.new()
+    style.bg_color = fill
+    style.border_color = edge
+    style.set_border_width_all(2)
+    style.set_corner_radius_all(radius)
+    style.content_margin_left = 14
+    style.content_margin_right = 14
+    style.content_margin_top = 9
+    style.content_margin_bottom = 9
+    style.shadow_color = Color(0, 0, 0, 0.28)
+    style.shadow_size = 5
+    return style
 
 func _clear_page() -> void:
     for child in page.get_children():
@@ -128,7 +219,7 @@ func _clear_page() -> void:
 func _heading(value: String) -> void:
     var label := Label.new()
     label.text = value
-    label.add_theme_font_size_override("font_size", 22)
+    label.add_theme_font_size_override("font_size", 26)
     label.add_theme_color_override("font_color", Color("#ffb347"))
     page.add_child(label)
 
@@ -153,10 +244,14 @@ func show_home() -> void:
     _clear_page()
     _heading("PILIH PERMAINAN")
     var info := Label.new()
-    info.text = "TIM AKTIF  •  %s\nPEMAIN  •  %d / 5\nPERTANDINGAN LOKAL  •  TANPA INTERNET" % [team.team_name, team.players.size()]
+    info.text = "LAPANGAN KAMPUNG • MODE OFFLINE\nTIM AKTIF  %s     PEMAIN  %d / 5\nBangun timmu, kuasai bola, dan jadikan sore ini legenda." % [team.team_name.to_upper(), team.players.size()]
     info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    info.add_theme_font_size_override("font_size", 20)
+    info.add_theme_color_override("font_color", Color("#e4e8dc"))
     page.add_child(info)
-    _button("MAIN SEKARANG", _start_match)
+    var divider := HSeparator.new()
+    page.add_child(divider)
+    _button("KICK-OFF  •  MAIN SEKARANG", _start_match)
     _button("KELOLA TIM", show_team)
     _button("KUSTOMISASI PEMAIN", show_player)
     _button("KOLEKSI SKILL", show_skills)
