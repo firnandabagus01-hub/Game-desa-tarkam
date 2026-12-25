@@ -15,6 +15,8 @@ func build_environment():
     _make_materials()
     _build_surroundings()
     _build_pitch()
+    _build_pitch_boundaries()
+    _build_grass_detail()
     _build_goals()
     _build_lighting()
     if include_village_props:
@@ -26,6 +28,10 @@ func build_environment():
 
 func _make_materials():
     materials["grass"] = _mat(Color("#397b3c"))
+    materials["grass_light"] = _mat(Color("#548d43"))
+    materials["grass_dark"] = _mat(Color("#285d35"))
+    materials["soil"] = _mat(Color("#92744f"))
+    materials["fence"] = _mat(Color("#765139"))
     materials["field"] = _mat(Color("#4c9145"))
     materials["line"] = _mat(Color("#f5f0d8"))
     materials["wood"] = _mat(Color("#805333"))
@@ -84,6 +90,10 @@ func _cylinder(parent: Node3D, name: String, radius: float, height: float, pos: 
 func _build_surroundings():
     _box(self, "VillageGround", Vector3(100, 0.3, 100), Vector3(0, -0.35, 0), materials["sand"])
     _box(self, "GrassArea", Vector3(72, 0.12, 58), Vector3(0, -0.12, 0), materials["grass"])
+    _box(self, "GardenPatchWest", Vector3(13, 0.08, 18), Vector3(-21, -0.035, 4), materials["grass_dark"])
+    _box(self, "GardenPatchEast", Vector3(12, 0.08, 16), Vector3(21, -0.035, -5), materials["grass_light"])
+    _box(self, "WornSoilNear", Vector3(7, 0.04, 3), Vector3(0, -0.015, 24), materials["soil"])
+    _box(self, "WornSoilWest", Vector3(4, 0.04, 12), Vector3(-14, -0.015, 0), materials["soil"])
 
 func _build_pitch():
     _box(self, "FootballPitch", Vector3(24, 0.16, 42), Vector3(0, 0, 0), materials["field"])
@@ -103,6 +113,44 @@ func _build_pitch():
     _box(self, "HalfwayLine", Vector3(0.08, 0.035, 30), Vector3(0, y, 0), materials["line"])
     _ring(self, "CenterCircle", 3.0, y, materials["line"])
     _sphere(self, "CenterSpot", 0.12, 0.035, Vector3(0, y + 0.025, 0), materials["line"])
+
+
+func _build_pitch_boundaries() -> void:
+    # Solid low barriers stop players leaving the playable village pitch.
+    # End barriers leave the full goal mouth open so goals remain valid.
+    _boundary_box("BoundaryWest", Vector3(0.35, 1.4, 44.0), Vector3(-12.35, 0.7, 0))
+    _boundary_box("BoundaryEast", Vector3(0.35, 1.4, 44.0), Vector3(12.35, 0.7, 0))
+    for side in [-1.0, 1.0]:
+        var z := float(side) * 22.2
+        _boundary_box("EndBoundaryLeft", Vector3(8.0, 1.4, 0.35), Vector3(-8.0, 0.7, z))
+        _boundary_box("EndBoundaryRight", Vector3(8.0, 1.4, 0.35), Vector3(8.0, 0.7, z))
+
+func _boundary_box(label: String, dimensions: Vector3, pos: Vector3) -> void:
+    var body := StaticBody3D.new()
+    body.name = label
+    body.collision_layer = 1
+    body.collision_mask = 0
+    body.position = pos
+    add_child(body)
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = dimensions
+    collision.shape = shape
+    body.add_child(collision)
+    var rail := _box(body, "BoundaryRail", Vector3(dimensions.x, 0.12, dimensions.z), Vector3(0, dimensions.y * 0.5, 0), materials["fence"])
+
+func _build_grass_detail() -> void:
+    # Alternating worn and lush strips make the open field read as village grass.
+    for i in range(9):
+        var x := -10.0 + float(i) * 2.5
+        if i % 2 == 0:
+            _box(self, "GrassWear_%02d" % i, Vector3(1.1, 0.018, 39.0), Vector3(x, 0.091, 0), materials["grass_light"])
+    for i in range(18):
+        var x := -34.0 + float((i * 7) % 17) * 4.0
+        var z := -26.0 + float((i * 11) % 13) * 4.0
+        if absf(x) > 13.5 or absf(z) > 22.5:
+            var tuft := _sphere(self, "GrassTuft_%02d" % i, 0.16, 0.12, Vector3(x, 0.0, z), materials["grass_light"])
+            tuft.scale = Vector3(1.8, 0.35, 1.0)
 
 func _build_goals():
     for side in [-1.0, 1.0]:
@@ -174,6 +222,10 @@ func _build_houses():
     _house(Vector3(-34, 0, -12), Vector3(8, 5, 7))
     _house(Vector3(34, 0, 13), Vector3(9, 5, 8))
     _house(Vector3(-36, 0, 18), Vector3(7, 4.5, 7))
+    _house(Vector3(28, 0, -28), Vector3(8, 4.8, 7))
+    _house(Vector3(-25, 0, 29), Vector3(9, 4.6, 7))
+    _house(Vector3(39, 0, -4), Vector3(6, 4.2, 6))
+    _build_gang_fences()
 
 func _house(pos: Vector3, size: Vector3):
     var house := Node3D.new()
@@ -183,6 +235,14 @@ func _house(pos: Vector3, size: Vector3):
     _box(house, "HouseRoof", Vector3(size.x + 1.2, 0.5, size.z + 1.2), Vector3(0, size.y + 0.25, 0), materials["roof"])
     _box(house, "Door", Vector3(1.2, 2.2, 0.12), Vector3(0, 1.1, size.z * 0.5 + 0.07), materials["wood"])
     _box(house, "Window", Vector3(1.2, 1.0, 0.1), Vector3(-2, 2.5, size.z * 0.5 + 0.08), materials["dark"])
+
+func _build_gang_fences() -> void:
+    for side in [-1.0, 1.0]:
+        for i in range(5):
+            var x := float(side) * 19.0
+            var z := -18.0 + float(i) * 8.0
+            _box(self, "GangFencePost", Vector3(0.16, 1.0, 0.16), Vector3(x, 0.5, z), materials["wood"])
+        _box(self, "GangFenceRail", Vector3(0.16, 0.12, 34.0), Vector3(float(side) * 19.0, 0.8, 0), materials["wood"])
 
 func _build_warung():
     var stall := Node3D.new()
