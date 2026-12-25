@@ -37,8 +37,8 @@ func _load_or_create_team() -> void:
         team.team_name = "Anak Kampung FC"
         team.primary_color = Color("#1748e8")
         team.secondary_color = Color("#f5f5f5")
-        var names := ["Kiper", "Bek Kiri", "Gelandang", "Penyerang", "Bek Kanan"]
-        var positions := ["GK", "DF", "MF", "FW", "DF"]
+        var names := ["Kiper", "Bek Kiri", "Bek Kanan", "Gelandang", "Penyerang"]
+        var positions := ["GK", "DF", "DF", "MF", "FW"]
         for i in range(5):
             var profile: PlayerProfile = PLAYER_SCRIPT.new()
             profile.player_name = names[i]
