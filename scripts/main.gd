@@ -344,10 +344,10 @@ func make_hud():
     _layout_hud()
 
 func _layout_hud() -> void:
-    var viewport_size := get_viewport_rect().size
-    var width := viewport_size.x
-    var height := viewport_size.y
-    var portrait := height > width
+    var viewport_size: Vector2 = get_viewport().get_visible_rect().size
+    var width: float = viewport_size.x
+    var height: float = viewport_size.y
+    var portrait: bool = height > width
     var margin := 14.0
     hud.position = Vector2(margin, margin)
     title_label.position = Vector2(margin, margin + 38.0)
@@ -369,10 +369,10 @@ func _layout_hud() -> void:
     var button_width := 92.0 if portrait else 112.0
     var button_height := 54.0 if portrait else 64.0
     var gap := 8.0
-    var right_x := width - button_width - margin
-    var left_x := right_x - button_width - gap
-    var row_bottom := height - button_height - margin
-    var row_top := row_bottom - button_height - gap
+    var right_x: float = width - button_width - margin
+    var left_x: float = right_x - button_width - gap
+    var row_bottom: float = height - button_height - margin
+    var row_top: float = row_bottom - button_height - gap
     _place_hud_button("OPER", left_x, row_bottom, button_width, button_height)
     _place_hud_button("TENDANG", right_x, row_bottom, button_width, button_height)
     _place_hud_button("SPRINT", left_x, row_top, button_width, button_height)
