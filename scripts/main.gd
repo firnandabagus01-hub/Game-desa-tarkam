@@ -546,7 +546,7 @@ func _face_ball() -> void:
         player.rotation.y = atan2(-toward.x, -toward.z)
 
 func _on_through_pass() -> void:
-    if player.global_position.distance_to(ball.global_position) > 3.0:
+    if pending_ball_contact_time > 0.0 or player.global_position.distance_to(ball.global_position) > 2.15:
         game_message = "DEKATI BOLA UNTUK TEROBOSAN"
         return
     audio_manager.play_cue("kick")
@@ -561,7 +561,7 @@ func _on_through_pass() -> void:
     match_stats["passes"] = int(match_stats.get("passes", 0)) + 1
 
 func _on_lofted_pass() -> void:
-    if player.global_position.distance_to(ball.global_position) > 3.0:
+    if pending_ball_contact_time > 0.0 or player.global_position.distance_to(ball.global_position) > 2.15:
         game_message = "DEKATI BOLA UNTUK UMPAN LAMBUNG"
         return
     var receiver: CharacterBody3D
@@ -595,7 +595,7 @@ func _on_lofted_pass() -> void:
     game_message = "UMPAN LAMBUNG"
 
 func _on_clearance() -> void:
-    if player.global_position.distance_to(ball.global_position) > 3.2:
+    if pending_ball_contact_time > 0.0 or player.global_position.distance_to(ball.global_position) > 2.15:
         game_message = "DEKATI BOLA UNTUK SAPUAN"
         return
     audio_manager.play_cue("kick")
@@ -619,7 +619,7 @@ func _on_sprint_up():
     sprinting = pressure_mode
 
 func _on_shoot():
-    if player.global_position.distance_to(ball.global_position) > 3.0:
+    if pending_ball_contact_time > 0.0 or player.global_position.distance_to(ball.global_position) > 2.15:
         return
     match_stats["shots"] = int(match_stats.get("shots", 0)) + 1
     audio_manager.play_cue("kick")
@@ -740,7 +740,7 @@ func _resolve_ball_contact(delta: float) -> void:
     pending_ball_contact_label = ""
 
 func _on_pass():
-    if player.global_position.distance_to(ball.global_position) > 3.0:
+    if pending_ball_contact_time > 0.0 or player.global_position.distance_to(ball.global_position) > 2.15:
         return
     match_stats["passes"] = int(match_stats.get("passes", 0)) + 1
     audio_manager.play_cue("kick")
