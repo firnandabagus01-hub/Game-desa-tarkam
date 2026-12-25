@@ -538,18 +538,24 @@ func check_goal():
             game_message = "GOL!"
         else:
             game_message = "BOLA KELUAR • TENDANGAN GAWANG / TENDANGAN SUDUT"
-        reset_ball()
+            _reset_ball_to(Vector3(clampf(position.x, -11.5, 11.5), 0.45, signf(position.z) * 19.5))
+        if game_message == "GOL!":
+            reset_ball()
         update_score()
         return
     if absf(position.x) > 12.0:
         game_message = "BOLA KELUAR • LEMPARAN KE DALAM"
-        reset_ball()
+        _reset_ball_to(Vector3(signf(position.x) * 11.5, 0.45, clampf(position.z, -19.5, 19.5)))
 
 func reset_ball():
+    _reset_ball_to(Vector3(0, 0.45, 0), true)
+
+func _reset_ball_to(position: Vector3, reset_player := false) -> void:
     ball.linear_velocity = Vector3.ZERO
     ball.angular_velocity = Vector3.ZERO
-    ball.global_position = Vector3(0, 0.45, 0)
-    player.global_position = Vector3(0, 0, 8)
+    ball.global_position = position
+    if reset_player:
+        player.global_position = Vector3(0, 0, 8)
 
 func _on_match_requested(config: MatchConfig) -> void:
     match_config = config
