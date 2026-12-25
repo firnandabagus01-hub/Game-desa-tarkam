@@ -452,9 +452,10 @@ func _on_match_requested(config: MatchConfig) -> void:
     game_message = "KICK OFF"
 
 func _apply_team_appearance(team_data: TeamData) -> void:
-    var actors: Array[CharacterBody3D] = [player]
+    var actors: Array[CharacterBody3D] = []
     for entry in home_team:
         actors.append(entry["node"])
+    actors.append(player)
     for i in range(mini(actors.size(), team_data.players.size())):
         var actor := actors[i]
         var profile: PlayerProfile = team_data.players[i]
