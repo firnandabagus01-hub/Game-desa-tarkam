@@ -7,7 +7,7 @@ static func save_team(team: TeamData) -> bool:
 
     var directory := ProjectSettings.globalize_path("user://tarkam/teams")
     var error := DirAccess.make_dir_recursive_absolute(directory)
-    if error != OK:
+    if error != OK and error != ERR_ALREADY_EXISTS:
         return false
 
     var path := _team_path(team.team_name)
@@ -24,12 +24,11 @@ static func load_team(team_name: String) -> TeamData:
     if not FileAccess.file_exists(path):
         return null
 
-    var content := FileAccess.get_file_as_string(path)
-    var parsed = JSON.parse_string(content)
+    var parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
     if not parsed is Dictionary:
         return null
-
     return TeamData.from_dict(parsed)
 
 static func _team_path(team_name: String) -> String:
-    return "user://tarkam/teams/team_%s.json" % str(hash(team_name.strip_edges().to_lower()))
+    var safe_hash := str(hash(team_name.strip_edges().to_lower()))
+    return "user://tarkam/teams/team_%s.json" % safe_hash
