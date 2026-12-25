@@ -992,20 +992,38 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
         var kick_cooldown := maxf(0.0, float(ai_kick_cooldowns.get(bot_id, 0.0)) - delta)
         ai_kick_cooldowns[bot_id] = kick_cooldown
         if bot == closest and kick_cooldown <= 0.0 and bot.global_position.distance_to(ball.global_position) < 1.45 and ball.linear_velocity.length() < 2.0:
-            # Prefer a forward pass when a teammate is clearly ahead and available.
+            # Choose a forward receiver using progress, passing distance and available space.
             var best_receiver: CharacterBody3D
-            var best_progress := 1.8
+            var best_receiver_score := -INF
+            var opposing_team: Array[Dictionary] = away_team if chasing_team else home_team
             for teammate_entry in team:
                 var teammate: CharacterBody3D = teammate_entry["node"]
                 if teammate == bot or teammate.get_meta("keeper", false):
                     continue
                 var separation := teammate.global_position.distance_to(bot.global_position)
                 var forward_progress := (bot.global_position.z - teammate.global_position.z) if chasing_team else (teammate.global_position.z - bot.global_position.z)
-                if separation >= 2.5 and separation <= 10.0 and forward_progress > best_progress:
-                    best_progress = forward_progress
+                if separation < 2.5 or separation > 10.5 or forward_progress < 0.8:
+                    continue
+                var nearest_marker := INF
+                for opponent_entry in opposing_team:
+                    var marker: CharacterBody3D = opponent_entry["node"]
+                    if marker.get_meta("keeper", false):
+                        continue
+                    nearest_marker = minf(nearest_marker, marker.global_position.distance_to(teammate.global_position))
+                var available_space := clampf(nearest_marker, 0.0, 5.0)
+                var receiver_score := forward_progress - separation * 0.18 + available_space * 0.42
+                if receiver_score > best_receiver_score:
+                    best_receiver_score = receiver_score
                     best_receiver = teammate
+            var nearest_pressure := INF
+            for opponent_entry in opposing_team:
+                var marker: CharacterBody3D = opponent_entry["node"]
+                if marker.get_meta("keeper", false):
+                    continue
+                nearest_pressure = minf(nearest_pressure, marker.global_position.distance_to(bot.global_position))
+            var is_pressured := nearest_pressure < 3.0
             var attack_direction := Vector3.ZERO
-            var is_pass := best_receiver != null and int(bot_id % 3) == 0
+            var is_pass := best_receiver != null and (is_pressured or int(bot_id % 3) == 0)
             if is_pass:
                 attack_direction = best_receiver.global_position - ball.global_position
             else:
