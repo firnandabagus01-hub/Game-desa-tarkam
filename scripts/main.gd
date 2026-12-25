@@ -516,6 +516,8 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
             var keeper_id := bot.get_instance_id()
             var cooldown := maxf(0.0, float(keeper_save_cooldowns.get(keeper_id, 0.0)) - delta)
             keeper_save_cooldowns[keeper_id] = cooldown
+            if cooldown <= 0.0 and bot_visual != null:
+                bot_visual.rotation.z = move_toward(bot_visual.rotation.z, 0.0, delta * 2.0)
             if cooldown <= 0.0 and bot.global_position.distance_to(ball.global_position) < 1.65 and ball.linear_velocity.length() > 1.0:
                 var clear_direction := Vector3(ball.global_position.x - bot.global_position.x, 0, -signf(home.z)).normalized()
                 ball.linear_velocity = clear_direction * 7.0 + Vector3.UP * 1.8
