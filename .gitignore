@@ -1,0 +1,16 @@
+# Godot editor cache and imported resources
+.godot/
+
+# Local build output
+build/
+*.apk
+*.aab
+
+# Signing credentials
+*.keystore
+*.jks
+.gradle/
+
+# OS/editor files
+.DS_Store
+Thumbs.db
