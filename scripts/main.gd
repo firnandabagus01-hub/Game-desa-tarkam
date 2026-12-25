@@ -6,6 +6,7 @@ const SKILL_SCRIPT = preload("res://scripts/tarkam/gameplay/skill_controller.gd"
 const ANIMATION_SCRIPT = preload("res://scripts/tarkam/actors/animation_driver.gd")
 const SKILL_CATALOG_SCRIPT = preload("res://scripts/tarkam/gameplay/skill_catalog.gd")
 const PLAYER_VISUAL_SCRIPT = preload("res://scripts/tarkam/actors/player_visual.gd")
+const VILLAGE_ENVIRONMENT_SCRIPT = preload("res://scripts/tarkam/world/village_environment.gd")
 
 var player: CharacterBody3D
 var ball: RigidBody3D
@@ -32,9 +33,9 @@ func _ready():
     match_flow = MATCH_FLOW_SCRIPT.new()
     add_child(match_flow)
     match_flow.phase_changed.connect(_on_match_phase_changed)
-    make_environment()
-    make_field()
-    make_goals()
+    var village_environment := Node3D.new()
+    village_environment.set_script(VILLAGE_ENVIRONMENT_SCRIPT)
+    add_child(village_environment)
     make_player()
     make_ball()
     player_animation = ANIMATION_SCRIPT.new()
