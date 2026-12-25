@@ -34,6 +34,7 @@ var home_team: Array[Dictionary] = []
 var away_team: Array[Dictionary] = []
 var keeper_save_cooldowns: Dictionary = {}
 var ai_kick_cooldowns: Dictionary = {}
+var ball_last_touch_home := true
 var game_message := "TARKAM SORE"
 var active_team_name := "BIRU"
 var match_config: MatchConfig
@@ -360,6 +361,7 @@ func _on_shoot():
     var target = Vector3(0, 0, -20) - ball.global_position
     target.y = 0
     ball.apply_central_impulse(target.normalized() * 10.0 + Vector3.UP * 2.5)
+    ball_last_touch_home = true
 
 func _update_dribble() -> void:
     if not is_instance_valid(player) or not is_instance_valid(ball):
@@ -400,6 +402,7 @@ func _on_tackle() -> void:
     opponent.velocity += clear_direction * 2.5
     if ball.global_position.distance_to(opponent.global_position) < 2.8:
         ball.apply_central_impulse(clear_direction * 5.5 + Vector3.UP * 0.8)
+        ball_last_touch_home = true
 
 func _on_skill_pressed() -> void:
     if not is_instance_valid(player_skills) or not is_instance_valid(skill_select):
@@ -427,6 +430,7 @@ func _on_pass():
             target = teammate.global_position - ball.global_position
     target.y = 0
     ball.apply_central_impulse(target.normalized() * 7.0 + Vector3.UP * 0.8)
+    ball_last_touch_home = true
 
 func update_score():
     if is_instance_valid(hud):
@@ -492,13 +496,30 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
         var kick_cooldown := maxf(0.0, float(ai_kick_cooldowns.get(bot_id, 0.0)) - delta)
         ai_kick_cooldowns[bot_id] = kick_cooldown
         if bot == closest and kick_cooldown <= 0.0 and bot.global_position.distance_to(ball.global_position) < 1.45 and ball.linear_velocity.length() < 2.0:
-            # Both teams attack the opposite goal; the controlled player remains human-driven.
-            var goal_z := -20.5 if chasing_team else 20.5
-            var attack_direction := Vector3(0, 0, goal_z) - ball.global_position
+            # Prefer a forward pass when a teammate is clearly ahead and available.
+            var best_receiver: CharacterBody3D
+            var best_progress := 1.8
+            for teammate_entry in team:
+                var teammate: CharacterBody3D = teammate_entry["node"]
+                if teammate == bot or teammate.get_meta("keeper", false):
+                    continue
+                var separation := teammate.global_position.distance_to(bot.global_position)
+                var forward_progress := (bot.global_position.z - teammate.global_position.z) if chasing_team else (teammate.global_position.z - bot.global_position.z)
+                if separation >= 2.5 and separation <= 10.0 and forward_progress > best_progress:
+                    best_progress = forward_progress
+                    best_receiver = teammate
+            var attack_direction := Vector3.ZERO
+            var is_pass := best_receiver != null and int(bot_id % 3) == 0
+            if is_pass:
+                attack_direction = best_receiver.global_position - ball.global_position
+            else:
+                var goal_z := -20.5 if chasing_team else 20.5
+                attack_direction = Vector3(0, 0, goal_z) - ball.global_position
             attack_direction.y = 0
             if attack_direction.length_squared() > 0.01:
-                var shot_power := 5.0 if chasing_team else 5.5
-                ball.apply_central_impulse(attack_direction.normalized() * shot_power + Vector3.UP * 1.0)
+                var kick_power := 5.2 if is_pass else (5.0 if chasing_team else 5.5)
+                ball.apply_central_impulse(attack_direction.normalized() * kick_power + Vector3.UP * (0.65 if is_pass else 1.0))
+                ball_last_touch_home = chasing_team
                 ai_kick_cooldowns[bot_id] = 0.9
         var bot_visual = bot.get_node_or_null("BodyVisual")
         if bot_visual != null and bot_visual.has_method("set_locomotion"):
@@ -512,6 +533,7 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
             if cooldown <= 0.0 and bot.global_position.distance_to(ball.global_position) < 1.65 and ball.linear_velocity.length() > 1.0:
                 var clear_direction := Vector3(ball.global_position.x - bot.global_position.x, 0, -signf(home.z)).normalized()
                 ball.linear_velocity = clear_direction * 7.0 + Vector3.UP * 1.8
+                ball_last_touch_home = not chasing_team
                 keeper_save_cooldowns[keeper_id] = 1.15
                 if bot_visual != null:
                     bot_visual.rotation.z = signf(ball.global_position.x - bot.global_position.x) * 0.45
@@ -529,22 +551,33 @@ func check_goal():
                 match_flow.register_goal(false)
             game_message = "GOL!"
             goal_scored = true
-        else:
-            game_message = "BOLA KELUAR • TENDANGAN GAWANG / TENDANGAN SUDUT"
-            _reset_ball_to(Vector3(clampf(position.x, -11.5, 11.5), 0.45, signf(position.z) * 19.5))
         if goal_scored:
             audio_manager.play_cue("goal")
             _reset_for_kickoff()
         else:
-            # The last-touch player is not tracked yet, so use a neutral
-            # goal-line restart rather than incorrectly awarding a corner.
-            _reset_ball_to(Vector3(clampf(position.x, -10.5, 10.5), 0.45, signf(position.z) * 18.8))
+            var crossed_home_end := position.z < 0.0
+            var awarded_home := (not ball_last_touch_home) if crossed_home_end else ball_last_touch_home
+            if crossed_home_end:
+                if ball_last_touch_home:
+                    game_message = "TENDANGAN GAWANG • MERAH"
+                    _reset_ball_to(Vector3(0, 0.45, -16.0))
+                else:
+                    game_message = "TENDANGAN SUDUT • BIRU"
+                    _reset_ball_to(Vector3(signf(position.x) * 10.8, 0.45, -19.0))
+            else:
+                if not ball_last_touch_home:
+                    game_message = "TENDANGAN GAWANG • BIRU"
+                    _reset_ball_to(Vector3(0, 0.45, 16.0))
+                else:
+                    game_message = "TENDANGAN SUDUT • MERAH"
+                    _reset_ball_to(Vector3(signf(position.x) * 10.8, 0.45, 19.0))
+            # The restart location and award now follow the last-touch team.
         update_score()
         return
     if absf(position.x) > 12.0:
         var restart_z := clampf(position.z, -19.5, 19.5)
         var restart_x := signf(position.x) * 11.35
-        game_message = "LEMPARAN KE DALAM"
+        game_message = "LEMPARAN KE DALAM • %s" % ("MERAH" if ball_last_touch_home else "BIRU")
         _reset_ball_to(Vector3(restart_x, 0.45, restart_z))
 
 func reset_ball():
@@ -562,6 +595,7 @@ func _reset_for_kickoff() -> void:
         actor.velocity = Vector3.ZERO
     ai_kick_cooldowns.clear()
     keeper_save_cooldowns.clear()
+    ball_last_touch_home = true
     move_axis = Vector2.ZERO
     sprinting = false
     _reset_ball_to(Vector3(0, 0.45, 0))
