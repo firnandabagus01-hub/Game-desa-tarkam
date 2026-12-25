@@ -24,6 +24,7 @@ var hair_select: OptionButton
 var home_color: ColorPickerButton
 var away_color: ColorPickerButton
 var emblem_select: OptionButton
+var formation_select: OptionButton
 var half_select: OptionButton
 var difficulty_select: OptionButton
 var selected_half_minutes := 5
@@ -298,6 +299,16 @@ func show_team() -> void:
     emblem_select.select(maxi(0, emblem_ids.find(team.emblem_id)))
     page.add_child(emblem_select)
 
+    var formation_label := Label.new()
+    formation_label.text = "Formasi 5 lawan 5"
+    page.add_child(formation_label)
+    formation_select = OptionButton.new()
+    for formation_name in ["1-2-1 • Seimbang", "1-1-2 • Menyerang", "1-3 • Bertahan"]:
+        formation_select.add_item(formation_name)
+    var formation_ids := ["1-2-1", "1-1-2", "1-3"]
+    formation_select.select(maxi(0, formation_ids.find(team.formation_id)))
+    page.add_child(formation_select)
+
     _button("SIMPAN TIM", _save_team)
     _button("KEMBALI", show_home)
 
@@ -311,6 +322,8 @@ func _save_team() -> void:
     team.secondary_color = away_color.color
     var emblem_ids := ["default", "star", "bolt", "eagle", "ball", "shield"]
     team.emblem_id = emblem_ids[clampi(emblem_select.selected, 0, emblem_ids.size() - 1)]
+    var formation_ids := ["1-2-1", "1-1-2", "1-3"]
+    team.formation_id = formation_ids[clampi(formation_select.selected, 0, formation_ids.size() - 1)]
     if SAVE_SCRIPT.save_team(team):
         _set_status("Tim berhasil disimpan di perangkat.")
         team_updated.emit(team)
