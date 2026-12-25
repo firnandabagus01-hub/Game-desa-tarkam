@@ -58,7 +58,7 @@ func _mat(color: Color, metallic := 0.0) -> StandardMaterial3D:
     material.metallic = metallic
     return material
 
-func _box(parent: Node3D, name: String, size: Vector3, pos: Vector3, material: Material):
+func _box(parent: Node3D, name: String, size: Vector3, pos: Vector3, material: Material) -> MeshInstance3D:
     var mesh := BoxMesh.new()
     mesh.size = size
     var node := MeshInstance3D.new()
@@ -69,7 +69,7 @@ func _box(parent: Node3D, name: String, size: Vector3, pos: Vector3, material: M
     parent.add_child(node)
     return node
 
-func _sphere(parent: Node3D, name: String, radius: float, height: float, pos: Vector3, material: Material):
+func _sphere(parent: Node3D, name: String, radius: float, height: float, pos: Vector3, material: Material) -> MeshInstance3D:
     var mesh := SphereMesh.new()
     mesh.radius = radius
     mesh.height = height
@@ -81,7 +81,7 @@ func _sphere(parent: Node3D, name: String, radius: float, height: float, pos: Ve
     parent.add_child(node)
     return node
 
-func _cylinder(parent: Node3D, name: String, radius: float, height: float, pos: Vector3, material: Material):
+func _cylinder(parent: Node3D, name: String, radius: float, height: float, pos: Vector3, material: Material) -> MeshInstance3D:
     var mesh := CylinderMesh.new()
     mesh.top_radius = radius
     mesh.bottom_radius = radius
