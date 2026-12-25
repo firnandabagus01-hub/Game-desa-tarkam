@@ -378,9 +378,9 @@ func _layout_hud() -> void:
     _place_hud_button("SPRINT", left_x, row_top, button_width, button_height)
     _place_hud_button("TEKEL", right_x, row_top, button_width, button_height)
     _place_hud_button("GANTI PEMAIN", right_x, row_top - button_height - gap, button_width, button_height)
-    skill_select.position = Vector2(margin, margin + (portrait ? 146.0 : 110.0))
+    skill_select.position = Vector2(margin, margin + (146.0 if portrait else 110.0))
     skill_select.size = Vector2(190.0 if portrait else 220.0, 42.0)
-    _place_hud_button("AKSI SKILL", margin + (portrait ? 198.0 : 230.0), margin + (portrait ? 146.0 : 110.0), 116.0, 42.0)
+    _place_hud_button("AKSI SKILL", margin + (198.0 if portrait else 230.0), margin + (146.0 if portrait else 110.0), 116.0, 42.0)
 
 func _place_hud_button(caption: String, x: float, y: float, width: float, height: float) -> void:
     var button: Button = hud_buttons.get(caption)
