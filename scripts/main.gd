@@ -403,13 +403,13 @@ func _layout_hud() -> void:
     # Football-game diamond cluster; the shot button is the largest and most prominent.
     _place_hud_button("TEMBAK", right, bottom, primary_size, primary_size)
     _place_hud_button("UMPAN", right - button_size - gap, bottom + 5.0, button_size, button_size)
-    _place_hud_button("TEROBOS", right - button_size * 0.52, bottom - button_size - gap, button_size, button_size)
+    _place_hud_button("TEROBOS", right, bottom - button_size - gap, button_size, button_size)
     _place_hud_button("SKILL", right - button_size - gap, bottom - button_size - gap, button_size, button_size)
     _place_hud_button("TEKEL", right, bottom, primary_size, primary_size)
     _place_hud_button("PRESS", right - button_size - gap, bottom + 5.0, button_size, button_size)
-    _place_hud_button("SAPU", right - button_size * 0.52, bottom - button_size - gap, button_size, button_size)
+    _place_hud_button("SAPU", right, bottom - button_size - gap, button_size, button_size)
     _place_hud_button("GANTI", right - button_size - gap, bottom - button_size - gap, button_size, button_size)
-    _place_hud_button("SPRINT", margin + joystick_size + 10.0, height - margin - 66.0, 66.0, 66.0)
+    _place_hud_button("SPRINT", margin + joystick_size * 0.72, height - margin - joystick_size - 70.0, 66.0, 66.0)
     skill_select.position = Vector2(margin, margin + (146.0 if portrait else 110.0))
     skill_select.size = Vector2(190.0 if portrait else 220.0, 42.0)
 
@@ -472,10 +472,11 @@ func _refresh_control_mode(force := false) -> void:
         if is_instance_valid(actor):
             nearest_away = minf(nearest_away, actor.global_position.distance_to(ball.global_position))
     if minf(nearest_home, nearest_away) < 2.6:
-        control_mode_home = nearest_home <= nearest_away
-        ball_last_touch_home = control_mode_home
-    else:
-        control_mode_home = ball_last_touch_home
+        if nearest_home + 0.35 < nearest_away:
+            ball_last_touch_home = true
+        elif nearest_away + 0.35 < nearest_home:
+            ball_last_touch_home = false
+    control_mode_home = ball_last_touch_home
     for name in ["UMPAN", "TEMBAK", "TEROBOS", "SKILL"]:
         if hud_buttons.has(name):
             hud_buttons[name].visible = control_mode_home
@@ -582,9 +583,6 @@ func _on_tackle() -> void:
             opponent = actor
     if opponent == null:
         return
-    var opponent_animation := opponent.get_node_or_null("AnimationDriver")
-    if opponent_animation != null and opponent_animation.has_method("play_action"):
-        opponent_animation.play_action(TarkamAnimationDriver.Motion.FALL, 0.52)
     match_stats["tackles"] = int(match_stats.get("tackles", 0)) + 1
     var lunge_direction := opponent.global_position - player.global_position
     lunge_direction.y = 0
