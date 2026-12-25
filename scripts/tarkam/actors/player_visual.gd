@@ -208,4 +208,4 @@ func _process(delta: float) -> void:
         right_arm.rotation.x = swing * 0.7 + arm_action
         if torso != null:
             torso.rotation.z = sin(walk_phase * 0.5) * 0.035 * walk_amount
-            torso.rotation.x = -0.12 * pulse if action_pose_id in [6, 8] else 0.0
+            torso.rotation.x = -0.35 * pulse if action_pose_id == 7 else (-0.12 * pulse if action_pose_id in [6, 8] else 0.0)
