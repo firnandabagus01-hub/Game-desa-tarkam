@@ -49,6 +49,12 @@ var paused_ball_angular_velocity := Vector3.ZERO
 var ball_frozen_before_pause := false
 var tackle_cooldown := 0.0
 var match_stats: Dictionary = {}
+var camera_yaw := 0.0
+var camera_pitch := deg_to_rad(24.0)
+var camera_distance := 15.0
+var camera_dragging := false
+var camera_last_pointer := Vector2.ZERO
+var camera_touch_index := -1
 
 func _ready():
     match_flow = MATCH_FLOW_SCRIPT.new()
@@ -237,7 +243,8 @@ func _switch_player() -> void:
 
 func make_camera():
     camera = Camera3D.new()
-    camera.position = Vector3(0, 5, 11)
+    camera.position = Vector3(0, 7, 14)
+    camera.fov = 62.0
     camera.current = true
     add_child(camera)
     update_camera()
@@ -540,16 +547,44 @@ func update_score():
         hud.text = "%s  %d  -  %d  MERAH" % [active_team_name, home_score, away_score]
 
 func update_camera():
-    if not is_instance_valid(player):
+    if not is_instance_valid(player) or not is_instance_valid(camera):
         return
-    var ball_distance := player.global_position.distance_to(ball.global_position) if is_instance_valid(ball) else 0.0
-    var zoom_back := clampf(ball_distance * 0.10, 0.0, 2.8)
-    var desired_position := player.global_position + Vector3(0, 5.5 + zoom_back * 0.45, 10.0 + zoom_back)
-    var focus_position := player.global_position + Vector3(0, 0.7, -2.2)
+    var focus_position := player.global_position + Vector3(0, 0.8, 0)
     if is_instance_valid(ball):
-        focus_position = focus_position.lerp(ball.global_position + Vector3(0, 0.25, 0), 0.28)
-    camera.global_position = camera.global_position.lerp(desired_position, 0.16)
+        focus_position = focus_position.lerp(ball.global_position + Vector3(0, 0.25, 0), 0.38)
+    var horizontal := cos(camera_pitch) * camera_distance
+    var offset := Vector3(sin(camera_yaw) * horizontal, sin(camera_pitch) * camera_distance, cos(camera_yaw) * horizontal)
+    var desired_position := focus_position + offset
+    camera.global_position = camera.global_position.lerp(desired_position, 0.18)
     camera.look_at(focus_position, Vector3.UP)
+
+func _input(event: InputEvent) -> void:
+    if event is InputEventScreenTouch:
+        if event.pressed and event.position.x > get_viewport().get_visible_rect().size.x * 0.48:
+            camera_dragging = true
+            camera_touch_index = event.index
+            camera_last_pointer = event.position
+        elif not event.pressed and event.index == camera_touch_index:
+            camera_dragging = false
+            camera_touch_index = -1
+    elif event is InputEventScreenDrag and camera_dragging and event.index == camera_touch_index:
+        _orbit_camera(event.relative)
+    elif event is InputEventMouseButton:
+        if event.button_index == MOUSE_BUTTON_RIGHT:
+            camera_dragging = event.pressed
+            camera_last_pointer = event.position
+        elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
+            camera_distance = clampf(camera_distance - 1.0, 9.0, 28.0)
+        elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+            camera_distance = clampf(camera_distance + 1.0, 9.0, 28.0)
+    elif event is InputEventMouseMotion and camera_dragging:
+        _orbit_camera(event.relative)
+    elif event is InputEventMagnifyGesture:
+        camera_distance = clampf(camera_distance / event.factor, 9.0, 28.0)
+
+func _orbit_camera(delta_pointer: Vector2) -> void:
+    camera_yaw -= delta_pointer.x * 0.006
+    camera_pitch = clampf(camera_pitch + delta_pointer.y * 0.004, deg_to_rad(10.0), deg_to_rad(68.0))
 
 func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
     var closest: CharacterBody3D
