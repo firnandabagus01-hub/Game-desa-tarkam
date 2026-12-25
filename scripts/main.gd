@@ -41,9 +41,11 @@ func _ready():
     make_player()
     make_ball()
     player_animation = ANIMATION_SCRIPT.new()
+    player_animation.name = "AnimationDriver"
     player.add_child(player_animation)
     player_animation.set_visual(player.get_node("BodyVisual") as Node3D)
     player_skills = SKILL_SCRIPT.new()
+    player_skills.name = "SkillController"
     player.add_child(player_skills)
     player_skills.configure(player, ball, player_animation)
     make_teams()
@@ -243,6 +245,7 @@ func make_teams():
     for i in range(home_positions.size()):
         var keeper = i == 0
         var p = make_character(blue, home_positions[i], keeper)
+        _attach_player_components(p)
         home_team.append({"node": p, "home": home_positions[i]})
 
     var away_positions = [
@@ -256,6 +259,38 @@ func make_teams():
         var keeper = i == 0
         var p = make_character(red, away_positions[i], keeper)
         away_team.append({"node": p, "home": away_positions[i]})
+
+func _attach_player_components(actor: CharacterBody3D) -> void:
+    if actor.get_node_or_null("AnimationDriver") == null:
+        var animation: TarkamAnimationDriver = ANIMATION_SCRIPT.new()
+        animation.name = "AnimationDriver"
+        actor.add_child(animation)
+        animation.set_visual(actor.get_node("BodyVisual") as Node3D)
+    if actor.get_node_or_null("SkillController") == null:
+        var skills: TarkamSkillController = SKILL_SCRIPT.new()
+        skills.name = "SkillController"
+        actor.add_child(skills)
+        skills.configure(actor, ball, actor.get_node("AnimationDriver") as Node)
+
+func _switch_player() -> void:
+    if not home_team.any(func(entry): return entry["node"] == player):
+        home_team.append({"node": player, "home": player.global_position})
+    var candidate: CharacterBody3D
+    var nearest := INF
+    for entry in home_team:
+        var actor: CharacterBody3D = entry["node"]
+        if actor == player or actor.get_meta("keeper", false):
+            continue
+        var distance := actor.global_position.distance_to(ball.global_position)
+        if distance < nearest:
+            nearest = distance
+            candidate = actor
+    if candidate == null:
+        return
+    player = candidate
+    player_animation = player.get_node("AnimationDriver") as TarkamAnimationDriver
+    player_skills = player.get_node("SkillController") as TarkamSkillController
+    game_message = "PEMAIN DIKENDALIKAN: %s" % str(player.get_meta("player_name", "Pemain"))
 
 func make_camera():
     camera = Camera3D.new()
@@ -338,6 +373,7 @@ func make_hud():
         skill_select.add_item(str(skill["name"]))
     layer.add_child(skill_select)
     add_button(layer, "AKSI SKILL", Vector2(870, 160), Vector2(170, 60), _on_skill_pressed)
+    add_button(layer, "GANTI PEMAIN", Vector2(1135, 605), Vector2(125, 65), _switch_player)
 
 func add_button(layer: CanvasLayer, caption: String, pos: Vector2, dimensions: Vector2, down: Callable, up: Callable = Callable()):
     var b = Button.new()
@@ -415,7 +451,7 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
     var best_distance := 999.0
     for entry in team:
         var candidate: CharacterBody3D = entry["node"]
-        if candidate.get_meta("keeper", false):
+        if candidate == player or candidate.get_meta("keeper", false):
             continue
         var d = candidate.global_position.distance_to(ball.global_position)
         if d < best_distance:
@@ -424,6 +460,8 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
 
     for entry in team:
         var bot: CharacterBody3D = entry["node"]
+        if bot == player:
+            continue
         var home: Vector3 = entry["home"]
         var target = home
         if bot.get_meta("keeper", false):
