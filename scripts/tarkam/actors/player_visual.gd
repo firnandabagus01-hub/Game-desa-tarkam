@@ -70,6 +70,8 @@ func set_appearance(age_group: int, tint: Color, secondary_tint: Color = Color("
                 _build_character()
         else:
             rigged_body.scale = Vector3.ONE * age_scale
+    if rigged_model_active:
+        _apply_rigged_appearance()
     if torso != null:
         torso.material_override = TarkamCharacterMaterials.fabric(shirt_color, 0)
     if shorts != null:
@@ -150,9 +152,43 @@ func _load_rigged_body() -> bool:
     rigged_animation_player = _find_animation_player(rigged_body)
     rigged_model_active = true
     rigged_animation_name = ""
+    _apply_rigged_appearance()
     _play_rigged_animation(PackedStringArray(["Idle"]))
     return true
 
+
+
+func _apply_rigged_appearance() -> void:
+    if not rigged_model_active or not is_instance_valid(rigged_body):
+        return
+    var hair_tint: Color = [Color("#100e0d"), Color("#211712"), Color("#302018")][hair_style_index]
+    _apply_rigged_materials_recursive(rigged_body, hair_tint)
+
+func _apply_rigged_materials_recursive(node: Node, hair_tint: Color) -> void:
+    if node is MeshInstance3D:
+        var mesh_instance := node as MeshInstance3D
+        if mesh_instance.mesh != null:
+            for surface in range(mesh_instance.mesh.get_surface_count()):
+                var source_material := mesh_instance.get_active_material(surface)
+                if source_material == null:
+                    continue
+                var material_key := source_material.resource_name.to_lower()
+                var tint := Color.WHITE
+                var should_tint := true
+                if material_key.contains("skin"):
+                    tint = skin_color
+                elif material_key.contains("hair"):
+                    tint = hair_tint
+                elif material_key.contains("base") or material_key.contains("cloth") or material_key.contains("shirt"):
+                    tint = shirt_color
+                else:
+                    should_tint = false
+                if should_tint and source_material is StandardMaterial3D:
+                    var material_copy := (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
+                    material_copy.albedo_color = tint
+                    mesh_instance.set_surface_override_material(surface, material_copy)
+    for child in node.get_children():
+        _apply_rigged_materials_recursive(child, hair_tint)
 
 func _make_material(tint: Color) -> StandardMaterial3D:
     var material := StandardMaterial3D.new()
