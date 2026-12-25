@@ -462,6 +462,8 @@ func _on_pass():
     var nearest_distance = 999.0
     for entry in home_team:
         var teammate: CharacterBody3D = entry["node"]
+        if teammate == player:
+            continue
         var d = player.global_position.distance_to(teammate.global_position)
         if d < nearest_distance:
             nearest_distance = d
@@ -539,6 +541,7 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
 
 func check_goal():
     var position := ball.global_position
+    var goal_scored := false
     if absf(position.z) > 20.5:
         if absf(position.x) <= 3.5 and position.y <= 2.7:
             if position.z < 0:
@@ -548,10 +551,11 @@ func check_goal():
                 away_score += 1
                 match_flow.register_goal(false)
             game_message = "GOL!"
+            goal_scored = true
         else:
             game_message = "BOLA KELUAR • TENDANGAN GAWANG / TENDANGAN SUDUT"
             _reset_ball_to(Vector3(clampf(position.x, -11.5, 11.5), 0.45, signf(position.z) * 19.5))
-        if game_message == "GOL!":
+        if goal_scored:
             reset_ball()
         update_score()
         return
