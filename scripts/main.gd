@@ -241,14 +241,24 @@ func _switch_player() -> void:
     if not player_is_listed:
         home_team.append({"node": player, "home": player.global_position})
     var candidate: CharacterBody3D
-    var nearest := INF
+    var best_intercept_score := INF
     for entry in home_team:
         var actor: CharacterBody3D = entry["node"]
         if actor == player or actor.get_meta("keeper", false):
             continue
-        var distance := actor.global_position.distance_to(ball.global_position)
-        if distance < nearest:
-            nearest = distance
+        # Avoid switching to a teammate who is still recovering from a fall.
+        if float(actor.get_meta("fall_time", 0.0)) > 0.25:
+            continue
+        var distance_to_ball := actor.global_position.distance_to(ball.global_position)
+        var intercept_time := clampf(distance_to_ball / 6.0, 0.0, 0.7)
+        var predicted_ball_position := ball.global_position + ball.linear_velocity * intercept_time
+        predicted_ball_position.y = 0.08
+        var intercept_distance := actor.global_position.distance_to(predicted_ball_position)
+        # Prefer the teammate who can reach the ball's likely path soonest,
+        # with a small bias toward players already close to the current ball.
+        var intercept_score := intercept_distance + distance_to_ball * 0.12
+        if intercept_score < best_intercept_score:
+            best_intercept_score = intercept_score
             candidate = actor
     if candidate == null:
         return
