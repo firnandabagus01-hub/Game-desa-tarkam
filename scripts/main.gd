@@ -6,6 +6,7 @@ const SKILL_SCRIPT = preload("res://scripts/tarkam/gameplay/skill_controller.gd"
 const ANIMATION_SCRIPT = preload("res://scripts/tarkam/actors/animation_driver.gd")
 const SKILL_CATALOG_SCRIPT = preload("res://scripts/tarkam/gameplay/skill_catalog.gd")
 const VILLAGE_ENVIRONMENT_SCRIPT = preload("res://scripts/tarkam/world/village_environment.gd")
+const AUDIO_SCRIPT = preload("res://scripts/tarkam/core/audio_manager.gd")
 
 var player: CharacterBody3D
 var default_player: CharacterBody3D
@@ -17,6 +18,7 @@ var clock_label: Label
 var message_label: Label
 var halftime_button: Button
 var match_flow: TarkamMatchFlowController
+var audio_manager: TarkamAudioManager
 var player_skills: TarkamSkillController
 var player_animation: TarkamAnimationDriver
 var skill_select: OptionButton
@@ -38,6 +40,8 @@ var match_config: MatchConfig
 func _ready():
     match_flow = MATCH_FLOW_SCRIPT.new()
     add_child(match_flow)
+    audio_manager = AUDIO_SCRIPT.new()
+    add_child(audio_manager)
     match_flow.phase_changed.connect(_on_match_phase_changed)
     var village_environment := Node3D.new()
     village_environment.set_script(VILLAGE_ENVIRONMENT_SCRIPT)
@@ -339,6 +343,7 @@ func _on_sprint_up():
 func _on_shoot():
     if player.global_position.distance_to(ball.global_position) > 3.0:
         return
+    audio_manager.play_cue("kick")
     if is_instance_valid(player_animation):
         player_animation.play_action(TarkamAnimationDriver.Motion.SHOOT, 0.62)
     var target = Vector3(0, 0, -20) - ball.global_position
@@ -359,6 +364,7 @@ func _update_dribble() -> void:
     ball.apply_central_force(correction)
 
 func _on_tackle() -> void:
+    audio_manager.play_cue("tackle")
     if is_instance_valid(player_animation):
         player_animation.play_action(TarkamAnimationDriver.Motion.TACKLE, 0.55)
     var opponent: CharacterBody3D
@@ -389,11 +395,13 @@ func _on_skill_pressed() -> void:
         return
     var skills := SKILL_CATALOG_SCRIPT.all_skills()
     if skill_select.selected >= 0 and skill_select.selected < skills.size():
-        player_skills.request_skill(str(skills[skill_select.selected]["id"]))
+        if player_skills.request_skill(str(skills[skill_select.selected]["id"])):
+            audio_manager.play_cue("skill")
 
 func _on_pass():
     if player.global_position.distance_to(ball.global_position) > 3.0:
         return
+    audio_manager.play_cue("kick")
     if is_instance_valid(player_animation):
         player_animation.play_action(TarkamAnimationDriver.Motion.PASS, 0.42)
     var target = Vector3(0, 0, -1)
@@ -498,6 +506,7 @@ func check_goal():
             game_message = "BOLA KELUAR • TENDANGAN GAWANG / TENDANGAN SUDUT"
             _reset_ball_to(Vector3(clampf(position.x, -11.5, 11.5), 0.45, signf(position.z) * 19.5))
         if goal_scored:
+            audio_manager.play_cue("goal")
             reset_ball()
         update_score()
         return
@@ -535,6 +544,7 @@ func _on_match_requested(config: MatchConfig) -> void:
     _reset_ball_to(Vector3(0, 0.45, 0))
     match_flow.half_duration_minutes = config.half_minutes
     match_flow.start_match()
+    audio_manager.play_cue("whistle")
     if menu_manager != null:
         menu_manager.visible = false
     set_physics_process(true)
@@ -576,6 +586,7 @@ func _on_match_phase_changed(phase: String) -> void:
     if phase == "FIRST_HALF":
         game_message = "KICK OFF"
     elif phase == "HALF_TIME":
+        audio_manager.play_cue("whistle")
         move_axis = Vector2.ZERO
         sprinting = false
         set_physics_process(false)
@@ -586,6 +597,7 @@ func _on_match_phase_changed(phase: String) -> void:
         set_physics_process(true)
         game_message = "BABAK KEDUA"
     elif phase == "FULL_TIME":
+        audio_manager.play_cue("whistle")
         move_axis = Vector2.ZERO
         sprinting = false
         set_physics_process(false)
