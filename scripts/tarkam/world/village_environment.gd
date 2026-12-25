@@ -106,8 +106,8 @@ func _build_pitch():
 
 func _build_goals():
     for side in [-1.0, 1.0]:
-        var z := side * 21.0
-        var frame_z := z + side * 1.3
+        var z: float = float(side) * 21.0
+        var frame_z: float = z + float(side) * 1.3
         _box(self, "GoalPost", Vector3(0.18, 2.4, 0.18), Vector3(-3.5, 1.2, frame_z), materials["metal"])
         _box(self, "GoalPost", Vector3(0.18, 2.4, 0.18), Vector3(3.5, 1.2, frame_z), materials["metal"])
         _box(self, "GoalCrossbar", Vector3(7.0, 0.18, 0.18), Vector3(0, 2.4, frame_z), materials["metal"])
@@ -118,7 +118,7 @@ func _build_goals():
         _goal_collision_box(goal_collision, Vector3(0.18, 2.4, 0.18), Vector3(3.5, 1.2, frame_z))
         _goal_collision_box(goal_collision, Vector3(7.0, 0.18, 0.18), Vector3(0, 2.4, frame_z))
         _box(self, "GoalNetTop", Vector3(7.0, 0.06, 2.5), Vector3(0, 2.25, z + side * 1.2), materials["line"])
-        var net_back_z := z + side * 2.5
+        var net_back_z: float = z + float(side) * 2.5
         for net_y in [0.3, 0.8, 1.3, 1.8, 2.3]:
             _box(self, "GoalNetHorizontal", Vector3(7.0, 0.025, 0.025), Vector3(0, net_y, net_back_z), materials["line"])
         for net_x in [-3.5, -1.75, 0.0, 1.75, 3.5]:
@@ -141,7 +141,7 @@ func _ring(parent: Node3D, ring_name: String, radius: float, y: float, material:
         var point_b := Vector3(cos(angle_b) * radius, y, sin(angle_b) * radius)
         var midpoint := (point_a + point_b) * 0.5
         var length := point_a.distance_to(point_b)
-        var segment := _box(parent, "%s_%02d" % [ring_name, i], Vector3(length + 0.025, 0.035, 0.07), midpoint, material)
+        var segment: MeshInstance3D = _box(parent, "%s_%02d" % [ring_name, i], Vector3(length + 0.025, 0.035, 0.07), midpoint, material)
         segment.rotation.y = -atan2(point_b.z - point_a.z, point_b.x - point_a.x)
 
 func _build_lighting():
@@ -210,7 +210,7 @@ func _tree(pos: Vector3):
     for i in range(7):
         var angle := TAU * float(i) / 7.0
         var direction := Vector3(cos(angle), 0, sin(angle))
-        var leaf := _box(tree, "PalmLeaf", Vector3(0.35, 0.12, 3.8), Vector3(direction.x * 1.5, 7.0, direction.z * 1.5), materials["leaf"])
+        var leaf: MeshInstance3D = _box(tree, "PalmLeaf", Vector3(0.35, 0.12, 3.8), Vector3(direction.x * 1.5, 7.0, direction.z * 1.5), materials["leaf"])
         leaf.rotation.y = -angle
         leaf.rotation.z = -0.35
 
