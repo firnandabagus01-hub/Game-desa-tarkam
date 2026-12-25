@@ -15,6 +15,7 @@ func build_environment():
     _make_materials()
     _build_surroundings()
     _build_pitch()
+    _build_ground_patches()
     _build_pitch_boundaries()
     _build_goals()
     _build_lighting()
@@ -182,6 +183,17 @@ func _earth_ring(label: String, radius: float, y: float) -> void:
         var a := TAU * float(i) / float(count)
         var b := TAU * float(i + 1) / float(count)
         _earth_line("%s_%02d" % [label, i], Vector3(cos(a) * radius, 0, sin(a) * radius), Vector3(cos(b) * radius, 0, sin(b) * radius), 0.09)
+
+func _build_ground_patches() -> void:
+    # Irregular shallow puddles and dusty patches sit flush with the earth surface.
+    var puddles := [Vector3(-8.2, 0.096, -12.0), Vector3(7.4, 0.096, -7.0), Vector3(-5.8, 0.096, 5.5), Vector3(8.8, 0.096, 15.0), Vector3(1.8, 0.096, -18.0)]
+    for i in range(puddles.size()):
+        var wet := _sphere(self, "WetMudPatch_%02d" % i, 1.0, 0.12, puddles[i], materials["mud"])
+        wet.scale = Vector3(1.8 + float(i % 3) * 0.55, 0.16, 0.75 + float(i % 2) * 0.3)
+    var dry_spots := [Vector3(-9.0, 0.095, 2.0), Vector3(5.0, 0.095, 10.0), Vector3(-2.5, 0.095, -5.0), Vector3(9.0, 0.095, -17.0)]
+    for i in range(dry_spots.size()):
+        var dry := _sphere(self, "DryDustPatch_%02d" % i, 1.0, 0.10, dry_spots[i], materials["sand"])
+        dry.scale = Vector3(1.4, 0.12, 0.9)
 
 func _build_pitch_boundaries() -> void:
     # Solid low barriers stop players leaving the playable village pitch.
