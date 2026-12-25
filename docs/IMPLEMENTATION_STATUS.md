@@ -26,7 +26,8 @@ This document tracks code integration separately from final runtime verification
 - Name and jersey metadata from the saved roster.
 - Procedural locomotion, acceleration, turning, and action poses for pass, shot, tackle, and skills.
 - Tackle action has a cooldown; hit opponents enter a temporary fall state and play a recovery pose before returning to AI movement.
-- Nine skill entries: Step Over, Body Feint, Roulette, Elastico, Rainbow Flick, Heel Flick, Nutmeg, Bicycle Kick, and Power Shot.\n- Original procedural offline sound cues for whistle, kick, tackle, goal, and skill actions.
+- Nine skill entries: Step Over, Body Feint, Roulette, Elastico, Rainbow Flick, Heel Flick, Nutmeg, Bicycle Kick, and Power Shot.
+- Skills trigger color-coded expanding glow bursts in addition to the dedicated procedural player poses and ball/body impulses.\n- Original procedural offline sound cues for whistle, kick, tackle, goal, and skill actions.
 
 ### World and AI
 - Indonesian village environment with a five-a-side pitch, goals, houses, warung, coconut trees, spectators, and late-afternoon lighting.
