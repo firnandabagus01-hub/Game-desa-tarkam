@@ -9,6 +9,7 @@ const PLAYER_VISUAL_SCRIPT = preload("res://scripts/tarkam/actors/player_visual.
 const VILLAGE_ENVIRONMENT_SCRIPT = preload("res://scripts/tarkam/world/village_environment.gd")
 
 var player: CharacterBody3D
+var default_player: CharacterBody3D
 var ball: RigidBody3D
 var camera: Camera3D
 var joystick: Control
@@ -43,6 +44,7 @@ func _ready():
     village_environment.set_script(VILLAGE_ENVIRONMENT_SCRIPT)
     add_child(village_environment)
     make_player()
+    default_player = player
     make_ball()
     player_animation = ANIMATION_SCRIPT.new()
     player_animation.name = "AnimationDriver"
@@ -702,6 +704,14 @@ func _restart_match() -> void:
 func _return_to_menu() -> void:
     result_panel.visible = false
     set_physics_process(false)
+    for i in range(home_team.size() - 1, -1, -1):
+        if home_team[i]["node"] == default_player:
+            home_team.remove_at(i)
+    player = default_player
+    player_animation = player.get_node("AnimationDriver") as TarkamAnimationDriver
+    player_skills = player.get_node("SkillController") as TarkamSkillController
+    move_axis = Vector2.ZERO
+    sprinting = false
     var menu_manager = get_node_or_null("MenuLayer/MenuManager")
     if menu_manager != null:
         menu_manager.show_home()
