@@ -13,6 +13,7 @@ var visual: Node3D
 var motion: Motion = Motion.IDLE
 var blend_amount := 0.0
 var motion_time := 0.0
+var movement_speed := 0.0
 var action_time := 0.0
 var action_duration := 0.35
 var action_motion: Motion = Motion.IDLE
@@ -26,6 +27,7 @@ func set_visual(node: Node3D):
     visual = node
 
 func set_motion_from_speed(speed: float, has_ball: bool, sprinting: bool):
+    movement_speed = maxf(0.0, speed)
     if motion in [Motion.PASS, Motion.SHOOT, Motion.TACKLE, Motion.SKILL, Motion.FALL, Motion.RECOVER, Motion.HEADER, Motion.KEEPER_CATCH, Motion.KEEPER_DIVE, Motion.SOMERSAULT]:
         return
     if speed < 0.15:
@@ -68,6 +70,8 @@ func _process(delta: float):
     var target_blend = 0.0 if motion == Motion.IDLE else 1.0
     blend_amount = move_toward(blend_amount, target_blend, blend_speed * delta)
     if is_instance_valid(visual):
+        if visual.has_method("set_locomotion"):
+            visual.call("set_locomotion", movement_speed)
         _animate_visual(delta)
         if visual.has_method("set_action_pose"):
             var action_progress := clampf(action_time / action_duration, 0.0, 1.0) if motion in [Motion.PASS, Motion.SHOOT, Motion.TACKLE, Motion.SKILL, Motion.FALL, Motion.RECOVER, Motion.HEADER, Motion.KEEPER_CATCH, Motion.KEEPER_DIVE, Motion.SOMERSAULT] else 0.0
