@@ -76,19 +76,19 @@ func _animate_visual(_delta: float):
     var sway := 0.0
     match motion:
         Motion.WALK:
-            bob = 0.035
-            sway = 0.10
+            bob = 0.018
+            sway = 0.045
         Motion.RUN, Motion.DRIBBLE:
-            bob = 0.065
-            sway = 0.20
+            bob = 0.026
+            sway = 0.065
         Motion.SPRINT:
-            bob = 0.09
-            sway = 0.27
+            bob = 0.035
+            sway = 0.085
         Motion.SKILL:
-            sway = 0.38
+            sway = 0.10
         Motion.SHOOT, Motion.PASS:
-            sway = 0.30
+            sway = 0.075
         Motion.TACKLE, Motion.FALL:
-            sway = 0.45
-    visual.position.y = bob * absf(sin(motion_time * 10.0)) * blend_amount
-    visual.rotation.z = sin(motion_time * 7.0) * sway * blend_amount
+            sway = 0.12
+    visual.position.y = minf(bob * absf(sin(motion_time * 9.0)) * blend_amount, 0.035)
+    visual.rotation.z = sin(motion_time * 5.5) * sway * blend_amount
