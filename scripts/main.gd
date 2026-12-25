@@ -22,6 +22,8 @@ var audio_manager: TarkamAudioManager
 var player_skills: TarkamSkillController
 var player_animation: TarkamAnimationDriver
 var skill_select: OptionButton
+var title_label: Label
+var hud_buttons: Dictionary = {}
 var pause_panel: PanelContainer
 var pause_button: Button
 var result_panel: PanelContainer
@@ -236,12 +238,12 @@ func make_hud():
     hud.add_theme_color_override("font_color", Color.WHITE)
     layer.add_child(hud)
 
-    var title = Label.new()
-    title.text = "TARKAM SORE"
-    title.position = Vector2(20, 55)
-    title.add_theme_font_size_override("font_size", 18)
-    title.add_theme_color_override("font_color", Color.WHITE)
-    layer.add_child(title)
+    title_label = Label.new()
+    title_label.text = "TARKAM SORE"
+    title_label.position = Vector2(20, 55)
+    title_label.add_theme_font_size_override("font_size", 18)
+    title_label.add_theme_color_override("font_color", Color.WHITE)
+    layer.add_child(title_label)
 
     clock_label = Label.new()
     clock_label.position = Vector2(20, 85)
@@ -338,14 +340,63 @@ func make_hud():
     layer.add_child(skill_select)
     add_button(layer, "AKSI SKILL", Vector2(870, 160), Vector2(170, 60), _on_skill_pressed)
     add_button(layer, "GANTI PEMAIN", Vector2(1135, 605), Vector2(125, 65), _switch_player)
+    get_viewport().size_changed.connect(_layout_hud)
+    _layout_hud()
+
+func _layout_hud() -> void:
+    var viewport_size := get_viewport_rect().size
+    var width := viewport_size.x
+    var height := viewport_size.y
+    var portrait := height > width
+    var margin := 14.0
+    hud.position = Vector2(margin, margin)
+    title_label.position = Vector2(margin, margin + 38.0)
+    clock_label.position = Vector2(margin, margin + 66.0)
+    message_label.position = Vector2(margin, margin + 98.0) if portrait else Vector2(width * 0.36, margin + 8.0)
+    message_label.size = Vector2(width - margin * 2.0, 38.0) if portrait else Vector2(width * 0.30, 42.0)
+    message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    pause_button.position = Vector2(width - 104.0, margin)
+    pause_button.size = Vector2(90.0, 44.0)
+    halftime_button.position = Vector2((width - 280.0) * 0.5, height * 0.42)
+    halftime_button.size = Vector2(280.0, 62.0)
+    pause_panel.position = Vector2((width - 320.0) * 0.5, (height - 230.0) * 0.5)
+    pause_panel.size = Vector2(320.0, 230.0)
+    result_panel.position = Vector2((width - 340.0) * 0.5, (height - 330.0) * 0.5)
+    result_panel.size = Vector2(340.0, 330.0)
+    var joystick_size := 150.0 if portrait else 170.0
+    joystick.position = Vector2(margin, height - joystick_size - margin)
+    joystick.size = Vector2.ONE * joystick_size
+    var button_width := 92.0 if portrait else 112.0
+    var button_height := 54.0 if portrait else 64.0
+    var gap := 8.0
+    var right_x := width - button_width - margin
+    var left_x := right_x - button_width - gap
+    var row_bottom := height - button_height - margin
+    var row_top := row_bottom - button_height - gap
+    _place_hud_button("OPER", left_x, row_bottom, button_width, button_height)
+    _place_hud_button("TENDANG", right_x, row_bottom, button_width, button_height)
+    _place_hud_button("SPRINT", left_x, row_top, button_width, button_height)
+    _place_hud_button("TEKEL", right_x, row_top, button_width, button_height)
+    _place_hud_button("GANTI PEMAIN", right_x, row_top - button_height - gap, button_width, button_height)
+    skill_select.position = Vector2(margin, margin + (portrait ? 146.0 : 110.0))
+    skill_select.size = Vector2(190.0 if portrait else 220.0, 42.0)
+    _place_hud_button("AKSI SKILL", margin + (portrait ? 198.0 : 230.0), margin + (portrait ? 146.0 : 110.0), 116.0, 42.0)
+
+func _place_hud_button(caption: String, x: float, y: float, width: float, height: float) -> void:
+    var button: Button = hud_buttons.get(caption)
+    if button != null:
+        button.position = Vector2(x, y)
+        button.size = Vector2(width, height)
 
 func add_button(layer: CanvasLayer, caption: String, pos: Vector2, dimensions: Vector2, down: Callable, up: Callable = Callable()):
     var b = Button.new()
     b.text = caption
+    b.name = caption.replace(" ", "_")
     b.position = pos
     b.size = dimensions
     b.add_theme_font_size_override("font_size", 19)
     layer.add_child(b)
+    hud_buttons[caption] = b
     b.button_down.connect(down)
     if up.is_valid():
         b.button_up.connect(up)
