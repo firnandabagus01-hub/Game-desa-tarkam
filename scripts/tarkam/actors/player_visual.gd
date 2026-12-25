@@ -26,6 +26,7 @@ var hair_visual: MeshInstance3D
 var head_visual: MeshInstance3D
 var hair_style_index := 0
 var skin_tone_index := 1
+var body_variant_index := 0
 var hair_locks: Array[Node3D] = []
 var shirt_hem_flaps: Array[Node3D] = []
 var shorts_side_flaps: Array[Node3D] = []
@@ -49,16 +50,17 @@ func configure(age_group: int, tint: Color) -> void:
     age_scale = [0.78, 0.91, 1.0][clampi(age_group, 0, 2)]
     shirt_color = tint
 
-func set_appearance(age_group: int, tint: Color, secondary_tint: Color = Color("#25354a"), skin_tone: int = 1, hair_style: int = 0) -> void:
+func set_appearance(age_group: int, tint: Color, secondary_tint: Color = Color("#25354a"), skin_tone: int = 1, hair_style: int = 0, body_variant: int = 0) -> void:
     age_scale = [0.78, 0.91, 1.0][clampi(age_group, 0, 2)]
     shirt_color = tint
     secondary_color = secondary_tint
     skin_tone_index = clampi(skin_tone, 0, 3)
+    body_variant_index = clampi(body_variant, 0, RIGGED_BODY_FILES.size() - 1)
     skin_color = [Color("#d9a47d"), Color("#b97c56"), Color("#986044"), Color("#704832")][skin_tone_index]
     hair_style_index = clampi(hair_style, 0, 2)
     scale = Vector3.ONE * age_scale
     if rigged_model_active:
-        var desired_path: String = RIGGED_BODY_FILES[clampi(skin_tone_index, 0, RIGGED_BODY_FILES.size() - 1)]
+        var desired_path: String = RIGGED_BODY_FILES[body_variant_index]
         if str(rigged_body.get_meta("source_path", "")) != desired_path:
             rigged_body.queue_free()
             rigged_body = null
@@ -126,8 +128,7 @@ func _play_rigged_animation(candidates: PackedStringArray, fade := 0.16) -> void
     rigged_animation_player.play(selected, fade)
 
 func _load_rigged_body() -> bool:
-    var skin_slot := clampi(skin_tone_index, 0, RIGGED_BODY_FILES.size() - 1)
-    var model_path: String = RIGGED_BODY_FILES[skin_slot]
+    var model_path: String = RIGGED_BODY_FILES[body_variant_index]
     if not ResourceLoader.exists(model_path):
         return false
     var packed := load(model_path) as PackedScene
