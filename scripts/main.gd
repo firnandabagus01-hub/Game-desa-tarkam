@@ -294,6 +294,7 @@ func make_hud():
     skill_select.size = Vector2(260, 48)
     for skill in SKILL_CATALOG_SCRIPT.all_skills():
         skill_select.add_item(str(skill["name"]))
+    skill_select.select(0)
     layer.add_child(skill_select)
     add_button(layer, "AKSI SKILL", Vector2(870, 160), Vector2(170, 60), _on_skill_pressed)
     add_button(layer, "GANTI PEMAIN", Vector2(1135, 605), Vector2(125, 65), _switch_player)
