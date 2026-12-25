@@ -54,8 +54,9 @@ var tackle_cooldown := 0.0
 var header_cooldown := 0.0
 var match_stats: Dictionary = {}
 var camera_yaw := 0.0
-var camera_pitch := deg_to_rad(24.0)
-var camera_distance := 15.0
+# A slightly higher broadcast-style angle keeps the ball, players and pitch readable.
+var camera_pitch := deg_to_rad(32.0)
+var camera_distance := 17.0
 var camera_dragging := false
 var camera_last_pointer := Vector2.ZERO
 var camera_touch_index := -1
