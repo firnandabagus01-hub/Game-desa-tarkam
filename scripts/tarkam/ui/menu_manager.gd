@@ -376,7 +376,7 @@ func show_settings() -> void:
     half_select = OptionButton.new()
     for minutes in [3, 5, 7, 10]:
         half_select.add_item("%d menit" % minutes)
-    half_select.select(1)
+    half_select.select(maxi(0, [3, 5, 7, 10].find(selected_half_minutes)))
     half_select.item_selected.connect(_on_half_selected)
     page.add_child(half_select)
 
@@ -386,7 +386,7 @@ func show_settings() -> void:
     difficulty_select = OptionButton.new()
     for difficulty in ["Santai", "Normal", "Sulit"]:
         difficulty_select.add_item(difficulty)
-    difficulty_select.select(1)
+    difficulty_select.select(clampi(selected_difficulty - 1, 0, 2))
     difficulty_select.item_selected.connect(_on_difficulty_selected)
     page.add_child(difficulty_select)
     _button("KEMBALI", show_home)
