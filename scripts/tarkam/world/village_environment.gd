@@ -426,3 +426,68 @@ func _spectator(pos: Vector3, alternate: bool):
     _cylinder(person, "Body", 0.28, 0.85, Vector3(0, 1.05, 0), shirt)
     _sphere(person, "Head", 0.22, 0.42, Vector3(0, 1.72, 0), materials["skin"])
     _cylinder(person, "Legs", 0.12, 0.65, Vector3(0, 0.35, 0), materials["dark"])
+
+
+func _build_kampung_details() -> void:
+    # Familiar Indonesian kampung details sit outside the playable boundary.
+    _banana_tree(Vector3(-31, 0, -29))
+    _banana_tree(Vector3(31, 0, 29))
+    _banana_tree(Vector3(25, 0, -31))
+    _parked_motorcycle(Vector3(-25, 0, -25), 0.15)
+    _parked_motorcycle(Vector3(26, 0, 25), PI + 0.2)
+    _build_wooden_bench(Vector3(27, 0, -13))
+    _build_wooden_bench(Vector3(-27, 0, 14))
+    _box(self, "GangDrain", Vector3(0.45, 0.12, 19.0), Vector3(-15.2, -0.02, 2.0), materials["concrete"])
+    _box(self, "GangDrainWater", Vector3(0.25, 0.025, 18.5), Vector3(-15.2, 0.045, 2.0), materials["dark"])
+
+func _banana_tree(pos: Vector3) -> void:
+    var plant := Node3D.new()
+    plant.name = "PohonPisang"
+    plant.position = pos
+    add_child(plant)
+    _cylinder(plant, "BananaStem", 0.19, 2.5, Vector3(0, 1.25, 0), materials["leaf"])
+    for i in range(6):
+        var angle := TAU * float(i) / 6.0
+        var leaf := _sphere(plant, "BananaLeaf_%02d" % i, 1.0, 0.18, Vector3(cos(angle) * 1.0, 2.35 + sin(float(i) * 0.7) * 0.18, sin(angle) * 1.0), materials["banana_leaf"])
+        leaf.scale = Vector3(0.42, 0.16, 1.35)
+        leaf.rotation.y = -angle
+        leaf.rotation.z = -0.35
+    _sphere(plant, "BananaBunch", 0.25, 0.55, Vector3(0.22, 1.75, 0.18), materials["sand"])
+
+func _parked_motorcycle(pos: Vector3, yaw: float) -> void:
+    var bike := Node3D.new()
+    bike.name = "MotorKampung"
+    bike.position = pos
+    bike.rotation.y = yaw
+    add_child(bike)
+    for x in [-0.62, 0.62]:
+        var wheel_mesh := TorusMesh.new()
+        wheel_mesh.inner_radius = 0.20
+        wheel_mesh.outer_radius = 0.29
+        var wheel := MeshInstance3D.new()
+        wheel.name = "MotorWheel"
+        wheel.mesh = wheel_mesh
+        wheel.material_override = materials["rubber"]
+        wheel.position = Vector3(x, 0.30, 0)
+        wheel.rotation.y = PI * 0.5
+        bike.add_child(wheel)
+        var hub := _cylinder(bike, "WheelHub", 0.075, 0.12, Vector3(x, 0.30, 0), materials["motor"])
+        hub.rotation.z = PI * 0.5
+    _box(bike, "MotorFrame", Vector3(1.05, 0.13, 0.16), Vector3(0, 0.58, 0), materials["motor"])
+    _box(bike, "MotorSeat", Vector3(0.52, 0.12, 0.30), Vector3(0.12, 0.84, 0), materials["dark"])
+    _sphere(bike, "MotorFuelTank", 0.30, 0.34, Vector3(-0.08, 0.78, 0), materials["blue"])
+    _box(bike, "MotorFootboard", Vector3(0.46, 0.08, 0.38), Vector3(0.10, 0.42, 0), materials["dark"])
+    var handle := _cylinder(bike, "MotorHandle", 0.035, 0.78, Vector3(-0.48, 1.02, 0), materials["motor"])
+    handle.rotation.z = PI * 0.5
+    _sphere(bike, "MotorHeadlamp", 0.12, 0.12, Vector3(-0.53, 0.91, -0.02), materials["chalk_a"])
+
+func _build_wooden_bench(pos: Vector3) -> void:
+    var bench := Node3D.new()
+    bench.name = "BangkuWarga"
+    bench.position = pos
+    add_child(bench)
+    for x in [-0.72, 0.72]:
+        _box(bench, "BenchLeg", Vector3(0.12, 0.55, 0.55), Vector3(x, 0.28, 0), materials["wood"])
+    for z in [-0.18, 0.0, 0.18]:
+        _box(bench, "BenchSeatSlat", Vector3(1.65, 0.08, 0.13), Vector3(0, 0.58, z), materials["wood"])
+    _box(bench, "BenchBack", Vector3(1.65, 0.10, 0.12), Vector3(0, 0.88, 0.24), materials["wood"])
