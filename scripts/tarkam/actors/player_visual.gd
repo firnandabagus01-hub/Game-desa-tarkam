@@ -39,6 +39,9 @@ var rigged_body: Node3D
 var rigged_animation_player: AnimationPlayer
 var rigged_model_active := false
 var rigged_animation_name := ""
+var rigged_skeleton: Skeleton3D
+var rigged_bone_indices: Dictionary = {}
+var rigged_rest_rotations: Dictionary = {}
 const RIGGED_BODY_FILES := [
     "res://assets/characters/base_bodies/man-slim.glb",
     "res://assets/characters/base_bodies/man-average.glb",
@@ -110,6 +113,27 @@ func _find_animation_player(root: Node) -> AnimationPlayer:
             return found
     return null
 
+func _find_skeleton(root: Node) -> Skeleton3D:
+    if root is Skeleton3D:
+        return root as Skeleton3D
+    for child in root.get_children():
+        var found := _find_skeleton(child)
+        if found != null:
+            return found
+    return null
+
+func _cache_rigged_skeleton() -> void:
+    rigged_skeleton = _find_skeleton(rigged_body) if is_instance_valid(rigged_body) else null
+    rigged_bone_indices.clear()
+    rigged_rest_rotations.clear()
+    if rigged_skeleton == null:
+        push_warning("TARKAM SORE: skeleton humanoid tidak ditemukan; animasi GLB tetap digunakan tanpa overlay aksi.")
+        return
+    for bone_index in range(rigged_skeleton.get_bone_count()):
+        var bone_name := rigged_skeleton.get_bone_name(bone_index).to_lower().replace(" ", "").replace("_", "")
+        rigged_bone_indices[bone_name] = bone_index
+        rigged_rest_rotations[bone_name] = rigged_skeleton.get_bone_rest(bone_index).basis.get_rotation_quaternion()
+
 func _find_animation_name(wanted: PackedStringArray) -> String:
     if rigged_animation_player == null:
         return ""
@@ -150,6 +174,7 @@ func _load_rigged_body() -> bool:
     rigged_body.scale = Vector3.ONE * age_scale
     add_child(rigged_body)
     rigged_animation_player = _find_animation_player(rigged_body)
+    _cache_rigged_skeleton()
     rigged_model_active = true
     rigged_animation_name = ""
     _apply_rigged_appearance()
@@ -430,18 +455,129 @@ func set_motion_intensity(value: float) -> void:
 func set_action_pose(action_id: int, progress: float) -> void:
     action_pose_id = action_id
     action_blend = clampf(progress, 0.0, 1.0)
-    if rigged_model_active:
-        if action_id in [6, 8]:
-            _play_rigged_animation(PackedStringArray(["Kick", "Run"]))
-        elif action_id in [7, 9, 13, 14]:
-            _play_rigged_animation(PackedStringArray(["Jump", "Fall", "Run"]))
+    # The supplied GLB pack has no football action clips. Keep its real
+    # locomotion animation and layer football-specific bone poses procedurally.
 
 func set_skill_pose(variant: int, progress: float) -> void:
     skill_variant = clampi(variant, 0, 8)
     set_action_pose(8, progress)
 
+func _set_rigged_bone_pose(fragment: String, axis: Vector3, angle: float) -> void:
+    if rigged_skeleton == null or absf(angle) < 0.0001:
+        return
+    var wanted := fragment.to_lower().replace(" ", "").replace("_", "")
+    for bone_name in rigged_bone_indices.keys():
+        if str(bone_name).ends_with(wanted) or str(bone_name) == wanted:
+            var bone_index: int = int(rigged_bone_indices[bone_name])
+            var rest_rotation: Quaternion = rigged_rest_rotations[bone_name]
+            rigged_skeleton.set_bone_pose_rotation(bone_index, rest_rotation * Quaternion(axis.normalized(), angle))
+            return
+
+func _process_rigged_pose() -> void:
+    if rigged_skeleton == null:
+        return
+    # Restore the imported rest pose first; the AnimationPlayer continues to
+    # provide idle/walk/run, while these overlays add football action accents.
+    for bone_name in rigged_bone_indices.keys():
+        var bone_index: int = int(rigged_bone_indices[bone_name])
+        rigged_skeleton.set_bone_pose_rotation(bone_index, rigged_rest_rotations[bone_name])
+    if action_pose_id < 0 or action_blend <= 0.0:
+        return
+    var pulse := sin(action_blend * PI)
+    var left_leg_angle := 0.0
+    var right_leg_angle := 0.0
+    var left_arm_angle := 0.0
+    var right_arm_angle := 0.0
+    var torso_lean := 0.0
+    var torso_twist := 0.0
+    match action_pose_id:
+        5: # Pass
+            right_leg_angle = -0.72 * pulse
+            left_arm_angle = -0.24 * pulse
+            right_arm_angle = 0.30 * pulse
+            torso_lean = -0.10 * pulse
+        6: # Shot
+            right_leg_angle = -1.28 * pulse
+            left_leg_angle = 0.22 * pulse
+            left_arm_angle = -0.48 * pulse
+            right_arm_angle = 0.62 * pulse
+            torso_lean = -0.24 * pulse
+            torso_twist = 0.16 * pulse
+        7: # Tackle
+            left_leg_angle = -0.82 * pulse
+            right_leg_angle = 0.58 * pulse
+            left_arm_angle = 0.92 * pulse
+            right_arm_angle = 0.75 * pulse
+            torso_lean = 0.28 * pulse
+        8: # Skills
+            match skill_variant:
+                0, 3, 6:
+                    left_leg_angle = -0.42 * pulse
+                    right_leg_angle = 0.58 * pulse
+                    torso_twist = 0.24 * pulse
+                1, 2:
+                    left_leg_angle = -0.68 * pulse
+                    right_leg_angle = 0.72 * pulse
+                    left_arm_angle = 0.75 * pulse
+                    right_arm_angle = -0.65 * pulse
+                    torso_twist = 0.38 * pulse
+                4, 5:
+                    right_leg_angle = -1.12 * pulse
+                    left_arm_angle = 0.55 * pulse
+                    right_arm_angle = 0.70 * pulse
+                    torso_lean = -0.18 * pulse
+                7:
+                    left_leg_angle = -1.30 * pulse
+                    right_leg_angle = 1.28 * pulse
+                    left_arm_angle = 1.05 * pulse
+                    right_arm_angle = -1.05 * pulse
+                    torso_lean = 0.32 * pulse
+                8:
+                    right_leg_angle = -1.35 * pulse
+                    left_leg_angle = 0.28 * pulse
+                    left_arm_angle = -0.55 * pulse
+                    right_arm_angle = 0.72 * pulse
+                    torso_lean = -0.30 * pulse
+        9: # Fall
+            left_leg_angle = -0.72 * pulse
+            right_leg_angle = 0.82 * pulse
+            left_arm_angle = 1.05 * pulse
+            right_arm_angle = 1.05 * pulse
+            torso_lean = 0.55 * pulse
+        10: # Recover
+            left_leg_angle = 0.42 * pulse
+            right_leg_angle = 0.42 * pulse
+            left_arm_angle = -0.62 * pulse
+            right_arm_angle = -0.62 * pulse
+            torso_lean = 0.26 * pulse
+        11: # Header
+            left_leg_angle = -0.18 * pulse
+            right_leg_angle = -0.18 * pulse
+            left_arm_angle = 0.48 * pulse
+            right_arm_angle = -0.48 * pulse
+            torso_lean = -0.34 * pulse
+        12, 13: # Keeper catch / dive
+            left_leg_angle = -0.72 * pulse
+            right_leg_angle = 0.68 * pulse
+            left_arm_angle = -1.0 * pulse
+            right_arm_angle = 1.0 * pulse
+            torso_twist = 0.42 * pulse
+        14: # Somersault
+            left_leg_angle = -1.15 * pulse
+            right_leg_angle = -1.15 * pulse
+            left_arm_angle = 0.95 * pulse
+            right_arm_angle = 0.95 * pulse
+            torso_lean = 0.75 * pulse
+    _set_rigged_bone_pose("leftupleg", Vector3.RIGHT, left_leg_angle)
+    _set_rigged_bone_pose("rightupleg", Vector3.RIGHT, right_leg_angle)
+    _set_rigged_bone_pose("leftarm", Vector3.RIGHT, left_arm_angle)
+    _set_rigged_bone_pose("rightarm", Vector3.RIGHT, right_arm_angle)
+    _set_rigged_bone_pose("spine", Vector3.RIGHT, torso_lean)
+    _set_rigged_bone_pose("spine1", Vector3.UP, torso_twist)
+
 func _process(delta: float) -> void:
     if rigged_model_active:
+        _process_rigged_pose()
         return
     walk_phase += delta * lerpf(0.0, 10.5, walk_amount)
     var swing := sin(walk_phase) * walk_amount * 0.78
