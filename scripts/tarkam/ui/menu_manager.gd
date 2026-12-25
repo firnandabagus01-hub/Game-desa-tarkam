@@ -190,18 +190,49 @@ func _save_team() -> void:
 func show_player() -> void:
     _clear_page()
     _heading("DAFTAR PEMAIN  •  %d / 5" % team.players.size())
-    for profile in team.players:
+    for i in range(team.players.size()):
+        var profile: PlayerProfile = team.players[i]
         if profile == null:
             continue
-        var row := Label.new()
-        row.text = "#%02d  %s  •  %s  •  %s" % [
-            profile.jersey_number,
-            profile.player_name,
-            _age_name(profile.age_group),
-            _position_name(profile.position_name)
-        ]
-        row.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-        page.add_child(row)
+        var editor := VBoxContainer.new()
+        editor.add_theme_constant_override("separation", 5)
+        page.add_child(editor)
+        var player_heading := Label.new()
+        player_heading.text = "PEMAIN %d  •  #%02d" % [i + 1, profile.jersey_number]
+        player_heading.add_theme_color_override("font_color", Color("#ffcf8b"))
+        editor.add_child(player_heading)
+
+        var edit_name := LineEdit.new()
+        edit_name.text = profile.player_name
+        edit_name.placeholder_text = "Nama pemain"
+        editor.add_child(edit_name)
+
+        var options := HBoxContainer.new()
+        editor.add_child(options)
+        var edit_age := OptionButton.new()
+        for age_name in ["Anak-anak", "Remaja", "Dewasa"]:
+            edit_age.add_item(age_name)
+        edit_age.select(clampi(profile.age_group, 0, 2))
+        edit_age.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        options.add_child(edit_age)
+
+        var edit_position := OptionButton.new()
+        for position_name in ["Penjaga gawang", "Bek", "Gelandang", "Penyerang"]:
+            edit_position.add_item(position_name)
+        edit_position.select(["GK", "DF", "MF", "FW"].find(profile.position_name))
+        edit_position.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+        options.add_child(edit_position)
+
+        var edit_number := SpinBox.new()
+        edit_number.min_value = 1
+        edit_number.max_value = 99
+        edit_number.value = profile.jersey_number
+        options.add_child(edit_number)
+
+        var save_player_button := Button.new()
+        save_player_button.text = "SIMPAN PERUBAHAN PEMAIN"
+        save_player_button.pressed.connect(_save_existing_player.bind(i, edit_name, edit_age, edit_position, edit_number))
+        editor.add_child(save_player_button)
 
     player_name_input = LineEdit.new()
     player_name_input.placeholder_text = "Nama pemain baru"
@@ -237,6 +268,30 @@ func show_player() -> void:
     var add_button := _button("TAMBAHKAN KE TIM", _add_player)
     add_button.disabled = team.players.size() >= 5
     _button("KEMBALI", show_home)
+
+func _save_existing_player(index: int, name_input: LineEdit, age_option: OptionButton, position_option: OptionButton, number_input: SpinBox) -> void:
+    if index < 0 or index >= team.players.size():
+        return
+    var new_name := name_input.text.strip_edges()
+    if new_name.is_empty():
+        _set_status("Nama pemain tidak boleh kosong.")
+        return
+    var new_number := int(number_input.value)
+    for i in range(team.players.size()):
+        if i != index and team.players[i] != null and team.players[i].jersey_number == new_number:
+            _set_status("Nomor punggung sudah dipakai pemain lain.")
+            return
+    var profile: PlayerProfile = team.players[index]
+    profile.player_name = new_name
+    profile.age_group = clampi(age_option.selected, 0, 2)
+    profile.position_name = ["GK", "DF", "MF", "FW"][position_option.selected]
+    profile.jersey_number = new_number
+    if SAVE_SCRIPT.save_team(team):
+        team_updated.emit(team)
+        _set_status("Profil %s berhasil diperbarui." % new_name)
+        show_player()
+    else:
+        _set_status("Perubahan profil gagal disimpan.")
 
 func _add_player() -> void:
     if team.players.size() >= 5:
