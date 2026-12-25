@@ -230,7 +230,7 @@ func _build_hair_locks() -> void:
     hair_root.name = "LooseHair"
     hair_root.position = Vector3(0, 2.075, -0.015)
     add_child(hair_root)
-    var lock_color := [Color("#100e0d"), Color("#211712"), Color("#302018")][hair_style_index]
+    var lock_color: Color = [Color("#100e0d"), Color("#211712"), Color("#302018")][hair_style_index]
     for i in range(5):
         var lock := _add_capsule(hair_root, 0.045, 0.17, lock_color, Vector3(-0.15 + float(i) * 0.075, 0.015, -0.105))
         lock.rotation.z = -0.18 + float(i) * 0.09
