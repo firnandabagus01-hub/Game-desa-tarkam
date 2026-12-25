@@ -441,12 +441,19 @@ func add_button(layer: CanvasLayer, caption: String, pos: Vector2, dimensions: V
     b.name = caption.replace(" ", "_")
     b.position = pos
     b.size = dimensions
-    b.add_theme_font_size_override("font_size", 15)
+    b.add_theme_font_size_override("font_size", 12 if caption.length() >= 7 else 15)
     b.add_theme_color_override("font_color", Color("#fff8e9"))
     b.add_theme_color_override("font_pressed_color", Color.WHITE)
     b.add_theme_color_override("font_hover_color", Color("#fff0c2"))
+    var button_color := Color("#183e32")
+    if caption in ["TEMBAK", "TEKEL"]:
+        button_color = Color("#a94d27")
+    elif caption in ["PRESS", "SLIDE", "SAPU"]:
+        button_color = Color("#70412d")
+    elif caption == "SPRINT":
+        button_color = Color("#244d75")
     var normal := StyleBoxFlat.new()
-    normal.bg_color = Color("#183e32")
+    normal.bg_color = button_color
     normal.border_color = Color("#d6b56d")
     normal.set_border_width_all(3)
     normal.set_corner_radius_all(999)
