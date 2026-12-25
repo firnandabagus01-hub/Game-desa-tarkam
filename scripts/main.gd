@@ -891,6 +891,13 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
             else:
                 target = home + Vector3(0, 0, clampf(ball.global_position.z - home.z, -3.0, 3.0) * 0.25)
 
+        var bite_time := maxf(0.0, float(bot.get_meta("skill_bite_time", 0.0)) - delta)
+        if bite_time > 0.0:
+            bot.set_meta("skill_bite_time", bite_time)
+            var bite_target: Vector3 = bot.get_meta("skill_bite_target", target)
+            target = bite_target
+        else:
+            bot.set_meta("skill_bite_time", 0.0)
         var direction = target - bot.global_position
         direction.y = 0
         if direction.length() > 0.8:
