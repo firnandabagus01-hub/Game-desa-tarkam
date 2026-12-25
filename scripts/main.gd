@@ -2,6 +2,9 @@ extends Node3D
 
 const JOYSTICK_SCRIPT = preload("res://scripts/virtual_joystick.gd")
 const MATCH_FLOW_SCRIPT = preload("res://scripts/tarkam/gameplay/match_flow_controller.gd")
+const SKILL_SCRIPT = preload("res://scripts/tarkam/gameplay/skill_controller.gd")
+const ANIMATION_SCRIPT = preload("res://scripts/tarkam/actors/animation_driver.gd")
+const SKILL_CATALOG_SCRIPT = preload("res://scripts/tarkam/gameplay/skill_catalog.gd")
 
 var player: CharacterBody3D
 var ball: RigidBody3D
@@ -11,6 +14,9 @@ var hud: Label
 var clock_label: Label
 var halftime_button: Button
 var match_flow: TarkamMatchFlowController
+var player_skills: TarkamSkillController
+var player_animation: TarkamAnimationDriver
+var skill_select: OptionButton
 var move_axis := Vector2.ZERO
 var sprinting := false
 var home_score := 0
@@ -30,6 +36,12 @@ func _ready():
     make_goals()
     make_player()
     make_ball()
+    player_animation = ANIMATION_SCRIPT.new()
+    player.add_child(player_animation)
+    player_animation.set_visual(player.get_node("BodyVisual"))
+    player_skills = SKILL_SCRIPT.new()
+    player.add_child(player_skills)
+    player_skills.configure(player, ball, player_animation)
     make_teams()
     make_camera()
     make_hud()
@@ -178,6 +190,7 @@ func make_character(tint: Color, at: Vector3, is_keeper := false) -> CharacterBo
     cm.radius = 0.42
     cm.height = 1.7
     capsule.mesh = cm
+    capsule.name = "BodyVisual"
     capsule.position.y = 0.85
     capsule.material_override = material(tint)
     body.add_child(capsule)
@@ -187,6 +200,7 @@ func make_character(tint: Color, at: Vector3, is_keeper := false) -> CharacterBo
     hm.radius = 0.23
     hm.height = 0.46
     head.mesh = hm
+    head.name = "HeadVisual"
     head.position.y = 1.85
     head.material_override = material(Color(0.66, 0.43, 0.29))
     body.add_child(head)
@@ -301,6 +315,14 @@ func make_hud():
     add_button(layer, "TENDANG", Vector2(1000, 520), Vector2(150, 85), _on_shoot)
     add_button(layer, "SPRINT", Vector2(870, 605), Vector2(115, 65), _on_sprint_down, _on_sprint_up)
 
+    skill_select = OptionButton.new()
+    skill_select.position = Vector2(870, 105)
+    skill_select.size = Vector2(260, 48)
+    for skill in SKILL_CATALOG_SCRIPT.all_skills():
+        skill_select.add_item(str(skill["name"]))
+    layer.add_child(skill_select)
+    add_button(layer, "AKSI SKILL", Vector2(870, 160), Vector2(170, 60), _on_skill_pressed)
+
 func add_button(layer: CanvasLayer, caption: String, pos: Vector2, dimensions: Vector2, down: Callable, up: Callable = Callable()):
     var b = Button.new()
     b.text = caption
@@ -327,6 +349,13 @@ func _on_shoot():
     var target = Vector3(0, 0, -20) - ball.global_position
     target.y = 0
     ball.apply_central_impulse(target.normalized() * 10.0 + Vector3.UP * 2.5)
+
+func _on_skill_pressed() -> void:
+    if not is_instance_valid(player_skills) or not is_instance_valid(skill_select):
+        return
+    var skills := SKILL_CATALOG_SCRIPT.all_skills()
+    if skill_select.selected >= 0 and skill_select.selected < skills.size():
+        player_skills.request_skill(str(skills[skill_select.selected]["id"]))
 
 func _on_pass():
     if player.global_position.distance_to(ball.global_position) > 3.0:
@@ -459,9 +488,16 @@ func _physics_process(_delta):
         direction = direction.normalized()
 
     var player_speed = 5.0 if not sprinting else 8.0
-    player.velocity.x = direction.x * player_speed
-    player.velocity.z = direction.z * player_speed
+    var desired_velocity := direction * player_speed
+    player.velocity.x = move_toward(player.velocity.x, desired_velocity.x, 18.0 * _delta)
+    player.velocity.z = move_toward(player.velocity.z, desired_velocity.z, 18.0 * _delta)
     player.move_and_slide()
+    var actual_speed := Vector2(player.velocity.x, player.velocity.z).length()
+    if actual_speed > 0.2:
+        var target_angle := atan2(-player.velocity.x, -player.velocity.z)
+        player.rotation.y = lerp_angle(player.rotation.y, target_angle, minf(_delta * 10.0, 1.0))
+    if is_instance_valid(player_animation):
+        player_animation.set_motion_from_speed(actual_speed, player.global_position.distance_to(ball.global_position) < 1.8, sprinting)
 
     move_ai(home_team, true)
     move_ai(away_team, false)
