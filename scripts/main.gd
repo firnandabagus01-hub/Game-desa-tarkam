@@ -92,7 +92,7 @@ func make_character(tint: Color, at: Vector3, is_keeper := false) -> CharacterBo
     return body
 
 func make_player():
-    player = make_character(Color(0.08, 0.28, 0.92), Vector3(0, 0, 8))
+    player = make_character(Color(0.08, 0.28, 0.92), Vector3(0, 0.08, 8))
 
 func make_ball():
     ball = RigidBody3D.new()
@@ -121,10 +121,10 @@ func make_teams():
     var red = Color(0.88, 0.12, 0.09)
 
     var home_positions = [
-        Vector3(0, 0, 16),
-        Vector3(-5, 0, 9),
-        Vector3(5, 0, 9),
-        Vector3(-3, 0, 1)
+        Vector3(0, 0.08, 16),
+        Vector3(-5, 0.08, 9),
+        Vector3(5, 0.08, 9),
+        Vector3(-3, 0.08, 1)
     ]
     for i in range(home_positions.size()):
         var keeper = i == 0
@@ -133,11 +133,11 @@ func make_teams():
         home_team.append({"node": p, "home": home_positions[i]})
 
     var away_positions = [
-        Vector3(0, 0, -17),
-        Vector3(-5, 0, -10),
-        Vector3(5, 0, -10),
-        Vector3(-3, 0, -3),
-        Vector3(3, 0, -3)
+        Vector3(0, 0.08, -17),
+        Vector3(-5, 0.08, -10),
+        Vector3(5, 0.08, -10),
+        Vector3(-3, 0.08, -3),
+        Vector3(3, 0.08, -3)
     ]
     for i in range(away_positions.size()):
         var keeper = i == 0
