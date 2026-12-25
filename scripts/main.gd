@@ -19,6 +19,8 @@ var match_flow: TarkamMatchFlowController
 var player_skills: TarkamSkillController
 var player_animation: TarkamAnimationDriver
 var skill_select: OptionButton
+var pause_panel: PanelContainer
+var pause_button: Button
 var move_axis := Vector2.ZERO
 var sprinting := false
 var home_score := 0
@@ -294,6 +296,31 @@ func make_hud():
     halftime_button.pressed.connect(_begin_second_half)
     layer.add_child(halftime_button)
 
+    pause_button = Button.new()
+    pause_button.text = "JEDA"
+    pause_button.position = Vector2(1135, 18)
+    pause_button.size = Vector2(120, 52)
+    pause_button.pressed.connect(_toggle_pause)
+    layer.add_child(pause_button)
+
+    pause_panel = PanelContainer.new()
+    pause_panel.position = Vector2(450, 210)
+    pause_panel.size = Vector2(380, 260)
+    pause_panel.visible = false
+    layer.add_child(pause_panel)
+    var pause_layout := VBoxContainer.new()
+    pause_layout.add_theme_constant_override("separation", 14)
+    pause_panel.add_child(pause_layout)
+    var pause_title := Label.new()
+    pause_title.text = "PERTANDINGAN DIJEDA"
+    pause_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    pause_layout.add_child(pause_title)
+    var resume_button := Button.new()
+    resume_button.text = "LANJUTKAN PERTANDINGAN"
+    resume_button.custom_minimum_size.y = 56
+    resume_button.pressed.connect(_resume_match)
+    pause_layout.add_child(resume_button)
+
     joystick = JOYSTICK_SCRIPT.new()
     joystick.position = Vector2(25, 500)
     joystick.size = Vector2(180, 180)
@@ -498,6 +525,19 @@ func _on_match_phase_changed(phase: String) -> void:
         game_message = "PERTANDINGAN SELESAI"
         if is_instance_valid(hud):
             hud.text = "HASIL AKHIR  •  BIRU %d - %d MERAH" % [home_score, away_score]
+
+func _toggle_pause() -> void:
+    if match_flow.phase not in [TarkamMatchFlowController.Phase.FIRST_HALF, TarkamMatchFlowController.Phase.SECOND_HALF]:
+        return
+    match_flow.pause_match()
+    set_physics_process(false)
+    pause_panel.visible = true
+
+func _resume_match() -> void:
+    if match_flow.phase == TarkamMatchFlowController.Phase.PAUSED:
+        match_flow.resume_match()
+        set_physics_process(true)
+    pause_panel.visible = false
 
 func _begin_second_half() -> void:
     match_flow.begin_second_half()
