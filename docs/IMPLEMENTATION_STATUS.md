@@ -29,6 +29,7 @@ This document tracks code integration separately from final runtime verification
 - Nine skill entries: Step Over, Body Feint, Roulette, Elastico, Rainbow Flick, Heel Flick, Nutmeg, Bicycle Kick, and Power Shot.
 - Skills trigger color-coded expanding glow bursts in addition to the dedicated procedural player poses and ball/body impulses.\n- Original procedural offline sound cues for whistle, kick, tackle, goal, and skill actions.
 - A quiet, generated village crowd ambience loop plays during matches and stops when returning to the main menu.
+- Master audio volume is adjustable from settings and saved locally for future sessions.
 
 ### World and AI
 - Indonesian village environment with a five-a-side pitch, goals, houses, warung, coconut trees, spectators, and late-afternoon lighting.
