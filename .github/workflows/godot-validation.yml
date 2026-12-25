@@ -1,6 +1,14 @@
 name: Godot Project Validation
 
 on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "project.godot"
+      - "**/*.gd"
+      - "**/*.tscn"
+      - ".github/workflows/godot-validation.yml"
   push:
     branches:
       - main
