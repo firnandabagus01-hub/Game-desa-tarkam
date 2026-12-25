@@ -28,6 +28,10 @@ func _ready() -> void:
 
     visual = TarkamPlayerVisual.new()
     visual.configure(age_group, shirt_color)
+    if profile != null:
+        visual.set_appearance(age_group, shirt_color, Color("#263445"), int(profile.skin_tone), int(profile.hair_style))
+    else:
+        visual.set_appearance(age_group, shirt_color)
     add_child(visual)
 
 func set_move_axis(value: Vector2) -> void:
