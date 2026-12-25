@@ -694,7 +694,7 @@ func _restart_match() -> void:
         var opponent: CharacterBody3D = entry["node"]
         opponent.global_position = entry["home"]
         opponent.velocity = Vector3.ZERO
-    reset_ball()
+    _reset_ball_to(Vector3(0, 0.45, 0))
     result_panel.visible = false
     match_flow.start_match()
     set_physics_process(true)
