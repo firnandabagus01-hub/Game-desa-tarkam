@@ -48,6 +48,7 @@ var paused_ball_linear_velocity := Vector3.ZERO
 var paused_ball_angular_velocity := Vector3.ZERO
 var ball_frozen_before_pause := false
 var tackle_cooldown := 0.0
+var header_cooldown := 0.0
 var match_stats: Dictionary = {}
 var camera_yaw := 0.0
 var camera_pitch := deg_to_rad(24.0)
@@ -1027,6 +1028,7 @@ func _begin_second_half() -> void:
 
 func _process(delta: float) -> void:
     tackle_cooldown = maxf(0.0, tackle_cooldown - delta)
+    header_cooldown = maxf(0.0, header_cooldown - delta)
     if is_instance_valid(clock_label) and match_flow != null:
         clock_label.text = match_flow.get_clock_text()
     if restart_countdown > 0.0 and match_flow != null and match_flow.phase != TarkamMatchFlowController.Phase.PAUSED:
@@ -1037,6 +1039,25 @@ func _process(delta: float) -> void:
             _finish_restart()
     if is_instance_valid(message_label):
         message_label.text = game_message
+
+func _try_player_header() -> void:
+    if header_cooldown > 0.0 or not is_instance_valid(player) or not is_instance_valid(ball):
+        return
+    if ball.global_position.y < 1.35 or ball.global_position.y > 2.75:
+        return
+    var head_position := player.global_position + Vector3.UP * 1.68
+    if head_position.distance_to(ball.global_position) > 1.05:
+        return
+    if ball.linear_velocity.length() < 0.65:
+        return
+    header_cooldown = 0.85
+    var attack_direction := Vector3(0, 0, -1)
+    if player.global_position.z < -8.0:
+        attack_direction = Vector3(0, 0, 1)
+    ball.apply_central_impulse(attack_direction * 4.8 + Vector3.UP * 1.35)
+    ball_last_touch_home = true
+    if is_instance_valid(player_animation):
+        player_animation.play_action(TarkamAnimationDriver.Motion.HEADER, 0.58)
 
 func _physics_process(_delta):
     if not is_instance_valid(player) or restart_countdown > 0.0:
@@ -1059,6 +1080,7 @@ func _physics_process(_delta):
     if player.is_on_floor() and player.global_position.y < 0.02:
         player.global_position.y = 0.02
     _update_dribble()
+    _try_player_header()
     var actual_speed := Vector2(player.velocity.x, player.velocity.z).length()
     if actual_speed > 0.2:
         var target_angle := atan2(-player.velocity.x, -player.velocity.z)
