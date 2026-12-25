@@ -46,6 +46,29 @@ func _add_capsule(parent: Node3D, radius: float, height: float,
     parent.add_child(visual)
     return visual
 
+func _add_sphere(parent: Node3D, name: String, radius: float, tint: Color, local_position: Vector3) -> MeshInstance3D:
+    var visual := MeshInstance3D.new()
+    visual.name = name
+    var mesh := SphereMesh.new()
+    mesh.radius = radius
+    mesh.height = radius * 2.0
+    visual.mesh = mesh
+    visual.material_override = _make_material(tint)
+    visual.position = local_position
+    parent.add_child(visual)
+    return visual
+
+func _add_box(parent: Node3D, name: String, dimensions: Vector3, tint: Color, local_position: Vector3) -> MeshInstance3D:
+    var visual := MeshInstance3D.new()
+    visual.name = name
+    var mesh := BoxMesh.new()
+    mesh.size = dimensions
+    visual.mesh = mesh
+    visual.material_override = _make_material(tint)
+    visual.position = local_position
+    parent.add_child(visual)
+    return visual
+
 func _build_character() -> void:
     scale = Vector3.ONE * age_scale
 
@@ -63,6 +86,14 @@ func _build_character() -> void:
     head.material_override = _make_material(Color(0.68, 0.46, 0.32))
     add_child(head)
 
+    _add_sphere(self, "LeftEar", 0.075, Color("#b97c56"), Vector3(-0.22, 1.92, 0))
+    _add_sphere(self, "RightEar", 0.075, Color("#b97c56"), Vector3(0.22, 1.92, 0))
+    _add_sphere(self, "LeftEyeWhite", 0.045, Color("#f7f3e8"), Vector3(-0.085, 1.98, -0.195))
+    _add_sphere(self, "RightEyeWhite", 0.045, Color("#f7f3e8"), Vector3(0.085, 1.98, -0.195))
+    _add_sphere(self, "LeftPupil", 0.022, Color("#171717"), Vector3(-0.085, 1.98, -0.232))
+    _add_sphere(self, "RightPupil", 0.022, Color("#171717"), Vector3(0.085, 1.98, -0.232))
+    _add_sphere(self, "Nose", 0.045, Color("#b97c56"), Vector3(0, 1.90, -0.22))
+
     var hair := MeshInstance3D.new()
     var hair_mesh := SphereMesh.new()
     hair_mesh.radius = 0.235
@@ -71,6 +102,7 @@ func _build_character() -> void:
     hair.position = Vector3(0, 2.08, 0)
     hair.material_override = _make_material(Color(0.12, 0.075, 0.045))
     add_child(hair)
+    _add_capsule(self, 0.22, 0.38, Color("#25354a"), Vector3(0, 0.82, 0))
 
     # Legs
     left_leg = Node3D.new()
@@ -82,6 +114,8 @@ func _build_character() -> void:
     right_leg.position = Vector3(0.14, 0.78, 0)
     add_child(right_leg)
     _add_capsule(right_leg, 0.105, 0.72, Color(0.12, 0.12, 0.16), Vector3(0, -0.27, 0))
+    _add_box(self, "LeftBoot", Vector3(0.22, 0.12, 0.38), Color("#171b22"), Vector3(-0.14, 0.08, -0.06))
+    _add_box(self, "RightBoot", Vector3(0.22, 0.12, 0.38), Color("#171b22"), Vector3(0.14, 0.08, -0.06))
 
     # Arms
     left_arm = Node3D.new()
