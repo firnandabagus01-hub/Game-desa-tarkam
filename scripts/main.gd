@@ -404,16 +404,24 @@ func move_ai(team: Array[Dictionary], chasing_team: bool):
             bot_visual.set_locomotion(Vector2(bot.velocity.x, bot.velocity.z).length())
 
 func check_goal():
-    if abs(ball.global_position.x) < 3.5:
-        if ball.global_position.z < -20.0:
-            home_score += 1
-            match_flow.register_goal(true)
-            reset_ball()
-        elif ball.global_position.z > 20.0:
-            away_score += 1
-            match_flow.register_goal(false)
-            reset_ball()
+    var position := ball.global_position
+    if absf(position.z) > 20.5:
+        if absf(position.x) <= 3.5 and position.y <= 2.7:
+            if position.z < 0:
+                home_score += 1
+                match_flow.register_goal(true)
+            else:
+                away_score += 1
+                match_flow.register_goal(false)
+            game_message = "GOL!"
+        else:
+            game_message = "BOLA KELUAR • TENDANGAN GAWANG / TENDANGAN SUDUT"
+        reset_ball()
         update_score()
+        return
+    if absf(position.x) > 12.0:
+        game_message = "BOLA KELUAR • LEMPARAN KE DALAM"
+        reset_ball()
 
 func reset_ball():
     ball.linear_velocity = Vector3.ZERO
