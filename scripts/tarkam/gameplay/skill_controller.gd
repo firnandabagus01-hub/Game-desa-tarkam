@@ -49,8 +49,44 @@ func request_skill(skill_id: String) -> bool:
         elif animation_driver.has_method("play_action"):
             animation_driver.call("play_action", TarkamAnimationDriver.Motion.SKILL, remaining_time)
     _apply_skill_impulse(skill_id)
+    _spawn_skill_effect(skill_id)
     skill_started.emit(skill_id)
     return true
+
+func _spawn_skill_effect(skill_id: String) -> void:
+    if not is_instance_valid(actor):
+        return
+    var effect_color := Color("#48e0c2")
+    if skill_id in ["rainbow_flick", "heel_flick", "bicycle_kick"]:
+        effect_color = Color("#ffd166")
+    elif skill_id in ["power_shot"]:
+        effect_color = Color("#ff784f")
+    var effect := MeshInstance3D.new()
+    effect.name = "SkillBurst"
+    var ring := TorusMesh.new()
+    ring.inner_radius = 0.38
+    ring.outer_radius = 0.52
+    ring.rings = 16
+    ring.ring_segments = 32
+    effect.mesh = ring
+    effect.position = Vector3(0, 0.10, 0)
+    effect.scale = Vector3(0.35, 0.35, 0.35)
+    effect.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+    var glow := StandardMaterial3D.new()
+    glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    glow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+    glow.albedo_color = Color(effect_color.r, effect_color.g, effect_color.b, 0.82)
+    glow.emission_enabled = true
+    glow.emission = effect_color
+    glow.emission_energy_multiplier = 1.8
+    effect.material_override = glow
+    actor.add_child(effect)
+    var duration := minf(float(SKILLS[skill_id]["duration"]), 0.72)
+    var tween := effect.create_tween()
+    tween.set_parallel(true)
+    tween.tween_property(effect, "scale", Vector3(2.2, 2.2, 2.2), duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+    tween.tween_property(glow, "albedo_color", Color(effect_color.r, effect_color.g, effect_color.b, 0.0), duration)
+    tween.finished.connect(effect.queue_free)
 
 func _apply_skill_impulse(skill_id: String):
     if not actor is CharacterBody3D:
