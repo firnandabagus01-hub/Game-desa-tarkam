@@ -25,6 +25,7 @@ This document tracks code integration separately from final runtime verification
 - Four selectable skin tones and three hairstyle silhouettes are saved per player and applied to the procedural head, face, arms, hands, and legs.
 - Name and jersey metadata from the saved roster.
 - Procedural locomotion, acceleration, turning, and action poses for pass, shot, tackle, and skills.
+- Tackle action has a cooldown; hit opponents enter a temporary fall state and play a recovery pose before returning to AI movement.
 - Nine skill entries: Step Over, Body Feint, Roulette, Elastico, Rainbow Flick, Heel Flick, Nutmeg, Bicycle Kick, and Power Shot.\n- Original procedural offline sound cues for whistle, kick, tackle, goal, and skill actions.
 
 ### World and AI
