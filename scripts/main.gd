@@ -693,6 +693,9 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
             if attack_direction.length_squared() > 0.01:
                 var kick_power := 5.2 if is_pass else (5.0 if chasing_team else 5.5)
                 ball.apply_central_impulse(attack_direction.normalized() * kick_power + Vector3.UP * (0.65 if is_pass else 1.0))
+                var bot_animation := bot.get_node_or_null("AnimationDriver")
+                if bot_animation != null and bot_animation.has_method("play_action"):
+                    bot_animation.play_action(TarkamAnimationDriver.Motion.PASS if is_pass else TarkamAnimationDriver.Motion.SHOOT, 0.48 if is_pass else 0.62)
                 ball_last_touch_home = chasing_team
                 ai_kick_cooldowns[bot_id] = 0.9
         var bot_visual = bot.get_node_or_null("BodyVisual")
@@ -719,11 +722,10 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
                 ball.linear_velocity = clear_direction * 7.0 + Vector3.UP * 1.8
                 ball_last_touch_home = chasing_team
                 keeper_save_cooldowns[keeper_id] = 1.25
-                if bot_visual != null:
-                    bot_visual.rotation.z = dive_side * 0.62
                 var keeper_animation := bot.get_node_or_null("AnimationDriver")
                 if keeper_animation != null and keeper_animation.has_method("play_action"):
-                    keeper_animation.play_action(TarkamAnimationDriver.Motion.FALL, 0.55)
+                    var save_motion := TarkamAnimationDriver.Motion.KEEPER_CATCH if ball.global_position.y < 1.35 else TarkamAnimationDriver.Motion.KEEPER_DIVE
+                    keeper_animation.play_action(save_motion, 0.62 if save_motion == TarkamAnimationDriver.Motion.KEEPER_CATCH else 0.78)
 
 func check_goal():
     if restart_countdown > 0.0 or ball.freeze:
