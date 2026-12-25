@@ -879,7 +879,12 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
             target.x = lerpf(clampf(ball.global_position.x, -2.7, 2.7), shot_lane_x, 0.72)
             target.z = home.z
         elif bot == closest:
-            target = ball.global_position
+            # Intercept the ball's near-future path instead of chasing its current position.
+            var intercept_time := clampf(bot.global_position.distance_to(ball.global_position) / 4.2, 0.0, 0.62)
+            target = ball.global_position + ball.linear_velocity * intercept_time
+            target.y = 0.08
+            target.x = clampf(target.x, -10.0, 10.0)
+            target.z = clampf(target.z, -19.0, 19.0)
         else:
             # Defenders protect the route to their own goal, not just the opponent's shadow.
             # The nearest AI presses the ball; teammates take goal-side and passing-lane positions.
