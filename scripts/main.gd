@@ -560,6 +560,8 @@ func _on_match_phase_changed(phase: String) -> void:
     if phase == "FIRST_HALF":
         game_message = "KICK OFF"
     elif phase == "HALF_TIME":
+        move_axis = Vector2.ZERO
+        sprinting = false
         set_physics_process(false)
         halftime_button.visible = true
         game_message = "ISTIRAHAT BABAK PERTAMA"
@@ -568,6 +570,8 @@ func _on_match_phase_changed(phase: String) -> void:
         set_physics_process(true)
         game_message = "BABAK KEDUA"
     elif phase == "FULL_TIME":
+        move_axis = Vector2.ZERO
+        sprinting = false
         set_physics_process(false)
         halftime_button.visible = false
         game_message = "PERTANDINGAN SELESAI"
@@ -581,6 +585,8 @@ func _toggle_pause() -> void:
     if match_flow.phase not in [TarkamMatchFlowController.Phase.FIRST_HALF, TarkamMatchFlowController.Phase.SECOND_HALF]:
         return
     match_flow.pause_match()
+    move_axis = Vector2.ZERO
+    sprinting = false
     set_physics_process(false)
     pause_panel.visible = true
 
