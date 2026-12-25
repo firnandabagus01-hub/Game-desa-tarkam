@@ -59,7 +59,12 @@ func _process(delta: float):
     if motion in [Motion.PASS, Motion.SHOOT, Motion.TACKLE, Motion.SKILL, Motion.FALL, Motion.RECOVER, Motion.HEADER, Motion.KEEPER_CATCH, Motion.KEEPER_DIVE, Motion.SOMERSAULT]:
         action_time += delta
         if action_time >= action_duration:
-            motion = Motion.IDLE
+            if motion == Motion.FALL:
+                motion = Motion.RECOVER
+                action_time = 0.0
+                action_duration = 0.34
+            else:
+                motion = Motion.IDLE
     var target_blend = 0.0 if motion == Motion.IDLE else 1.0
     blend_amount = move_toward(blend_amount, target_blend, blend_speed * delta)
     if is_instance_valid(visual):
