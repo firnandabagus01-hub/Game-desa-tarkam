@@ -4,11 +4,50 @@ class_name TarkamAudioManager
 @export_range(0.0, 1.0, 0.05) var master_volume := 0.65
 
 var effect_player: AudioStreamPlayer
+var ambience_player: AudioStreamPlayer
 
 func _ready() -> void:
     effect_player = AudioStreamPlayer.new()
     effect_player.volume_db = linear_to_db(maxf(master_volume, 0.001))
     add_child(effect_player)
+    ambience_player = AudioStreamPlayer.new()
+    ambience_player.name = "VillageCrowdAmbience"
+    ambience_player.volume_db = -27.0
+    ambience_player.stream = _make_crowd_ambience()
+    add_child(ambience_player)
+
+func start_ambience() -> void:
+    if is_instance_valid(ambience_player) and not ambience_player.playing:
+        ambience_player.play()
+
+func stop_ambience() -> void:
+    if is_instance_valid(ambience_player):
+        ambience_player.stop()
+
+func _make_crowd_ambience() -> AudioStreamWAV:
+    var sample_rate := 22050
+    var duration := 2.0
+    var sample_count := int(sample_rate * duration)
+    var samples := PackedByteArray()
+    samples.resize(sample_count * 2)
+    for i in range(sample_count):
+        var time := float(i) / float(sample_rate)
+        var murmur := sin(TAU * 72.0 * time) * 0.075
+        murmur += sin(TAU * 91.0 * time) * 0.052
+        murmur += sin(TAU * 137.0 * time) * 0.028
+        murmur += sin(TAU * 213.0 * time) * 0.014
+        var swell := 0.82 + 0.18 * sin(TAU * 0.5 * time)
+        var sample := clampf(murmur * swell, -1.0, 1.0)
+        samples.encode_s16(i * 2, int(sample * 32767.0))
+    var stream := AudioStreamWAV.new()
+    stream.format = AudioStreamWAV.FORMAT_16_BITS
+    stream.mix_rate = sample_rate
+    stream.stereo = false
+    stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+    stream.loop_begin = 0
+    stream.loop_end = sample_count
+    stream.data = samples
+    return stream
 
 func play_cue(cue: String) -> void:
     if not is_instance_valid(effect_player):
