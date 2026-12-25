@@ -38,3 +38,6 @@ Lihat:
 - `docs/MATCH_SYSTEM.md`
 - `docs/VILLAGE_ENVIRONMENT.md`
 - `docs/ANDROID_EXPORT.md`
+## Membuka dan menguji di Godot Editor
+
+Panduan untuk mengimpor branch pengembangan, menjalankan scene utama di Godot 4.4.1, dan menguji gameplay secara manual tersedia di [`docs/GODOT_EDITOR_TEST.md`](docs/GODOT_EDITOR_TEST.md). Pengujian di Godot Editor tidak memerlukan APK.
