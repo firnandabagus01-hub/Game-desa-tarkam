@@ -20,15 +20,19 @@ var skill_variant := 0
 var torso: MeshInstance3D
 var shorts: MeshInstance3D
 var secondary_color := Color("#25354a")
+var skin_color := skin_color
+var hair_style_index := 0
 
 func configure(age_group: int, tint: Color) -> void:
     age_scale = [0.78, 0.91, 1.0][clampi(age_group, 0, 2)]
     shirt_color = tint
 
-func set_appearance(age_group: int, tint: Color, secondary_tint: Color = Color("#25354a")) -> void:
+func set_appearance(age_group: int, tint: Color, secondary_tint: Color = Color("#25354a"), skin_tone: int = 1, hair_style: int = 0) -> void:
     age_scale = [0.78, 0.91, 1.0][clampi(age_group, 0, 2)]
     shirt_color = tint
     secondary_color = secondary_tint
+    skin_color = [Color("#e0b18b"), Color("#b97c56"), Color("#89583f"), Color("#593a2b")][clampi(skin_tone, 0, 3)]
+    hair_style_index = clampi(hair_style, 0, 2)
     scale = Vector3.ONE * age_scale
     if torso != null:
         torso.material_override = _make_material(shirt_color)
@@ -93,7 +97,7 @@ func _build_character() -> void:
     head_mesh.height = 0.46
     head.mesh = head_mesh
     head.position = Vector3(0, 1.94, 0)
-    head.material_override = _make_material(Color(0.68, 0.46, 0.32))
+    head.material_override = _make_material(skin_color)
     add_child(head)
 
     _add_sphere(self, "LeftEar", 0.075, Color("#b97c56"), Vector3(-0.22, 1.92, 0))
@@ -106,11 +110,11 @@ func _build_character() -> void:
 
     var hair := MeshInstance3D.new()
     var hair_mesh := SphereMesh.new()
-    hair_mesh.radius = 0.235
-    hair_mesh.height = 0.23
+    hair_mesh.radius = 0.235 if hair_style_index != 2 else 0.245
+    hair_mesh.height = [0.23, 0.30, 0.18][hair_style_index]
     hair.mesh = hair_mesh
-    hair.position = Vector3(0, 2.08, 0)
-    hair.material_override = _make_material(Color(0.12, 0.075, 0.045))
+    hair.position = Vector3(0, [2.08, 2.10, 2.05][hair_style_index], 0)
+    hair.material_override = _make_material([Color("#17120f"), Color("#382319"), Color("#704329")][hair_style_index])
     add_child(hair)
     shorts = _add_capsule(self, 0.22, 0.48, secondary_color, Vector3(0, 0.82, 0))
     shorts.name = "Shorts"
