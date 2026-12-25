@@ -486,14 +486,12 @@ func check_goal():
         _reset_ball_to(Vector3(signf(position.x) * 11.5, 0.45, clampf(position.z, -19.5, 19.5)))
 
 func reset_ball():
-    _reset_ball_to(Vector3(0, 0.45, 0), true)
+    _reset_ball_to(Vector3(0, 0.45, 0))
 
-func _reset_ball_to(position: Vector3, reset_player := false) -> void:
+func _reset_ball_to(position: Vector3) -> void:
     ball.linear_velocity = Vector3.ZERO
     ball.angular_velocity = Vector3.ZERO
     ball.global_position = position
-    if reset_player:
-        player.global_position = Vector3(0, 0, 8)
 
 func _on_match_requested(config: MatchConfig) -> void:
     match_config = config
