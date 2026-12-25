@@ -890,10 +890,15 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
             # Teammates without the ball create forward and diagonal passing options.
             # Home-side players attack toward -Z; away-side players attack toward +Z.
             var attack_sign := -1.0 if chasing_team else 1.0
-            var support_lane := clampf(home.x * 0.58, -4.4, 4.4)
-            var support_depth := 3.2 + clampf(absf(home.x) * 0.18, 0.0, 1.1)
+            # Preserve each player's natural lane while shifting the support shape
+            # toward the ball; stagger depth so runners do not form one flat line.
+            var lane_bias := signf(home.x) * 1.25
+            var ball_side_shift := clampf(ball.global_position.x * 0.22, -1.8, 1.8)
+            var support_lane := clampf(home.x * 0.48 + lane_bias + ball_side_shift, -6.2, 6.2)
+            var role_depth := clampf((-home.z * attack_sign - 2.0) * 0.11, 0.0, 1.35)
+            var support_depth := 2.6 + role_depth + clampf(absf(home.x) * 0.10, 0.0, 0.65)
             target = ball.global_position + Vector3(support_lane, 0.0, attack_sign * support_depth)
-            target.x = clampf(target.x, -9.0, 9.0)
+            target.x = clampf(target.x, -9.2, 9.2)
             target.z = clampf(target.z, -18.5, 18.5)
         else:
             # After possession is lost, the closest player counter-presses while
