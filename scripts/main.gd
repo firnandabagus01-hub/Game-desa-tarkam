@@ -534,15 +534,38 @@ func check_goal():
             _reset_ball_to(Vector3(clampf(position.x, -11.5, 11.5), 0.45, signf(position.z) * 19.5))
         if goal_scored:
             audio_manager.play_cue("goal")
-            reset_ball()
+            _reset_for_kickoff()
+        else:
+            # The last-touch player is not tracked yet, so use a neutral
+            # goal-line restart rather than incorrectly awarding a corner.
+            _reset_ball_to(Vector3(clampf(position.x, -10.5, 10.5), 0.45, signf(position.z) * 18.8))
         update_score()
         return
     if absf(position.x) > 12.0:
-        game_message = "BOLA KELUAR • LEMPARAN KE DALAM"
-        _reset_ball_to(Vector3(signf(position.x) * 11.5, 0.45, clampf(position.z, -19.5, 19.5)))
+        var restart_z := clampf(position.z, -19.5, 19.5)
+        var restart_x := signf(position.x) * 11.35
+        game_message = "LEMPARAN KE DALAM"
+        _reset_ball_to(Vector3(restart_x, 0.45, restart_z))
 
 func reset_ball():
     _reset_ball_to(Vector3(0, 0.45, 0))
+
+func _reset_for_kickoff() -> void:
+    # Restore both formations after a goal so the next phase starts cleanly.
+    for entry in home_team:
+        var actor: CharacterBody3D = entry["node"]
+        actor.global_position = entry["home"]
+        actor.velocity = Vector3.ZERO
+    for entry in away_team:
+        var actor: CharacterBody3D = entry["node"]
+        actor.global_position = entry["home"]
+        actor.velocity = Vector3.ZERO
+    ai_kick_cooldowns.clear()
+    keeper_save_cooldowns.clear()
+    move_axis = Vector2.ZERO
+    sprinting = false
+    _reset_ball_to(Vector3(0, 0.45, 0))
+    game_message = "KICK OFF"
 
 func _reset_ball_to(position: Vector3) -> void:
     ball.linear_velocity = Vector3.ZERO
