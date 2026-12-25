@@ -8,6 +8,7 @@
 - Android ARM64 (`arm64-v8a`)
 - Offline debug APK
 - Package ID: `com.palapa.tarkamsore`
+- Development version: `0.1.2` (version code 3)
 - No network permissions are requested.
 
 ## Automated build
@@ -20,7 +21,7 @@ The GitHub Actions workflow `.github/workflows/android-apk.yml` can be started m
 4. Download the artifact named **TARKAM-SORE-Android-ARM64-debug**.
 5. Extract the artifact and install `TARKAM-SORE-debug.apk` on an ARM64 Android device.
 
-The workflow creates an ephemeral debug keystore. It is not a production/release signing identity and must not be used as a permanent release key.
+Before upload, the workflow verifies the APK signature and reads its Android package metadata. The workflow creates an ephemeral debug keystore. It is not a production/release signing identity and must not be used as a permanent release key.
 
 ## Important
 
