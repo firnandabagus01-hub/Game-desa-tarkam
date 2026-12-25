@@ -30,6 +30,15 @@ This document tracks code integration separately from final runtime verification
 - Physical collision surface under the pitch.
 - Teammate positioning, opponent pursuit, goalkeeper lateral tracking, and a basic close-range save/clearance behavior.
 
+## Latest gameplay integration work
+
+- The controlled home player is registered as the fifth home-team roster member; appearance assignment avoids adding the same actor twice.
+- Returning to the main menu preserves the five-player home roster.
+- Both AI teams have per-player kick cooldowns and can attempt shots toward the opposing goal when close to a slow ball.
+- Non-chasing outfield AI players from both teams adjust their support positions relative to the ball.
+- After a goal, both formations are restored, velocities and AI cooldowns are cleared, and the ball returns to the center for the next kickoff.
+- Side-line exits are identified as throw-in restarts. Goal-line exits outside the goal mouth use a neutral restart because last-touch ownership is not yet tracked; corner and goal-kick awards are not claimed as implemented.
+
 ## Validation results
 
 - **Passed:** Godot 4.4.1 project import and script parsing through GitHub Actions.
