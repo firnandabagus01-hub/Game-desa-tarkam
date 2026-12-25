@@ -4,7 +4,7 @@ class_name PlayerProfile
 enum AgeGroup { CHILD, TEEN, ADULT }
 
 @export var player_name: String = "Pemain Baru"
-@export_range(0, 2) var age_group: int = AgeGroup.ADULT
+@export_range(0, 2) var age_group: int = AgeGroup.CHILD
 @export_range(1, 99) var jersey_number: int = 10
 @export_enum("GK", "DF", "MF", "FW") var position_name: String = "MF"
 @export_range(0, 3) var skin_tone: int = 1
