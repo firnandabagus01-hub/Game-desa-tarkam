@@ -742,7 +742,7 @@ func _apply_team_appearance(team_data: TeamData) -> void:
         var body_visual := actor.get_node_or_null("BodyVisual") as TarkamPlayerVisual
         var collision := actor.get_node_or_null("PlayerCollision") as CollisionShape3D
         if body_visual != null:
-            body_visual.set_appearance(int(profile.age_group), team_data.primary_color, team_data.secondary_color)
+            body_visual.set_appearance(int(profile.age_group), team_data.primary_color, team_data.secondary_color, profile.skin_tone, profile.hair_style)
         if collision != null and collision.shape is CapsuleShape3D:
             var capsule_shape := collision.shape as CapsuleShape3D
             capsule_shape.height = 1.7 * age_scale
