@@ -476,18 +476,35 @@ func _on_pass():
     audio_manager.play_cue("kick")
     if is_instance_valid(player_animation):
         player_animation.play_action(TarkamAnimationDriver.Motion.PASS, 0.42)
-    var target = Vector3(0, 0, -1)
-    var nearest_distance = 999.0
+    var best_receiver: CharacterBody3D
+    var best_score := -INF
+    var fallback_receiver: CharacterBody3D
+    var fallback_distance := INF
     for entry in home_team:
         var teammate: CharacterBody3D = entry["node"]
         if teammate == player:
             continue
-        var d = player.global_position.distance_to(teammate.global_position)
-        if d < nearest_distance:
-            nearest_distance = d
-            target = teammate.global_position - ball.global_position
+        var separation := player.global_position.distance_to(teammate.global_position)
+        if separation < fallback_distance:
+            fallback_distance = separation
+            fallback_receiver = teammate
+        if teammate.get_meta("keeper", false) or separation < 2.0 or separation > 12.0:
+            continue
+        var forward_progress := player.global_position.z - teammate.global_position.z
+        var lateral_offset := absf(player.global_position.x - teammate.global_position.x)
+        var pass_score := forward_progress * 1.35 - lateral_offset * 0.42 - separation * 0.12
+        if forward_progress > 0.6 and pass_score > best_score:
+            best_score = pass_score
+            best_receiver = teammate
+    if best_receiver == null:
+        best_receiver = fallback_receiver
+    if best_receiver == null:
+        return
+    var target := best_receiver.global_position - ball.global_position
     target.y = 0
-    ball.apply_central_impulse(target.normalized() * 7.0 + Vector3.UP * 0.8)
+    if target.length_squared() < 0.01:
+        target = -player.global_transform.basis.z
+    ball.apply_central_impulse(target.normalized() * 7.2 + Vector3.UP * 0.85)
     ball_last_touch_home = true
 
 func update_score():
