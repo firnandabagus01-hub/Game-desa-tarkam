@@ -38,6 +38,10 @@ var ball_last_touch_home := true
 var game_message := "TARKAM SORE"
 var active_team_name := "BIRU"
 var match_config: MatchConfig
+var restart_countdown := 0.0
+var restart_type := ""
+var restart_team_home := true
+var restart_taker: CharacterBody3D
 
 func _ready():
     match_flow = MATCH_FLOW_SCRIPT.new()
@@ -568,51 +572,56 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
                     keeper_animation.play_action(TarkamAnimationDriver.Motion.FALL, 0.55)
 
 func check_goal():
+    if restart_countdown > 0.0 or ball.freeze:
+        return
     var position := ball.global_position
-    var goal_scored := false
     if absf(position.z) > 20.5:
         if absf(position.x) <= 3.5 and position.y <= 2.7:
-            if position.z < 0:
+            var home_scored := position.z < 0.0
+            if home_scored:
                 home_score += 1
                 match_flow.register_goal(true)
             else:
                 away_score += 1
                 match_flow.register_goal(false)
-            game_message = "GOL!"
-            goal_scored = true
-        if goal_scored:
             audio_manager.play_cue("goal")
-            _reset_for_kickoff()
+            update_score()
+            game_message = "GOL!"
+            _reset_for_kickoff(not home_scored)
         else:
             var crossed_home_end := position.z < 0.0
+            var restart_position: Vector3
+            var awarded_home: bool
+            var kind: String
             if crossed_home_end:
                 if ball_last_touch_home:
-                    game_message = "TENDANGAN GAWANG • MERAH"
-                    _reset_ball_to(Vector3(0, 0.45, -16.0))
+                    kind = "TENDANGAN GAWANG"
+                    awarded_home = false
+                    restart_position = Vector3(0, 0.45, -16.0)
                 else:
-                    game_message = "TENDANGAN SUDUT • BIRU"
-                    _reset_ball_to(Vector3(signf(position.x) * 10.8, 0.45, -19.0))
+                    kind = "TENDANGAN SUDUT"
+                    awarded_home = true
+                    restart_position = Vector3(signf(position.x) * 10.8, 0.45, -19.0)
             else:
                 if not ball_last_touch_home:
-                    game_message = "TENDANGAN GAWANG • BIRU"
-                    _reset_ball_to(Vector3(0, 0.45, 16.0))
+                    kind = "TENDANGAN GAWANG"
+                    awarded_home = true
+                    restart_position = Vector3(0, 0.45, 16.0)
                 else:
-                    game_message = "TENDANGAN SUDUT • MERAH"
-                    _reset_ball_to(Vector3(signf(position.x) * 10.8, 0.45, 19.0))
-            # The restart location and award now follow the last-touch team.
-        update_score()
+                    kind = "TENDANGAN SUDUT"
+                    awarded_home = false
+                    restart_position = Vector3(signf(position.x) * 10.8, 0.45, 19.0)
+            _start_restart(kind, awarded_home, restart_position)
         return
     if absf(position.x) > 12.0:
         var restart_z := clampf(position.z, -19.5, 19.5)
         var restart_x := signf(position.x) * 11.35
-        game_message = "LEMPARAN KE DALAM • %s" % ("MERAH" if ball_last_touch_home else "BIRU")
-        _reset_ball_to(Vector3(restart_x, 0.45, restart_z))
+        _start_restart("LEMPARAN KE DALAM", not ball_last_touch_home, Vector3(restart_x, 0.65, restart_z))
 
 func reset_ball():
     _reset_ball_to(Vector3(0, 0.45, 0))
 
-func _reset_for_kickoff() -> void:
-    # Restore both formations after a goal so the next phase starts cleanly.
+func _reset_for_kickoff(awarded_home: bool = true) -> void:
     for entry in home_team:
         var actor: CharacterBody3D = entry["node"]
         actor.global_position = entry["home"]
@@ -623,11 +632,56 @@ func _reset_for_kickoff() -> void:
         actor.velocity = Vector3.ZERO
     ai_kick_cooldowns.clear()
     keeper_save_cooldowns.clear()
-    ball_last_touch_home = true
     move_axis = Vector2.ZERO
     sprinting = false
-    _reset_ball_to(Vector3(0, 0.45, 0))
-    game_message = "KICK OFF"
+    _start_restart("KICK OFF", awarded_home, Vector3(0, 0.45, 0))
+
+func _start_restart(kind: String, awarded_home: bool, location: Vector3) -> void:
+    restart_type = kind
+    restart_team_home = awarded_home
+    restart_countdown = 2.6
+    restart_taker = null
+    move_axis = Vector2.ZERO
+    sprinting = false
+    var restart_team: Array[Dictionary] = home_team if awarded_home else away_team
+    var nearest_distance := INF
+    for entry in restart_team:
+        var actor: CharacterBody3D = entry["node"]
+        actor.velocity = Vector3.ZERO
+        if actor.get_meta("keeper", false):
+            continue
+        var distance := actor.global_position.distance_to(location)
+        if distance < nearest_distance:
+            nearest_distance = distance
+            restart_taker = actor
+    var defending_team: Array[Dictionary] = away_team if awarded_home else home_team
+    for entry in defending_team:
+        var opponent: CharacterBody3D = entry["node"]
+        opponent.velocity = Vector3.ZERO
+    if is_instance_valid(restart_taker):
+        var own_side_offset := Vector3(0, 0, 1.15 if awarded_home else -1.15)
+        restart_taker.global_position = location + own_side_offset
+        restart_taker.rotation.y = 0.0 if awarded_home else PI
+        if awarded_home:
+            player = restart_taker
+            player_animation = player.get_node("AnimationDriver") as TarkamAnimationDriver
+            player_skills = player.get_node("SkillController") as TarkamSkillController
+    ball.freeze = true
+    ball.linear_velocity = Vector3.ZERO
+    ball.angular_velocity = Vector3.ZERO
+    ball.global_position = location
+    ball_last_touch_home = awarded_home
+    game_message = "%s • %s • 3" % [kind, "BIRU" if awarded_home else "MERAH"]
+
+func _finish_restart() -> void:
+    ball.linear_velocity = Vector3.ZERO
+    ball.angular_velocity = Vector3.ZERO
+    ball.freeze = false
+    game_message = "MULAI LAGI • %s" % ("BIRU" if restart_team_home else "MERAH")
+    if not restart_team_home and is_instance_valid(restart_taker):
+        ai_kick_cooldowns[restart_taker.get_instance_id()] = 0.0
+    restart_type = ""
+    restart_taker = null
 
 func _reset_ball_to(position: Vector3) -> void:
     ball.linear_velocity = Vector3.ZERO
@@ -660,7 +714,7 @@ func _on_match_requested(config: MatchConfig) -> void:
     if menu_manager != null:
         menu_manager.visible = false
     set_physics_process(true)
-    game_message = "KICK OFF"
+    _start_restart("KICK OFF", true, Vector3(0, 0.45, 0))
 
 func _apply_team_appearance(team_data: TeamData) -> void:
     var actors: Array[CharacterBody3D] = []
@@ -712,6 +766,7 @@ func _on_match_phase_changed(phase: String) -> void:
     elif phase == "SECOND_HALF":
         halftime_button.visible = false
         set_physics_process(true)
+        _reset_for_kickoff(false)
         game_message = "BABAK KEDUA"
     elif phase == "FULL_TIME":
         audio_manager.play_cue("whistle")
@@ -782,14 +837,20 @@ func _resume_match() -> void:
 func _begin_second_half() -> void:
     match_flow.begin_second_half()
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
     if is_instance_valid(clock_label) and match_flow != null:
         clock_label.text = match_flow.get_clock_text()
+    if restart_countdown > 0.0:
+        restart_countdown = maxf(0.0, restart_countdown - delta)
+        if restart_countdown > 0.0:
+            game_message = "%s • %s • %d" % [restart_type, "BIRU" if restart_team_home else "MERAH", ceili(restart_countdown)]
+        else:
+            _finish_restart()
     if is_instance_valid(message_label):
         message_label.text = game_message
 
 func _physics_process(_delta):
-    if not is_instance_valid(player):
+    if not is_instance_valid(player) or restart_countdown > 0.0:
         return
 
     var direction = Vector3(move_axis.x, 0, move_axis.y)
