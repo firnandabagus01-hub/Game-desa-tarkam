@@ -22,6 +22,8 @@ var home_color: ColorPickerButton
 var away_color: ColorPickerButton
 var half_select: OptionButton
 var difficulty_select: OptionButton
+var selected_half_minutes := 5
+var selected_difficulty := 2
 
 func _ready() -> void:
     _load_or_create_team()
@@ -251,7 +253,7 @@ func _add_player() -> void:
             return
     var profile: PlayerProfile = PLAYER_SCRIPT.new()
     profile.player_name = player_name
-    profile.age_group = age_select.selected as PlayerProfile.AgeGroup
+    profile.age_group = clampi(age_select.selected, PlayerProfile.AgeGroup.CHILD, PlayerProfile.AgeGroup.ADULT)
     profile.position_name = ["GK", "DF", "MF", "FW"][position_select.selected]
     profile.jersey_number = jersey
     team.players.append(profile)
@@ -305,6 +307,7 @@ func show_settings() -> void:
     for minutes in [3, 5, 7, 10]:
         half_select.add_item("%d menit" % minutes)
     half_select.select(1)
+    half_select.item_selected.connect(_on_half_selected)
     page.add_child(half_select)
 
     var difficulty_label := Label.new()
@@ -314,8 +317,15 @@ func show_settings() -> void:
     for difficulty in ["Santai", "Normal", "Sulit"]:
         difficulty_select.add_item(difficulty)
     difficulty_select.select(1)
+    difficulty_select.item_selected.connect(_on_difficulty_selected)
     page.add_child(difficulty_select)
     _button("KEMBALI", show_home)
+
+func _on_half_selected(index: int) -> void:
+    selected_half_minutes = [3, 5, 7, 10][clampi(index, 0, 3)]
+
+func _on_difficulty_selected(index: int) -> void:
+    selected_difficulty = clampi(index + 1, 1, 3)
 
 func _start_match() -> void:
     if team.players.size() != 5:
@@ -324,8 +334,8 @@ func _start_match() -> void:
         return
     var config: MatchConfig = MATCH_SCRIPT.new()
     config.players_per_team = 5
-    config.half_minutes = [3, 5, 7, 10][half_select.selected] if is_instance_valid(half_select) else 5
-    config.difficulty = (difficulty_select.selected + 1) if is_instance_valid(difficulty_select) else 2
+    config.half_minutes = selected_half_minutes
+    config.difficulty = selected_difficulty
     config.offline_mode = true
     config.enable_skill_moves = true
     config.enable_street_rules = true
