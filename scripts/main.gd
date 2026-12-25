@@ -38,7 +38,7 @@ func _ready():
     make_ball()
     player_animation = ANIMATION_SCRIPT.new()
     player.add_child(player_animation)
-    player_animation.set_visual(player.get_node("BodyVisual"))
+    player_animation.set_visual(player.get_node("BodyVisual") as Node3D)
     player_skills = SKILL_SCRIPT.new()
     player.add_child(player_skills)
     player_skills.configure(player, ball, player_animation)
@@ -210,6 +210,7 @@ func make_character(tint: Color, at: Vector3, is_keeper := false) -> CharacterBo
     shape.radius = 0.42
     shape.height = 1.7
     collision.shape = shape
+    collision.name = "PlayerCollision"
     collision.position.y = 0.85
     body.add_child(collision)
     return body
@@ -452,9 +453,33 @@ func _apply_team_appearance(team_data: TeamData) -> void:
         var profile: PlayerProfile = team_data.players[i]
         actor.set_meta("player_name", profile.player_name)
         actor.set_meta("jersey_number", profile.jersey_number)
-        for visual_node in actor.get_children():
-            if visual_node is MeshInstance3D and visual_node.mesh is CapsuleMesh:
-                visual_node.material_override = material(team_data.primary_color)
+        var age_scale := profile.height_scale()
+        var body_visual := actor.get_node_or_null("BodyVisual") as MeshInstance3D
+        var head_visual := actor.get_node_or_null("HeadVisual") as MeshInstance3D
+        var collision := actor.get_node_or_null("PlayerCollision") as CollisionShape3D
+        if body_visual != null:
+            body_visual.material_override = material(team_data.primary_color)
+            body_visual.scale = Vector3.ONE * age_scale
+            body_visual.position.y = 0.85 * age_scale
+        if head_visual != null:
+            head_visual.scale = Vector3.ONE * age_scale
+            head_visual.position.y = 1.85 * age_scale
+        if collision != null and collision.shape is CapsuleShape3D:
+            var capsule_shape := collision.shape as CapsuleShape3D
+            capsule_shape.height = 1.7 * age_scale
+            capsule_shape.radius = 0.42 * age_scale
+            collision.position.y = 0.85 * age_scale
+        var old_tag := actor.get_node_or_null("NameTag")
+        if old_tag != null:
+            old_tag.queue_free()
+        var name_tag := Label3D.new()
+        name_tag.name = "NameTag"
+        name_tag.text = "%s  #%02d" % [profile.player_name, profile.jersey_number]
+        name_tag.position.y = 2.2 * age_scale
+        name_tag.font_size = 30
+        name_tag.outline_size = 5
+        name_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+        actor.add_child(name_tag)
 
 func _on_match_phase_changed(phase: String) -> void:
     if phase == "HALF_TIME":
