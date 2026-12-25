@@ -18,6 +18,7 @@ var away_score := 0
 var home_team: Array[Dictionary] = []
 var away_team: Array[Dictionary] = []
 var game_message := "TARKAM SORE"
+var active_team_name := "BIRU"
 var match_config: MatchConfig
 
 func _ready():
@@ -343,7 +344,7 @@ func _on_pass():
 
 func update_score():
     if is_instance_valid(hud):
-        hud.text = "BIRU  %d  -  %d  MERAH" % [home_score, away_score]
+        hud.text = "%s  %d  -  %d  MERAH" % [active_team_name, home_score, away_score]
 
 func update_camera():
     if not is_instance_valid(player):
@@ -401,6 +402,10 @@ func reset_ball():
 
 func _on_match_requested(config: MatchConfig) -> void:
     match_config = config
+    var menu_manager = get_node_or_null("MenuLayer/MenuManager")
+    if menu_manager != null and menu_manager.team != null:
+        _apply_team_appearance(menu_manager.team)
+        active_team_name = str(menu_manager.team.team_name).to_upper()
     match_flow.half_duration_minutes = config.half_minutes
     match_flow.start_match()
     var menu_manager = get_node_or_null("MenuLayer/MenuManager")
@@ -408,6 +413,19 @@ func _on_match_requested(config: MatchConfig) -> void:
         menu_manager.visible = false
     set_physics_process(true)
     game_message = "KICK OFF"
+
+func _apply_team_appearance(team_data: TeamData) -> void:
+    var actors: Array[CharacterBody3D] = [player]
+    for entry in home_team:
+        actors.append(entry["node"])
+    for i in range(mini(actors.size(), team_data.players.size())):
+        var actor := actors[i]
+        var profile: PlayerProfile = team_data.players[i]
+        actor.set_meta("player_name", profile.player_name)
+        actor.set_meta("jersey_number", profile.jersey_number)
+        for visual_node in actor.get_children():
+            if visual_node is MeshInstance3D and visual_node.mesh is CapsuleMesh:
+                visual_node.material_override = material(team_data.primary_color)
 
 func _on_match_phase_changed(phase: String) -> void:
     if phase == "HALF_TIME":
