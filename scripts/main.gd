@@ -27,6 +27,7 @@ var home_score := 0
 var away_score := 0
 var home_team: Array[Dictionary] = []
 var away_team: Array[Dictionary] = []
+var keeper_save_cooldowns: Dictionary = {}
 var game_message := "TARKAM SORE"
 var active_team_name := "BIRU"
 var match_config: MatchConfig
@@ -511,6 +512,16 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
         var bot_visual = bot.get_node_or_null("BodyVisual")
         if bot_visual != null and bot_visual.has_method("set_locomotion"):
             bot_visual.set_locomotion(Vector2(bot.velocity.x, bot.velocity.z).length())
+        if bot.get_meta("keeper", false):
+            var keeper_id := bot.get_instance_id()
+            var cooldown := maxf(0.0, float(keeper_save_cooldowns.get(keeper_id, 0.0)) - delta)
+            keeper_save_cooldowns[keeper_id] = cooldown
+            if cooldown <= 0.0 and bot.global_position.distance_to(ball.global_position) < 1.65 and ball.linear_velocity.length() > 1.0:
+                var clear_direction := Vector3(ball.global_position.x - bot.global_position.x, 0, -signf(home.z)).normalized()
+                ball.linear_velocity = clear_direction * 7.0 + Vector3.UP * 1.8
+                keeper_save_cooldowns[keeper_id] = 1.15
+                if bot_visual != null:
+                    bot_visual.rotation.z = signf(ball.global_position.x - bot.global_position.x) * 0.45
 
 func check_goal():
     var position := ball.global_position
