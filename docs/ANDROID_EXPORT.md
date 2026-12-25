@@ -2,6 +2,8 @@
 
 ## Target
 
+- Android texture import uses ETC2/ASTC compression, required by Godot's Android export pipeline.
+
 - Godot 4.4.1
 - Android ARM64 (`arm64-v8a`)
 - Offline debug APK
