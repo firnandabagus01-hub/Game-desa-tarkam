@@ -563,6 +563,10 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
         if Vector2(bot.velocity.x, bot.velocity.z).length() > 0.2:
             bot.rotation.y = lerp_angle(bot.rotation.y, atan2(-bot.velocity.x, -bot.velocity.z), minf(delta * 8.0, 1.0))
         bot.move_and_slide()
+        if not chasing_team and bot == closest and bot.global_position.distance_to(ball.global_position) < 1.4 and ball.linear_velocity.length() < 2.0:
+            var attack_direction := Vector3(0, 0, 20.5) - ball.global_position
+            attack_direction.y = 0
+            ball.apply_central_impulse(attack_direction.normalized() * 5.5 + Vector3.UP * 1.0)
         var bot_visual = bot.get_node_or_null("BodyVisual")
         if bot_visual != null and bot_visual.has_method("set_locomotion"):
             bot_visual.set_locomotion(Vector2(bot.velocity.x, bot.velocity.z).length())
