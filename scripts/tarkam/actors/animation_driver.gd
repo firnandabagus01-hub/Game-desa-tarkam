@@ -72,23 +72,7 @@ func _process(delta: float):
                 visual.call("set_action_pose", int(motion) if action_progress > 0.0 else -1, action_progress)
 
 func _animate_visual(_delta: float):
-    var bob := 0.0
-    var sway := 0.0
-    match motion:
-        Motion.WALK:
-            bob = 0.018
-            sway = 0.045
-        Motion.RUN, Motion.DRIBBLE:
-            bob = 0.026
-            sway = 0.065
-        Motion.SPRINT:
-            bob = 0.035
-            sway = 0.085
-        Motion.SKILL:
-            sway = 0.10
-        Motion.SHOOT, Motion.PASS:
-            sway = 0.075
-        Motion.TACKLE, Motion.FALL:
-            sway = 0.12
-    visual.position.y = minf(bob * absf(sin(motion_time * 9.0)) * blend_amount, 0.035)
-    visual.rotation.z = sin(motion_time * 5.5) * sway * blend_amount
+    # The character visual owns its own body bob and cloth/hair secondary motion.
+    # Do not overwrite visual.position.y here; that previously cancelled the gait bounce.
+    if visual.has_method("set_motion_intensity"):
+        visual.call("set_motion_intensity", blend_amount)
