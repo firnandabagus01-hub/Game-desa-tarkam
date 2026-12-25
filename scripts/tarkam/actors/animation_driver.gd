@@ -1,7 +1,7 @@
 extends Node
 class_name TarkamAnimationDriver
 
-enum Motion { IDLE, WALK, RUN, SPRINT, DRIBBLE, PASS, SHOOT, TACKLE, SKILL, FALL, RECOVER }
+enum Motion { IDLE, WALK, RUN, SPRINT, DRIBBLE, PASS, SHOOT, TACKLE, SKILL, FALL, RECOVER, HEADER, KEEPER_CATCH, KEEPER_DIVE, SOMERSAULT }
 
 @export var visual_path: NodePath
 @export var movement_speed_walk := 2.0
@@ -26,7 +26,7 @@ func set_visual(node: Node3D):
     visual = node
 
 func set_motion_from_speed(speed: float, has_ball: bool, sprinting: bool):
-    if motion in [Motion.PASS, Motion.SHOOT, Motion.TACKLE, Motion.SKILL, Motion.FALL, Motion.RECOVER]:
+    if motion in [Motion.PASS, Motion.SHOOT, Motion.TACKLE, Motion.SKILL, Motion.FALL, Motion.RECOVER, Motion.HEADER, Motion.KEEPER_CATCH, Motion.KEEPER_DIVE, Motion.SOMERSAULT]:
         return
     if speed < 0.15:
         motion = Motion.IDLE
