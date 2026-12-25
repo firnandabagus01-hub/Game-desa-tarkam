@@ -42,6 +42,9 @@ var restart_countdown := 0.0
 var restart_type := ""
 var restart_team_home := true
 var restart_taker: CharacterBody3D
+var paused_ball_linear_velocity := Vector3.ZERO
+var paused_ball_angular_velocity := Vector3.ZERO
+var ball_frozen_before_pause := false
 
 func _ready():
     match_flow = MATCH_FLOW_SCRIPT.new()
@@ -791,6 +794,10 @@ func _toggle_pause() -> void:
     match_flow.pause_match()
     move_axis = Vector2.ZERO
     sprinting = false
+    paused_ball_linear_velocity = ball.linear_velocity
+    paused_ball_angular_velocity = ball.angular_velocity
+    ball_frozen_before_pause = ball.freeze
+    ball.freeze = true
     set_physics_process(false)
     pause_panel.visible = true
 
@@ -836,6 +843,10 @@ func _return_to_menu() -> void:
 func _resume_match() -> void:
     if match_flow.phase == TarkamMatchFlowController.Phase.PAUSED:
         match_flow.resume_match()
+        ball.freeze = ball_frozen_before_pause
+        if not ball.freeze:
+            ball.linear_velocity = paused_ball_linear_velocity
+            ball.angular_velocity = paused_ball_angular_velocity
         set_physics_process(true)
     pause_panel.visible = false
 
@@ -845,7 +856,7 @@ func _begin_second_half() -> void:
 func _process(delta: float) -> void:
     if is_instance_valid(clock_label) and match_flow != null:
         clock_label.text = match_flow.get_clock_text()
-    if restart_countdown > 0.0:
+    if restart_countdown > 0.0 and match_flow != null and match_flow.phase != TarkamMatchFlowController.Phase.PAUSED:
         restart_countdown = maxf(0.0, restart_countdown - delta)
         if restart_countdown > 0.0:
             game_message = "%s • %s • %d" % [restart_type, "BIRU" if restart_team_home else "MERAH", ceili(restart_countdown)]
