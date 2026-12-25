@@ -13,7 +13,7 @@ Game sepak bola tarkam 3D bergaya street-football Indonesia, dibangun dengan God
 
 ## Fitur yang sudah masuk ke kode
 
-- Menu utama, pengaturan durasi babak dan kesulitan.
+- Menu utama, ikon aplikasi orisinal, pengaturan durasi babak dan kesulitan.
 - Pembuatan nama tim, warna kostum, enam lambang, tiga formasi 5v5, dan penyimpanan lokal.
 - Roster lima pemain; edit nama, umur, posisi, nomor punggung, warna kulit, dan gaya rambut.
 - Karakter prosedural dengan kepala, rambut, wajah, torso, lengan, kaki, dan sepatu.
