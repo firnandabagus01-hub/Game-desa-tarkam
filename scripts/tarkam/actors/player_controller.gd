@@ -11,7 +11,7 @@ class_name TarkamPlayerController
 
 var move_axis := Vector2.ZERO
 var sprinting := false
-var visual: Node3D
+var visual: TarkamPlayerVisual
 
 func _ready() -> void:
     if profile != null:
@@ -26,8 +26,7 @@ func _ready() -> void:
     collision.position.y = 0.83
     add_child(collision)
 
-    visual = Node3D.new()
-    visual.set_script(load("res://scripts/tarkam/actors/player_visual.gd"))
+    visual = TarkamPlayerVisual.new()
     visual.configure(age_group, shirt_color)
     add_child(visual)
 
