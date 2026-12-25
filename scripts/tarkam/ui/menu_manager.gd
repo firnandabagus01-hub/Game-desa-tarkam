@@ -3,6 +3,7 @@ class_name TarkamMenuManager
 
 signal match_requested(config: MatchConfig)
 signal team_updated(team: TeamData)
+signal audio_volume_changed(value: float)
 
 const TEAM_SCRIPT = preload("res://scripts/tarkam/data/team_data.gd")
 const PLAYER_SCRIPT = preload("res://scripts/tarkam/data/player_profile.gd")
@@ -27,9 +28,11 @@ var half_select: OptionButton
 var difficulty_select: OptionButton
 var selected_half_minutes := 5
 var selected_difficulty := 2
+var selected_audio_volume := 0.65
 
 func _ready() -> void:
     _load_or_create_team()
+    _load_audio_setting()
     _build_shell()
     show_home()
     queue_redraw()
@@ -530,6 +533,23 @@ func show_skills() -> void:
 func show_settings() -> void:
     _clear_page()
     _heading("PENGATURAN PERTANDINGAN")
+    var audio_label := Label.new()
+    audio_label.text = "Volume suara"
+    page.add_child(audio_label)
+    var audio_slider := HSlider.new()
+    audio_slider.min_value = 0.0
+    audio_slider.max_value = 1.0
+    audio_slider.step = 0.05
+    audio_slider.value = selected_audio_volume
+    audio_slider.custom_minimum_size.y = 38
+    audio_slider.value_changed.connect(_on_audio_volume_selected)
+    page.add_child(audio_slider)
+    var audio_value := Label.new()
+    audio_value.text = "%d%%" % roundi(selected_audio_volume * 100.0)
+    audio_slider.value_changed.connect(func(value: float) -> void:
+        audio_value.text = "%d%%" % roundi(value * 100.0)
+    )
+    page.add_child(audio_value)
     var half_label := Label.new()
     half_label.text = "Durasi setiap babak"
     page.add_child(half_label)
@@ -550,6 +570,20 @@ func show_settings() -> void:
     difficulty_select.item_selected.connect(_on_difficulty_selected)
     page.add_child(difficulty_select)
     _button("KEMBALI", show_home)
+
+func _load_audio_setting() -> void:
+    var config := ConfigFile.new()
+    if config.load("user://tarkam/settings.cfg") == OK:
+        selected_audio_volume = clampf(float(config.get_value("audio", "master_volume", 0.65)), 0.0, 1.0)
+
+func _on_audio_volume_selected(value: float) -> void:
+    selected_audio_volume = clampf(value, 0.0, 1.0)
+    var directory := ProjectSettings.globalize_path("user://tarkam")
+    DirAccess.make_dir_recursive_absolute(directory)
+    var config := ConfigFile.new()
+    config.set_value("audio", "master_volume", selected_audio_volume)
+    config.save("user://tarkam/settings.cfg")
+    audio_volume_changed.emit(selected_audio_volume)
 
 func _on_half_selected(index: int) -> void:
     selected_half_minutes = [3, 5, 7, 10][clampi(index, 0, 3)]
