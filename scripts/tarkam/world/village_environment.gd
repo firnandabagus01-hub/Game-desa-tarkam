@@ -23,6 +23,7 @@ func build_environment():
         _build_houses()
         _build_warung()
         _build_coconut_trees()
+        _build_kampung_details()
     if include_spectators:
         _build_spectators()
 
@@ -51,6 +52,12 @@ func _make_materials():
     materials["leaf"] = _mat(Color("#276c43"))
     materials["sand"] = _mat(Color("#b69a70"))
     materials["dark"] = _mat(Color("#26313b"))
+    materials["banana_leaf"] = _mat(Color("#3d7835"))
+    materials["rubber"] = _mat(Color("#17191b"), 0.05)
+    materials["motor"] = _mat(Color("#aeb7bd"), 0.35)
+    materials["sign"] = _mat(Color("#244f3a"))
+    materials["blue"] = _mat(Color("#275b88"), 0.2)
+    materials["concrete"] = _mat(Color("#77736b"))
 
 func _mat(color: Color, metallic := 0.0) -> StandardMaterial3D:
     var material := StandardMaterial3D.new()
@@ -363,6 +370,26 @@ func _build_warung():
     _box(stall, "WarungRoof", Vector3(6, 0.25, 4), Vector3(0, 3.2, 0), materials["roof"])
     for x in [-2.3, 2.3]:
         _box(stall, "WarungPost", Vector3(0.15, 3.2, 0.15), Vector3(x, 1.6, -1.5), materials["wood"])
+    _box(stall, "WarungSignBoard", Vector3(3.6, 0.72, 0.12), Vector3(0, 2.55, 2.08), materials["sign"])
+    var sign_text := Label3D.new()
+    sign_text.name = "WarungSignText"
+    sign_text.text = "WARUNG BU SARI"
+    sign_text.font_size = 48
+    sign_text.pixel_size = 0.004
+    sign_text.modulate = Color("#fff0c8")
+    sign_text.outline_size = 6
+    sign_text.position = Vector3(0, 2.43, 2.16)
+    sign_text.rotation.y = PI
+    stall.add_child(sign_text)
+    var menu_text := Label3D.new()
+    menu_text.name = "WarungMenuText"
+    menu_text.text = "ES TEH  •  KOPI  •  AIR MINERAL"
+    menu_text.font_size = 20
+    menu_text.pixel_size = 0.003
+    menu_text.modulate = Color("#f6e6c8")
+    menu_text.position = Vector3(0, 1.45, 1.06)
+    menu_text.rotation.y = PI
+    stall.add_child(menu_text)
 
 func _build_coconut_trees():
     for pos in [
