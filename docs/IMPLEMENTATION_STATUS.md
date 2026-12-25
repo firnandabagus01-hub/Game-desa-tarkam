@@ -37,7 +37,7 @@ This document tracks code integration separately from final runtime verification
 - Actual touch layout across the device's aspect ratio and safe areas.
 - Performance, thermal behavior, memory use, and stable frame rate.
 - Ball collision, goal/restart edge cases, and AI behavior during a full match.
-- Final Android APK export and installation.
+- Sound effects, crowd ambience, and original menu music are not yet integrated.\n- A production skeletal rig and motion-captured animation set are not yet integrated; current movement is procedural.\n- Final Android APK export and installation.
 
 ## Final verification policy
 
