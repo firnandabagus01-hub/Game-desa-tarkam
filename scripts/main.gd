@@ -610,6 +610,20 @@ func _on_match_requested(config: MatchConfig) -> void:
     if menu_manager != null and menu_manager.team != null:
         _apply_team_appearance(menu_manager.team)
         active_team_name = str(menu_manager.team.team_name).to_upper()
+    home_score = 0
+    away_score = 0
+    update_score()
+    for entry in home_team:
+        var home_actor: CharacterBody3D = entry["node"]
+        home_actor.global_position = entry["home"]
+        home_actor.velocity = Vector3.ZERO
+    player.global_position = Vector3(0, 0, 8)
+    player.velocity = Vector3.ZERO
+    for entry in away_team:
+        var away_actor: CharacterBody3D = entry["node"]
+        away_actor.global_position = entry["home"]
+        away_actor.velocity = Vector3.ZERO
+    _reset_ball_to(Vector3(0, 0.45, 0))
     match_flow.half_duration_minutes = config.half_minutes
     match_flow.start_match()
     var menu_manager = get_node_or_null("MenuLayer/MenuManager")
