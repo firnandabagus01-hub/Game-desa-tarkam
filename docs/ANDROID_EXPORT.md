@@ -8,7 +8,7 @@
 - Android ARM64 (`arm64-v8a`)
 - Offline debug APK
 - Package ID: `com.palapa.tarkamsore`
-- Development version: `0.1.2` (version code 3)
+- Development version: `0.1.3` (version code 4)
 - No network permissions are requested.
 
 ## Automated build
