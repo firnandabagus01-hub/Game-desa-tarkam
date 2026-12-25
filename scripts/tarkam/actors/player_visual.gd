@@ -389,7 +389,7 @@ func _process(delta: float) -> void:
         right_arm.rotation.z = 0.06 + counter_swing * 0.035 + body_roll
         if is_instance_valid(head_visual):
             head_visual.rotation.x = head_action
-        if action_pose_id == 14:
+        if action_pose_id == 14 or (action_pose_id == 8 and skill_variant == 7):
             rotation.x = action_blend * TAU
         elif action_pose_id == 13:
             rotation.z = body_roll
