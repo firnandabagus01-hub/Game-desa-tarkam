@@ -146,7 +146,7 @@ func _apply_skill_ball_action(skill_id: String) -> void:
     match skill_id:
         "step_over":
             # Small outside touch: the player circles the ball without knocking it away.
-            impulse = forward * 1.05 + side * opponent_side * 0.72
+            impulse = forward * 1.05 + side * -opponent_side * 0.72
             body.velocity += side * -opponent_side * 0.45
         "body_feint":
             # Sell the body movement one way, then push the ball the other way.
