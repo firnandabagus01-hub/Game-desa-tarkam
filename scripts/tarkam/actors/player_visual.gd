@@ -24,6 +24,7 @@ var skin_color := Color("#b97c56")
 var skin_parts: Array[MeshInstance3D] = []
 var hair_visual: MeshInstance3D
 var hair_style_index := 0
+var skin_tone_index := 1
 
 func configure(age_group: int, tint: Color) -> void:
     age_scale = [0.78, 0.91, 1.0][clampi(age_group, 0, 2)]
@@ -33,7 +34,8 @@ func set_appearance(age_group: int, tint: Color, secondary_tint: Color = Color("
     age_scale = [0.78, 0.91, 1.0][clampi(age_group, 0, 2)]
     shirt_color = tint
     secondary_color = secondary_tint
-    skin_color = [Color("#e0b18b"), Color("#b97c56"), Color("#89583f"), Color("#593a2b")][clampi(skin_tone, 0, 3)]
+    skin_tone_index = clampi(skin_tone, 0, 3)
+    skin_color = [Color("#d9a47d"), Color("#b97c56"), Color("#986044"), Color("#704832")][skin_tone_index]
     hair_style_index = clampi(hair_style, 0, 2)
     scale = Vector3.ONE * age_scale
     if torso != null:
@@ -44,7 +46,7 @@ func set_appearance(age_group: int, tint: Color, secondary_tint: Color = Color("
         if is_instance_valid(skin_part):
             skin_part.material_override = _make_material(skin_color)
     if is_instance_valid(hair_visual):
-        hair_visual.material_override = _make_material([Color("#17120f"), Color("#382319"), Color("#704329")][hair_style_index])
+        hair_visual.material_override = _make_material([Color("#100e0d"), Color("#211712"), Color("#302018")][hair_style_index])
         var hair_mesh := hair_visual.mesh as SphereMesh
         if hair_mesh != null:
             hair_mesh.height = [0.23, 0.30, 0.18][hair_style_index]
@@ -104,29 +106,29 @@ func _build_character() -> void:
     # Head and hair
     var head := MeshInstance3D.new()
     var head_mesh := SphereMesh.new()
-    head_mesh.radius = 0.23
-    head_mesh.height = 0.46
+    head_mesh.radius = 0.255 if age_scale < 0.85 else (0.242 if age_scale < 0.96 else 0.23)
+    head_mesh.height = head_mesh.radius * 2.0
     head.mesh = head_mesh
-    head.position = Vector3(0, 1.94, 0)
+    head.position = Vector3(0, 1.91 if age_scale < 0.85 else 1.94, 0)
     head.material_override = _make_material(skin_color)
     add_child(head)
     skin_parts.append(head)
 
-    _add_sphere(self, "LeftEar", 0.075, Color("#b97c56"), Vector3(-0.22, 1.92, 0))
-    _add_sphere(self, "RightEar", 0.075, Color("#b97c56"), Vector3(0.22, 1.92, 0))
+    _add_sphere(self, "LeftEar", 0.075, skin_color, Vector3(-0.24, 1.92, 0))
+    _add_sphere(self, "RightEar", 0.075, skin_color, Vector3(0.24, 1.92, 0))
     _add_sphere(self, "LeftEyeWhite", 0.045, Color("#f7f3e8"), Vector3(-0.085, 1.98, -0.195))
     _add_sphere(self, "RightEyeWhite", 0.045, Color("#f7f3e8"), Vector3(0.085, 1.98, -0.195))
     _add_sphere(self, "LeftPupil", 0.022, Color("#171717"), Vector3(-0.085, 1.98, -0.232))
     _add_sphere(self, "RightPupil", 0.022, Color("#171717"), Vector3(0.085, 1.98, -0.232))
-    _add_sphere(self, "Nose", 0.045, Color("#b97c56"), Vector3(0, 1.90, -0.22))
+    _add_sphere(self, "Nose", 0.045, skin_color, Vector3(0, 1.90, -0.22))
 
     var hair := MeshInstance3D.new()
     var hair_mesh := SphereMesh.new()
-    hair_mesh.radius = 0.235 if hair_style_index != 2 else 0.245
-    hair_mesh.height = [0.23, 0.30, 0.18][hair_style_index]
+    hair_mesh.radius = 0.255 if age_scale < 0.85 else 0.235
+    hair_mesh.height = [0.23, 0.28, 0.18][hair_style_index]
     hair.mesh = hair_mesh
     hair.position = Vector3(0, [2.08, 2.10, 2.05][hair_style_index], 0)
-    hair.material_override = _make_material([Color("#17120f"), Color("#382319"), Color("#704329")][hair_style_index])
+    hair.material_override = _make_material([Color("#100e0d"), Color("#211712"), Color("#302018")][hair_style_index])
     hair_visual = hair
     add_child(hair)
     shorts = _add_capsule(self, 0.22, 0.48, secondary_color, Vector3(0, 0.82, 0))
@@ -165,7 +167,7 @@ func _build_character() -> void:
     _add_box(right_knee, "RightBootSole", Vector3(0.195, 0.035, 0.33), Color("#080b0f"), Vector3(0, -0.495, -0.105))
 
     # Arms: shoulder caps, upper arms, elbow joints, forearms, palms and five fingers.
-    var skin := Color("#b97c56")
+    var skin := skin_color
     left_arm = Node3D.new()
     left_arm.name = "LeftShoulder"
     left_arm.position = Vector3(-0.30, 1.49, 0)
