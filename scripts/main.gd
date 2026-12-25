@@ -1,12 +1,16 @@
 extends Node3D
 
 const JOYSTICK_SCRIPT = preload("res://scripts/virtual_joystick.gd")
+const MATCH_FLOW_SCRIPT = preload("res://scripts/tarkam/gameplay/match_flow_controller.gd")
 
 var player: CharacterBody3D
 var ball: RigidBody3D
 var camera: Camera3D
 var joystick: Control
 var hud: Label
+var clock_label: Label
+var halftime_button: Button
+var match_flow: TarkamMatchFlowController
 var move_axis := Vector2.ZERO
 var sprinting := false
 var home_score := 0
@@ -17,6 +21,9 @@ var game_message := "TARKAM SORE"
 var match_config: MatchConfig
 
 func _ready():
+    match_flow = MATCH_FLOW_SCRIPT.new()
+    add_child(match_flow)
+    match_flow.phase_changed.connect(_on_match_phase_changed)
     make_environment()
     make_field()
     make_goals()
@@ -268,6 +275,21 @@ func make_hud():
     title.add_theme_color_override("font_color", Color.WHITE)
     layer.add_child(title)
 
+    clock_label = Label.new()
+    clock_label.position = Vector2(20, 85)
+    clock_label.text = "00:00"
+    clock_label.add_theme_font_size_override("font_size", 22)
+    clock_label.add_theme_color_override("font_color", Color.WHITE)
+    layer.add_child(clock_label)
+
+    halftime_button = Button.new()
+    halftime_button.text = "MULAI BABAK KEDUA"
+    halftime_button.position = Vector2(360, 250)
+    halftime_button.size = Vector2(300, 70)
+    halftime_button.visible = false
+    halftime_button.pressed.connect(_begin_second_half)
+    layer.add_child(halftime_button)
+
     joystick = JOYSTICK_SCRIPT.new()
     joystick.position = Vector2(25, 500)
     joystick.size = Vector2(180, 180)
@@ -363,9 +385,11 @@ func check_goal():
     if abs(ball.global_position.x) < 3.5:
         if ball.global_position.z < -20.0:
             home_score += 1
+            match_flow.register_goal(true)
             reset_ball()
         elif ball.global_position.z > 20.0:
             away_score += 1
+            match_flow.register_goal(false)
             reset_ball()
         update_score()
 
@@ -377,11 +401,36 @@ func reset_ball():
 
 func _on_match_requested(config: MatchConfig) -> void:
     match_config = config
+    match_flow.half_duration_minutes = config.half_minutes
+    match_flow.start_match()
     var menu_manager = get_node_or_null("MenuLayer/MenuManager")
     if menu_manager != null:
         menu_manager.visible = false
     set_physics_process(true)
     game_message = "KICK OFF"
+
+func _on_match_phase_changed(phase: String) -> void:
+    if phase == "HALF_TIME":
+        set_physics_process(false)
+        halftime_button.visible = true
+        game_message = "ISTIRAHAT BABAK PERTAMA"
+    elif phase == "SECOND_HALF":
+        halftime_button.visible = false
+        set_physics_process(true)
+        game_message = "BABAK KEDUA"
+    elif phase == "FULL_TIME":
+        set_physics_process(false)
+        halftime_button.visible = false
+        game_message = "PERTANDINGAN SELESAI"
+        if is_instance_valid(hud):
+            hud.text = "HASIL AKHIR  •  BIRU %d - %d MERAH" % [home_score, away_score]
+
+func _begin_second_half() -> void:
+    match_flow.begin_second_half()
+
+func _process(_delta: float) -> void:
+    if is_instance_valid(clock_label) and match_flow != null:
+        clock_label.text = match_flow.get_clock_text()
 
 func _physics_process(_delta):
     if not is_instance_valid(player):
