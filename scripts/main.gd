@@ -440,6 +440,8 @@ func _on_sprint_up():
 func _on_shoot():
     if player.global_position.distance_to(ball.global_position) > 3.0:
         return
+    if is_instance_valid(player_animation):
+        player_animation.play_action(TarkamAnimationDriver.Motion.SHOOT, 0.62)
     var target = Vector3(0, 0, -20) - ball.global_position
     target.y = 0
     ball.apply_central_impulse(target.normalized() * 10.0 + Vector3.UP * 2.5)
@@ -489,6 +491,8 @@ func _on_skill_pressed() -> void:
 func _on_pass():
     if player.global_position.distance_to(ball.global_position) > 3.0:
         return
+    if is_instance_valid(player_animation):
+        player_animation.play_action(TarkamAnimationDriver.Motion.PASS, 0.42)
     var target = Vector3(0, 0, -1)
     var nearest_distance = 999.0
     for entry in home_team:
