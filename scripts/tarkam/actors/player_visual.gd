@@ -108,7 +108,7 @@ func _build_character() -> void:
     hair.position = Vector3(0, 2.08, 0)
     hair.material_override = _make_material(Color(0.12, 0.075, 0.045))
     add_child(hair)
-    shorts = _add_capsule(self, 0.22, 0.38, secondary_color, Vector3(0, 0.82, 0))
+    shorts = _add_capsule(self, 0.22, 0.48, secondary_color, Vector3(0, 0.82, 0))
     shorts.name = "Shorts"
 
     # Legs
