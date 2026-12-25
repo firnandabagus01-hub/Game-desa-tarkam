@@ -12,9 +12,17 @@ func _ready() -> void:
     add_child(effect_player)
     ambience_player = AudioStreamPlayer.new()
     ambience_player.name = "VillageCrowdAmbience"
-    ambience_player.volume_db = -27.0
+    ambience_player.volume_db = linear_to_db(maxf(master_volume * 0.045, 0.001))
     ambience_player.stream = _make_crowd_ambience()
     add_child(ambience_player)
+
+func set_master_volume(value: float) -> void:
+    master_volume = clampf(value, 0.0, 1.0)
+    var volume_db := linear_to_db(maxf(master_volume, 0.001))
+    if is_instance_valid(effect_player):
+        effect_player.volume_db = volume_db
+    if is_instance_valid(ambience_player):
+        ambience_player.volume_db = linear_to_db(maxf(master_volume * 0.045, 0.001))
 
 func start_ambience() -> void:
     if is_instance_valid(ambience_player) and not ambience_player.playing:
