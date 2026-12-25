@@ -867,7 +867,16 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
         var home: Vector3 = entry["home"]
         var target = home
         if bot.get_meta("keeper", false):
-            target.x = clampf(ball.global_position.x, -2.7, 2.7)
+            var own_goal_z: float = home.z
+            var predicted_ball_x: float = ball.global_position.x
+            var moving_toward_goal := (chasing_team and ball.linear_velocity.z > 0.35) or (not chasing_team and ball.linear_velocity.z < -0.35)
+            if moving_toward_goal:
+                var time_to_goal := (own_goal_z - ball.global_position.z) / ball.linear_velocity.z
+                if time_to_goal > 0.0 and time_to_goal < 1.8:
+                    predicted_ball_x += ball.linear_velocity.x * time_to_goal
+            # Shade toward the projected shot lane while retaining a central goal position.
+            var shot_lane_x := clampf(predicted_ball_x, -3.1, 3.1)
+            target.x = lerpf(clampf(ball.global_position.x, -2.7, 2.7), shot_lane_x, 0.72)
             target.z = home.z
         elif bot == closest:
             target = ball.global_position
@@ -998,9 +1007,16 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
                 bot_visual.rotation.z = move_toward(bot_visual.rotation.z, 0.0, delta * 2.0)
             var ball_to_keeper := bot.global_position.distance_to(ball.global_position)
             var ball_heading_to_goal := (chasing_team and ball.linear_velocity.z > 0.5) or (not chasing_team and ball.linear_velocity.z < -0.5)
-            var danger_zone := absf(ball.global_position.z - home.z) < 5.5
-            if cooldown <= 0.0 and ball_to_keeper < 2.25 and ball.linear_velocity.length() > 1.0 and (ball_heading_to_goal or danger_zone):
-                var dive_side := signf(ball.global_position.x - bot.global_position.x)
+            var time_to_goal := INF
+            var projected_shot_x := ball.global_position.x
+            if ball_heading_to_goal:
+                time_to_goal = (home.z - ball.global_position.z) / ball.linear_velocity.z
+                if time_to_goal > 0.0 and time_to_goal < 1.8:
+                    projected_shot_x += ball.linear_velocity.x * time_to_goal
+            var shot_inside_frame := absf(projected_shot_x) <= 4.0
+            var save_threat := ball_heading_to_goal and time_to_goal > 0.0 and time_to_goal < 1.15 and shot_inside_frame
+            if cooldown <= 0.0 and ball_to_keeper < 4.2 and ball.linear_velocity.length() > 2.0 and save_threat:
+                var dive_side := signf(projected_shot_x - bot.global_position.x)
                 if is_zero_approx(dive_side):
                     dive_side = 1.0 if int(keeper_id % 2) == 0 else -1.0
                 bot.velocity.x += dive_side * 3.8
