@@ -8,19 +8,20 @@ This document tracks code integration separately from final runtime verification
 - Main scene starts with the TARKAM SORE menu.
 - Offline team data is saved under the Godot user data directory.
 - Team name and home/away colors can be customized.
-- The five-player roster supports editing player name, age group, position, and jersey number.
+- The five-player roster supports editing player name, age group, position, jersey number, skin tone, and hairstyle.
 - Match setup includes half duration and difficulty selection.
 
 ### Match
 - Five-a-side setup: one goalkeeper and four outfield players per team.
 - Virtual joystick, sprint, pass, shoot, tackle, skill action, and player switching.
 - Ball rigid-body physics and close-control dribbling force.
-- Goal detection, throw-in and goal-line restart placement.
+- Goal detection, throw-ins, corner kicks, goal kicks, and kick-off with a timed restart setup, assigned restart team, nearest taker, and paused match clock.
 - Match clock, two halves, halftime continuation, pause/resume, result screen, and rematch.
 
 ### Players and animation
 - Procedural low-poly humanoid model with head, hair, facial details, torso, arms, legs, shorts, and boots.
 - Child, teen, and adult height scaling.
+- Four selectable skin tones and three hairstyle silhouettes are saved per player and applied to the procedural head, face, arms, hands, and legs.
 - Name and jersey metadata from the saved roster.
 - Procedural locomotion, acceleration, turning, and action poses for pass, shot, tackle, and skills.
 - Nine skill entries: Step Over, Body Feint, Roulette, Elastico, Rainbow Flick, Heel Flick, Nutmeg, Bicycle Kick, and Power Shot.\n- Original procedural offline sound cues for whistle, kick, tackle, goal, and skill actions.
@@ -43,16 +44,16 @@ This document tracks code integration separately from final runtime verification
 
 - AI ball carriers can choose a forward teammate in a usable passing lane or attempt a shot toward the opposing goal.
 - Last-touch ownership is tracked for controlled-player shots, passes, tackles, AI kicks, and goalkeeper clearances.
-- Throw-in team labels are derived from the last-touch team.
-- Goal-line exits outside the goal mouth now distinguish corner kicks from goal kicks based on the last-touch team.
-- Restart decisions are represented by the ball placement and match message; dedicated set-piece player formations, throw-in animations, and restart execution controls remain future work.
+- Throw-in, corner, and goal-kick awards are derived from last-touch ownership.
+- Restarts freeze the ball and hold player movement during a short countdown; the nearest eligible player on the awarded team is positioned as the taker.
+- The match clock pauses during restart setup and resumes after the restart; second-half kickoff is awarded to the opposite team.
 
 ## Defensive AI and goalkeeper response
 
 - Outfield AI can mark nearby opposing players when play enters its own half, and returns to supporting lanes when defending pressure is lower.
 - Goalkeepers respond to nearby dangerous balls with lateral dive movement, a fall action pose, and a clearance.
 - The current keeper save is a procedural approximation, not a full hand-catching or skeletal dive animation.
-- Dedicated set-piece execution and player assignment remain future work.
+- Set-piece restarts now include team assignment, taker positioning, countdown, and clock handling; dedicated throw-in hand animation and advanced referee choreography remain future work.
 
 ## Validation results
 
@@ -62,6 +63,7 @@ This document tracks code integration separately from final runtime verification
 ## Not yet verified
 
 - Runtime launch and touch interaction on the target Infinix Android device.
+- Visual review of the new skin tone and hairstyle choices on the target Android device.
 - Actual touch layout across the device's aspect ratio and safe areas.
 - Performance, thermal behavior, memory use, and stable frame rate.
 - Ball collision, goal/restart edge cases, and AI behavior during a full match.
