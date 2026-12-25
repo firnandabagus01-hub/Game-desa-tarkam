@@ -25,11 +25,37 @@ var ball_action_applied := false
 var actor: Node3D
 var ball: Node3D
 var animation_driver: Node
+var opponents: Array[Node3D] = []
 
 func configure(player: Node3D, ball_node: Node3D, animation: Node = null) -> void:
     actor = player
     ball = ball_node
     animation_driver = animation
+
+func set_opponents(values: Array[Node3D]) -> void:
+    opponents = values.duplicate()
+
+func _nearest_opponent(max_distance: float, require_forward: bool = false) -> Node3D:
+    if not is_instance_valid(actor):
+        return null
+    var forward := -actor.global_transform.basis.z
+    forward.y = 0.0
+    forward = forward.normalized()
+    var nearest: Node3D
+    var nearest_distance := max_distance
+    for candidate in opponents:
+        if not is_instance_valid(candidate):
+            continue
+        var offset := candidate.global_position - actor.global_position
+        offset.y = 0.0
+        var distance := offset.length()
+        if distance > nearest_distance or distance < 0.05:
+            continue
+        if require_forward and forward.dot(offset.normalized()) < 0.25:
+            continue
+        nearest = candidate
+        nearest_distance = distance
+    return nearest
 
 func request_skill(skill_id: String) -> bool:
     if not SKILLS.has(skill_id):
@@ -46,6 +72,9 @@ func request_skill(skill_id: String) -> bool:
         return false
     if skill_id == "bicycle_kick" and ball.global_position.y < 0.55:
         skill_failed.emit("Bicycle Kick membutuhkan bola yang sedang melambung.")
+        return false
+    if skill_id == "nutmeg" and _nearest_opponent(2.15, true) == null:
+        skill_failed.emit("Nutmeg hanya bisa dilakukan saat lawan dekat di depan.")
         return false
 
     active_skill = skill_id
@@ -108,28 +137,49 @@ func _apply_skill_ball_action(skill_id: String) -> void:
     var side := actor.global_transform.basis.x
     side.y = 0.0
     side = side.normalized()
+    var opponent := _nearest_opponent(3.0, false)
+    var opponent_side := 1.0
+    if is_instance_valid(opponent):
+        var relative := opponent.global_position - actor.global_position
+        opponent_side = 1.0 if side.dot(relative) >= 0.0 else -1.0
     var impulse := Vector3.ZERO
     match skill_id:
         "step_over":
-            impulse = forward * 1.7 + side * 0.55
-            body.velocity += side * 0.65
+            # Small outside touch: the player circles the ball without knocking it away.
+            impulse = forward * 1.05 + side * opponent_side * 0.72
+            body.velocity += side * -opponent_side * 0.45
         "body_feint":
-            impulse = forward * 1.9 - side * 0.85
-            body.velocity += side * 2.0
+            # Sell the body movement one way, then push the ball the other way.
+            impulse = forward * 0.85 + side * -opponent_side * 1.65
+            body.velocity += side * opponent_side * 1.65
         "roulette":
-            impulse = forward * 2.7 + side * 0.35
-            body.velocity += side * 1.25
-            actor.rotation.y += PI * 0.72
+            # Turn away from pressure and roll the ball around the player's pivot.
+            var turn_sign := -opponent_side
+            impulse = forward * 1.25 + side * turn_sign * 1.05
+            body.velocity += side * turn_sign * 0.9
+            actor.rotation.y += turn_sign * PI * 0.72
         "elastico":
-            impulse = forward * 2.1 + side * 1.15
-            body.velocity += side * 1.45
+            # A sharper lateral exit, biased away from the closest defender.
+            impulse = forward * 1.15 + side * -opponent_side * 1.9
+            body.velocity += side * -opponent_side * 1.2
         "rainbow_flick":
             impulse = forward * 2.1 + Vector3.UP * 4.6
         "heel_flick":
             impulse = forward * 1.0 + Vector3.UP * 2.6
         "nutmeg":
-            impulse = forward * 4.2
-            body.velocity += forward * 0.85
+            # Aim through the opponent's forward-facing lane, not straight ahead blindly.
+            if not is_instance_valid(opponent):
+                return
+            var gap_target := opponent.global_position + forward * 0.9 + Vector3.UP * 0.15
+            var through_gap := gap_target - ball.global_position
+            through_gap.y = 0.0
+            if through_gap.length_squared() < 0.01:
+                through_gap = forward
+            impulse = through_gap.normalized() * 4.8 + Vector3.UP * 0.12
+            if opponent is CharacterBody3D:
+                var defender := opponent as CharacterBody3D
+                defender.velocity += forward * 1.25
+                defender.set_meta("fall_time", 0.22)
         "bicycle_kick":
             impulse = forward * 7.5 + Vector3.UP * 4.8
         "power_shot":
