@@ -131,7 +131,7 @@ func _build_lighting():
     sun.rotation_degrees = Vector3(-42, -28, 0)
     sun.light_color = Color("#ffd19a")
     sun.light_energy = 1.15
-    sun.shadow_enabled = true
+    sun.shadow_enabled = false
     add_child(sun)
 
     var world := WorldEnvironment.new()
