@@ -23,6 +23,7 @@ var secondary_color := Color("#25354a")
 var skin_color := Color("#b97c56")
 var skin_parts: Array[MeshInstance3D] = []
 var hair_visual: MeshInstance3D
+var head_visual: MeshInstance3D
 var hair_style_index := 0
 var skin_tone_index := 1
 var hair_locks: Array[Node3D] = []
@@ -125,6 +126,7 @@ func _build_character() -> void:
     head_mesh.radius = 0.255 if age_scale < 0.85 else (0.242 if age_scale < 0.96 else 0.23)
     head_mesh.height = head_mesh.radius * 2.0
     head.mesh = head_mesh
+    head_visual = head
     head.position = Vector3(0, 1.91 if age_scale < 0.85 else 1.94, 0)
     head.material_override = _make_material(skin_color)
     add_child(head)
@@ -289,6 +291,8 @@ func _process(delta: float) -> void:
         var left_action := 0.0
         var right_action := 0.0
         var arm_action := 0.0
+        var head_action := 0.0
+        var body_roll := 0.0
         var pulse := sin(action_blend * PI)
         match action_pose_id:
             8:
@@ -334,10 +338,40 @@ func _process(delta: float) -> void:
             5:
                 left_action = -0.45 * pulse
                 arm_action = 0.25 * pulse
-            7, 9:
+            7:
+                left_action = -0.95 * pulse
+                right_action = 0.75 * pulse
+                arm_action = 1.15 * pulse
+                body_roll = 0.28 * pulse
+            9:
                 left_action = -0.8 * pulse
                 right_action = 0.8 * pulse
-                arm_action = 0.9 * pulse
+                arm_action = 1.25 * pulse
+                body_roll = 0.35 * pulse
+            10:
+                left_action = 0.55 * pulse
+                right_action = -0.55 * pulse
+                arm_action = -0.35 * pulse
+            11:
+                left_action = -0.32 * pulse
+                right_action = -1.10 * pulse
+                arm_action = 0.85 * pulse
+                head_action = -0.38 * pulse
+            12:
+                left_action = -0.72 * pulse
+                right_action = -0.72 * pulse
+                arm_action = -1.25 * pulse
+                head_action = 0.18 * pulse
+            13:
+                left_action = -1.0 * pulse
+                right_action = 0.8 * pulse
+                arm_action = 1.35 * pulse
+                body_roll = 0.72 * pulse
+            14:
+                left_action = -1.35 * pulse
+                right_action = -1.35 * pulse
+                arm_action = 1.0 * pulse
+                body_roll = 0.0
         left_leg.rotation.x = swing + left_action
         right_leg.rotation.x = -swing + right_action
         # Natural knee flexion: the trailing leg bends slightly during the recovery phase.
@@ -351,10 +385,19 @@ func _process(delta: float) -> void:
             left_elbow.rotation.x = -0.20 - maxf(0.0, swing) * 0.34
         if right_elbow != null:
             right_elbow.rotation.x = -0.20 - maxf(0.0, -swing) * 0.34
-        left_arm.rotation.z = -0.06 - counter_swing * 0.035
-        right_arm.rotation.z = 0.06 + counter_swing * 0.035
+        left_arm.rotation.z = -0.06 - counter_swing * 0.035 - body_roll
+        right_arm.rotation.z = 0.06 + counter_swing * 0.035 + body_roll
+        if is_instance_valid(head_visual):
+            head_visual.rotation.x = head_action
+        if action_pose_id == 14:
+            rotation.x = action_blend * TAU
+        elif action_pose_id == 13:
+            rotation.z = body_roll
+        else:
+            rotation.x = 0.0
+            rotation.z = 0.0
         if torso != null:
             torso.rotation.z = sin(walk_phase * 0.5) * 0.025 * walk_amount
             var running_lean := -0.075 * walk_amount
             var action_lean := -0.22 * pulse if action_pose_id == 7 else (-0.10 * pulse if action_pose_id in [6, 8] else 0.0)
-            torso.rotation.x = running_lean + action_lean
+            torso.rotation.x = running_lean + action_lean + (0.38 * pulse if action_pose_id in [11, 12] else 0.0)
