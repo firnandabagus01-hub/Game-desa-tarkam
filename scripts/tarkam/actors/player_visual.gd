@@ -11,6 +11,7 @@ var left_arm: Node3D
 var right_arm: Node3D
 var action_pose_id := -1
 var action_blend := 0.0
+var skill_variant := 0
 var torso: MeshInstance3D
 
 func configure(age_group: int, tint: Color) -> void:
@@ -135,6 +136,10 @@ func set_action_pose(action_id: int, progress: float) -> void:
     action_pose_id = action_id
     action_blend = clampf(progress, 0.0, 1.0)
 
+func set_skill_pose(variant: int, progress: float) -> void:
+    skill_variant = clampi(variant, 0, 8)
+    set_action_pose(8, progress)
+
 func _process(delta: float) -> void:
     walk_phase += delta * lerpf(3.0, 11.0, walk_amount)
     var swing := sin(walk_phase) * walk_amount * 0.72
@@ -146,9 +151,42 @@ func _process(delta: float) -> void:
         var pulse := sin(action_blend * PI)
         match action_pose_id:
             8:
-                left_action = -0.95 * pulse
-                right_action = 0.55 * pulse
-                arm_action = 0.65 * pulse
+                match skill_variant:
+                    0:
+                        left_action = -0.8 * pulse
+                        right_action = 0.45 * pulse
+                        arm_action = 0.35 * pulse
+                    1:
+                        left_action = -0.35 * pulse
+                        right_action = 0.35 * pulse
+                        arm_action = 0.85 * pulse
+                    2:
+                        left_action = -0.9 * pulse
+                        right_action = 0.9 * pulse
+                        arm_action = 0.6 * pulse
+                    3:
+                        left_action = 0.55 * pulse
+                        right_action = -0.75 * pulse
+                        arm_action = 0.45 * pulse
+                    4:
+                        right_action = -1.45 * pulse
+                        left_action = 0.35 * pulse
+                        arm_action = 0.7 * pulse
+                    5:
+                        left_action = 0.35 * pulse
+                        right_action = 0.95 * pulse
+                        arm_action = 0.35 * pulse
+                    6:
+                        left_action = -0.9 * pulse
+                        right_action = 0.9 * pulse
+                        arm_action = 0.25 * pulse
+                    7:
+                        left_action = -1.25 * pulse
+                        right_action = 1.35 * pulse
+                        arm_action = 1.0 * pulse
+                    8:
+                        right_action = -1.5 * pulse
+                        arm_action = 0.8 * pulse
             6:
                 right_action = -1.35 * pulse
                 arm_action = 0.35 * pulse
