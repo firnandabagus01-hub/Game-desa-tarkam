@@ -77,6 +77,11 @@ func make_character(tint: Color, at: Vector3, is_keeper := false) -> CharacterBo
     var body = CharacterBody3D.new()
     body.position = at
     body.set_meta("keeper", is_keeper)
+    # Player capsules collide with the pitch, not with one another.
+    # This prevents stacked capsules from being pushed vertically into the air.
+    body.collision_layer = 2
+    body.collision_mask = 1
+    body.safe_margin = 0.02
     add_child(body)
 
     var visual := TarkamPlayerVisual.new()
@@ -461,14 +466,20 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
             if not chasing_team and match_config != null:
                 opponent_scale = [0.88, 1.0, 1.18][clampi(match_config.difficulty - 1, 0, 2)]
             var ai_speed := (3.1 if chasing_team else 2.8) * opponent_scale
-            bot.velocity.x = move_toward(bot.velocity.x, direction.x * ai_speed, 12.0 * delta)
-            bot.velocity.z = move_toward(bot.velocity.z, direction.z * ai_speed, 12.0 * delta)
+            bot.velocity.x = move_toward(bot.velocity.x, direction.x * ai_speed, 9.0 * delta)
+            bot.velocity.z = move_toward(bot.velocity.z, direction.z * ai_speed, 9.0 * delta)
         else:
-            bot.velocity.x = move_toward(bot.velocity.x, 0.0, 12.0 * delta)
-            bot.velocity.z = move_toward(bot.velocity.z, 0.0, 12.0 * delta)
+            bot.velocity.x = move_toward(bot.velocity.x, 0.0, 9.0 * delta)
+            bot.velocity.z = move_toward(bot.velocity.z, 0.0, 9.0 * delta)
         if Vector2(bot.velocity.x, bot.velocity.z).length() > 0.2:
             bot.rotation.y = lerp_angle(bot.rotation.y, atan2(-bot.velocity.x, -bot.velocity.z), minf(delta * 8.0, 1.0))
+        if bot.is_on_floor():
+            bot.velocity.y = 0.0
+        else:
+            bot.velocity.y = maxf(bot.velocity.y - 24.0 * delta, -18.0)
         bot.move_and_slide()
+        if bot.is_on_floor() and bot.global_position.y < 0.02:
+            bot.global_position.y = 0.02
         if not chasing_team and bot == closest and bot.global_position.distance_to(ball.global_position) < 1.4 and ball.linear_velocity.length() < 2.0:
             var attack_direction := Vector3(0, 0, 20.5) - ball.global_position
             attack_direction.y = 0
@@ -682,9 +693,16 @@ func _physics_process(_delta):
 
     var player_speed = 5.0 if not sprinting else 8.0
     var desired_velocity: Vector3 = direction * player_speed
-    player.velocity.x = move_toward(player.velocity.x, desired_velocity.x, 18.0 * _delta)
-    player.velocity.z = move_toward(player.velocity.z, desired_velocity.z, 18.0 * _delta)
+    player.velocity.x = move_toward(player.velocity.x, desired_velocity.x, 12.0 * _delta)
+    player.velocity.z = move_toward(player.velocity.z, desired_velocity.z, 12.0 * _delta)
+    if player.is_on_floor():
+        player.velocity.y = 0.0
+    else:
+        player.velocity.y = maxf(player.velocity.y - 24.0 * _delta, -18.0)
     player.move_and_slide()
+    # Keep the root grounded; only deliberate skill/action poses may lift the visual slightly.
+    if player.is_on_floor() and player.global_position.y < 0.02:
+        player.global_position.y = 0.02
     _update_dribble()
     var actual_speed := Vector2(player.velocity.x, player.velocity.z).length()
     if actual_speed > 0.2:
