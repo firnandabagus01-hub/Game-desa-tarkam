@@ -30,6 +30,8 @@ var hair_locks: Array[Node3D] = []
 var shirt_hem_flaps: Array[Node3D] = []
 var shorts_side_flaps: Array[Node3D] = []
 var motion_intensity := 0.0
+var jersey_number_front: Label3D
+var jersey_number_back: Label3D
 
 func configure(age_group: int, tint: Color) -> void:
     age_scale = [0.78, 0.91, 1.0][clampi(age_group, 0, 2)]
@@ -233,33 +235,38 @@ func _build_character() -> void:
     _add_box(self, "JerseyPipingRight", Vector3(0.025, 0.48, 0.018), Color("#e9dfc7"), Vector3(0.225, 1.27, -0.145))
     _add_box(self, "ShortsHemLeft", Vector3(0.12, 0.025, 0.025), Color("#d7c7a7"), Vector3(-0.16, 0.60, -0.19))
     _add_box(self, "ShortsHemRight", Vector3(0.12, 0.025, 0.025), Color("#d7c7a7"), Vector3(0.16, 0.60, -0.19))
-    _add_box(self, "LeftSockBand", Vector3(0.16, 0.045, 0.14), Color("#d9d4c5"), Vector3(0, -0.31, -0.012))
-    _add_box(self, "RightSockBand", Vector3(0.16, 0.045, 0.14), Color("#d9d4c5"), Vector3(0, -0.31, -0.012))
+    _add_box(left_knee, "LeftSockBand", Vector3(0.16, 0.045, 0.14), Color("#d9d4c5"), Vector3(0, -0.31, -0.012))
+    _add_box(right_knee, "RightSockBand", Vector3(0.16, 0.045, 0.14), Color("#d9d4c5"), Vector3(0, -0.31, -0.012))
 
-    var front_number := Label3D.new()
-    front_number.name = "JerseyNumberFront"
-    front_number.text = "07"
-    front_number.font_size = 48
-    front_number.pixel_size = 0.0024
-    front_number.outline_size = 8
-    front_number.modulate = Color("#fff3d7")
-    front_number.position = Vector3(0, 0.02, -0.274)
-    torso.add_child(front_number)
+    jersey_number_front = Label3D.new()
+    jersey_number_front.name = "JerseyNumberFront"
+    jersey_number_front.font_size = 48
+    jersey_number_front.pixel_size = 0.0024
+    jersey_number_front.outline_size = 8
+    jersey_number_front.modulate = Color("#fff3d7")
+    jersey_number_front.position = Vector3(0, 0.02, -0.274)
+    torso.add_child(jersey_number_front)
 
-    var back_number := Label3D.new()
-    back_number.name = "JerseyNumberBack"
-    back_number.text = "07"
-    back_number.font_size = 48
-    back_number.pixel_size = 0.0024
-    back_number.outline_size = 8
-    back_number.modulate = Color("#fff3d7")
-    back_number.position = Vector3(0, 0.02, 0.274)
-    back_number.rotation.y = PI
-    torso.add_child(back_number)
+    jersey_number_back = Label3D.new()
+    jersey_number_back.name = "JerseyNumberBack"
+    jersey_number_back.font_size = 48
+    jersey_number_back.pixel_size = 0.0024
+    jersey_number_back.outline_size = 8
+    jersey_number_back.modulate = Color("#fff3d7")
+    jersey_number_back.position = Vector3(0, 0.02, 0.274)
+    jersey_number_back.rotation.y = PI
+    torso.add_child(jersey_number_back)
 
     _add_box(self, "LeftEyebrow", Vector3(0.075, 0.018, 0.018), Color("#38251c"), Vector3(-0.085, 2.045, -0.205))
     _add_box(self, "RightEyebrow", Vector3(0.075, 0.018, 0.018), Color("#38251c"), Vector3(0.085, 2.045, -0.205))
     _add_box(self, "Mouth", Vector3(0.065, 0.012, 0.018), Color("#633d32"), Vector3(0, 1.845, -0.238))
+
+func set_jersey_number(number: int) -> void:
+    var jersey_text := str(clampi(number, 1, 99))
+    if is_instance_valid(jersey_number_front):
+        jersey_number_front.text = jersey_text
+    if is_instance_valid(jersey_number_back):
+        jersey_number_back.text = jersey_text
 
 func _build_hair_locks() -> void:
     var hair_root := Node3D.new()
