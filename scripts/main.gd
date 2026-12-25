@@ -14,6 +14,7 @@ var camera: Camera3D
 var joystick: Control
 var hud: Label
 var clock_label: Label
+var message_label: Label
 var halftime_button: Button
 var match_flow: TarkamMatchFlowController
 var player_skills: TarkamSkillController
@@ -323,6 +324,14 @@ func make_hud():
     clock_label.add_theme_font_size_override("font_size", 22)
     clock_label.add_theme_color_override("font_color", Color.WHITE)
     layer.add_child(clock_label)
+
+    message_label = Label.new()
+    message_label.position = Vector2(470, 24)
+    message_label.size = Vector2(340, 42)
+    message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    message_label.add_theme_font_size_override("font_size", 22)
+    message_label.add_theme_color_override("font_color", Color("#ffcf8b"))
+    layer.add_child(message_label)
 
     halftime_button = Button.new()
     halftime_button.text = "MULAI BABAK KEDUA"
@@ -641,6 +650,8 @@ func _begin_second_half() -> void:
 func _process(_delta: float) -> void:
     if is_instance_valid(clock_label) and match_flow != null:
         clock_label.text = match_flow.get_clock_text()
+    if is_instance_valid(message_label):
+        message_label.text = game_message
 
 func _physics_process(_delta):
     if not is_instance_valid(player):
