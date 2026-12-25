@@ -1,0 +1,37 @@
+extends Resource
+class_name PlayerProfile
+
+enum AgeGroup { CHILD, TEEN, ADULT }
+
+@export var player_name: String = "Pemain Baru"
+@export var age_group: AgeGroup = AgeGroup.ADULT
+@export var jersey_number: int = 10
+@export var position_name: String = "MF"
+@export var skill_ids: PackedStringArray = []
+
+func height_scale() -> float:
+    match age_group:
+        AgeGroup.CHILD:
+            return 0.78
+        AgeGroup.TEEN:
+            return 0.91
+        _:
+            return 1.0
+
+func to_dict() -> Dictionary:
+    return {
+        "player_name": player_name,
+        "age_group": int(age_group),
+        "jersey_number": jersey_number,
+        "position_name": position_name,
+        "skill_ids": Array(skill_ids)
+    }
+
+static func from_dict(data: Dictionary) -> PlayerProfile:
+    var profile := PlayerProfile.new()
+    profile.player_name = str(data.get("player_name", "Pemain Baru"))
+    profile.age_group = int(data.get("age_group", AgeGroup.ADULT)) as AgeGroup
+    profile.jersey_number = int(data.get("jersey_number", 10))
+    profile.position_name = str(data.get("position_name", "MF"))
+    profile.skill_ids = PackedStringArray(data.get("skill_ids", []))
+    return profile

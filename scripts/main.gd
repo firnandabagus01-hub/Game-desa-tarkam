@@ -1,0 +1,389 @@
+extends Node3D
+
+const JOYSTICK_SCRIPT = preload("res://scripts/virtual_joystick.gd")
+
+var player: CharacterBody3D
+var ball: RigidBody3D
+var camera: Camera3D
+var joystick: Control
+var hud: Label
+var move_axis := Vector2.ZERO
+var sprinting := false
+var home_score := 0
+var away_score := 0
+var home_team: Array[Dictionary] = []
+var away_team: Array[Dictionary] = []
+var game_message := "TARKAM SORE"
+
+func _ready():
+    make_environment()
+    make_field()
+    make_goals()
+    make_player()
+    make_ball()
+    make_teams()
+    make_camera()
+    make_hud()
+    update_score()
+
+func material(color: Color, roughness := 0.9) -> StandardMaterial3D:
+    var m = StandardMaterial3D.new()
+    m.albedo_color = color
+    m.roughness = roughness
+    return m
+
+func make_environment():
+    var world = WorldEnvironment.new()
+    var env = Environment.new()
+    env.background_mode = Environment.BG_COLOR
+    env.background_color = Color(0.82, 0.48, 0.29)
+    env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+    env.ambient_light_color = Color(0.85, 0.72, 0.58)
+    env.ambient_light_energy = 0.7
+    world.environment = env
+    add_child(world)
+
+    var sun = DirectionalLight3D.new()
+    sun.rotation_degrees = Vector3(-38, -28, 0)
+    sun.light_color = Color(1.0, 0.78, 0.55)
+    sun.light_energy = 1.25
+    add_child(sun)
+
+func make_field():
+    var ground = StaticBody3D.new()
+    ground.position.y = -0.2
+    add_child(ground)
+
+    var mesh_node = MeshInstance3D.new()
+    var mesh = BoxMesh.new()
+    mesh.size = Vector3(24, 0.4, 42)
+    mesh_node.mesh = mesh
+    mesh_node.material_override = material(Color(0.20, 0.40, 0.16))
+    ground.add_child(mesh_node)
+
+    var shape = CollisionShape3D.new()
+    var box = BoxShape3D.new()
+    box.size = mesh.size
+    shape.shape = box
+    ground.add_child(shape)
+
+    var stripe_colors = [
+        Color(0.24, 0.46, 0.19),
+        Color(0.19, 0.38, 0.15)
+    ]
+    for i in range(6):
+        var stripe = MeshInstance3D.new()
+        var sm = BoxMesh.new()
+        sm.size = Vector3(23.8, 0.012, 7.0)
+        stripe.mesh = sm
+        stripe.position = Vector3(0, 0.012, -17.5 + i * 7.0)
+        stripe.material_override = material(stripe_colors[i % 2])
+        add_child(stripe)
+
+    add_line(Vector3(0, 0.04, 0), Vector3(23.5, 0.04, 0.10), Color.WHITE)
+    add_line(Vector3(0, 0.04, -20), Vector3(23.5, 0.04, 0.10), Color.WHITE)
+    add_line(Vector3(0, 0.04, 20), Vector3(23.5, 0.04, 0.10), Color.WHITE)
+    add_line(Vector3(-11.75, 0.04, 0), Vector3(0.10, 0.04, 40), Color.WHITE)
+    add_line(Vector3(11.75, 0.04, 0), Vector3(0.10, 0.04, 40), Color.WHITE)
+
+    add_line(Vector3(0, 0.05, 0), Vector3(23.5, 0.05, 0.10), Color.WHITE)
+    add_line(Vector3(0, 0.05, -13), Vector3(12, 0.05, 0.08), Color.WHITE)
+    add_line(Vector3(0, 0.05, 13), Vector3(12, 0.05, 0.08), Color.WHITE)
+    add_line(Vector3(-6, 0.05, -16.5), Vector3(0.08, 0.05, 7), Color.WHITE)
+    add_line(Vector3(6, 0.05, -16.5), Vector3(0.08, 0.05, 7), Color.WHITE)
+    add_line(Vector3(-6, 0.05, 16.5), Vector3(0.08, 0.05, 7), Color.WHITE)
+    add_line(Vector3(6, 0.05, 16.5), Vector3(0.08, 0.05, 7), Color.WHITE)
+
+    for i in range(32):
+        var a = TAU * float(i) / 32.0
+        var p1 = Vector3(cos(a) * 3, 0.05, sin(a) * 3)
+        var p2 = Vector3(cos(a + 0.20) * 3, 0.05, sin(a + 0.20) * 3)
+        add_line((p1 + p2) * 0.5, Vector3(0.08, 0.04, (p2 - p1).length()), Color.WHITE)
+
+func add_line(pos: Vector3, dimensions: Vector3, tint: Color):
+    var node = MeshInstance3D.new()
+    var mesh = BoxMesh.new()
+    mesh.size = dimensions
+    node.mesh = mesh
+    node.position = pos
+    node.material_override = material(tint)
+    add_child(node)
+
+func make_goals():
+    make_goal(0, -20.5, -1)
+    make_goal(0, 20.5, 1)
+
+func make_goal(x: float, z: float, direction: int):
+    var frame_mat = material(Color(0.92, 0.92, 0.82))
+    var frame = Node3D.new()
+    frame.position = Vector3(x, 0, z)
+    add_child(frame)
+
+    for px in [-3.5, 3.5]:
+        var post = MeshInstance3D.new()
+        var pm = BoxMesh.new()
+        pm.size = Vector3(0.18, 2.6, 0.18)
+        post.mesh = pm
+        post.position = Vector3(px, 1.3, 0)
+        post.material_override = frame_mat
+        frame.add_child(post)
+
+    var cross = MeshInstance3D.new()
+    var cm = BoxMesh.new()
+    cm.size = Vector3(7.1, 0.18, 0.18)
+    cross.mesh = cm
+    cross.position = Vector3(0, 2.6, 0)
+    cross.material_override = frame_mat
+    frame.add_child(cross)
+
+    for y in [0.35, 0.9, 1.45, 2.0, 2.55]:
+        var net_line = MeshInstance3D.new()
+        var nm = BoxMesh.new()
+        nm.size = Vector3(7, 0.025, 0.025)
+        net_line.mesh = nm
+        net_line.position = Vector3(0, y, direction * 1.8)
+        net_line.material_override = material(Color(0.85, 0.85, 0.75, 0.7))
+        frame.add_child(net_line)
+
+    for px in [-3.5, -1.75, 0, 1.75, 3.5]:
+        var net_line = MeshInstance3D.new()
+        var nm = BoxMesh.new()
+        nm.size = Vector3(0.025, 2.6, 0.025)
+        net_line.mesh = nm
+        net_line.position = Vector3(px, 1.3, direction * 1.8)
+        net_line.material_override = material(Color(0.85, 0.85, 0.75, 0.7))
+        frame.add_child(net_line)
+
+func make_character(tint: Color, at: Vector3, is_keeper := false) -> CharacterBody3D:
+    var body = CharacterBody3D.new()
+    body.position = at
+    body.set_meta("keeper", is_keeper)
+    add_child(body)
+
+    var capsule = MeshInstance3D.new()
+    var cm = CapsuleMesh.new()
+    cm.radius = 0.42
+    cm.height = 1.7
+    capsule.mesh = cm
+    capsule.position.y = 0.85
+    capsule.material_override = material(tint)
+    body.add_child(capsule)
+
+    var head = MeshInstance3D.new()
+    var hm = SphereMesh.new()
+    hm.radius = 0.23
+    hm.height = 0.46
+    head.mesh = hm
+    head.position.y = 1.85
+    head.material_override = material(Color(0.66, 0.43, 0.29))
+    body.add_child(head)
+
+    var collision = CollisionShape3D.new()
+    var shape = CapsuleShape3D.new()
+    shape.radius = 0.42
+    shape.height = 1.7
+    collision.shape = shape
+    collision.position.y = 0.85
+    body.add_child(collision)
+    return body
+
+func make_player():
+    player = make_character(Color(0.08, 0.28, 0.92), Vector3(0, 0, 8))
+
+func make_ball():
+    ball = RigidBody3D.new()
+    ball.position = Vector3(0, 0.45, 5)
+    ball.mass = 0.45
+    ball.linear_damp = 0.5
+    ball.angular_damp = 0.5
+    add_child(ball)
+
+    var visual = MeshInstance3D.new()
+    var sphere = SphereMesh.new()
+    sphere.radius = 0.28
+    sphere.height = 0.56
+    visual.mesh = sphere
+    visual.material_override = material(Color.WHITE)
+    ball.add_child(visual)
+
+    var collision = CollisionShape3D.new()
+    var shape = SphereShape3D.new()
+    shape.radius = 0.28
+    collision.shape = shape
+    ball.add_child(collision)
+
+func make_teams():
+    var blue = Color(0.08, 0.28, 0.92)
+    var red = Color(0.88, 0.12, 0.09)
+
+    var home_positions = [
+        Vector3(0, 0, 16),
+        Vector3(-5, 0, 9),
+        Vector3(5, 0, 9),
+        Vector3(-3, 0, 1)
+    ]
+    for i in range(home_positions.size()):
+        var keeper = i == 0
+        var p = make_character(blue, home_positions[i], keeper)
+        home_team.append({"node": p, "home": home_positions[i]})
+
+    var away_positions = [
+        Vector3(0, 0, -17),
+        Vector3(-5, 0, -10),
+        Vector3(5, 0, -10),
+        Vector3(-3, 0, -3),
+        Vector3(3, 0, -3)
+    ]
+    for i in range(away_positions.size()):
+        var keeper = i == 0
+        var p = make_character(red, away_positions[i], keeper)
+        away_team.append({"node": p, "home": away_positions[i]})
+
+func make_camera():
+    camera = Camera3D.new()
+    camera.position = Vector3(0, 5, 11)
+    camera.current = true
+    add_child(camera)
+    update_camera()
+
+func make_hud():
+    var layer = CanvasLayer.new()
+    add_child(layer)
+
+    hud = Label.new()
+    hud.position = Vector2(20, 15)
+    hud.add_theme_font_size_override("font_size", 28)
+    hud.add_theme_color_override("font_color", Color.WHITE)
+    layer.add_child(hud)
+
+    var title = Label.new()
+    title.text = "TARKAM SORE"
+    title.position = Vector2(20, 55)
+    title.add_theme_font_size_override("font_size", 18)
+    title.add_theme_color_override("font_color", Color.WHITE)
+    layer.add_child(title)
+
+    joystick = JOYSTICK_SCRIPT.new()
+    joystick.position = Vector2(25, 500)
+    joystick.size = Vector2(180, 180)
+    layer.add_child(joystick)
+    joystick.moved.connect(_on_joystick_moved)
+
+    add_button(layer, "OPER", Vector2(870, 520), Vector2(115, 70), _on_pass)
+    add_button(layer, "TENDANG", Vector2(1000, 520), Vector2(150, 85), _on_shoot)
+    add_button(layer, "SPRINT", Vector2(870, 605), Vector2(115, 65), _on_sprint_down, _on_sprint_up)
+
+func add_button(layer: CanvasLayer, caption: String, pos: Vector2, dimensions: Vector2, down: Callable, up: Callable = Callable()):
+    var b = Button.new()
+    b.text = caption
+    b.position = pos
+    b.size = dimensions
+    b.add_theme_font_size_override("font_size", 19)
+    layer.add_child(b)
+    b.button_down.connect(down)
+    if up.is_valid():
+        b.button_up.connect(up)
+
+func _on_joystick_moved(value: Vector2):
+    move_axis = value
+
+func _on_sprint_down():
+    sprinting = true
+
+func _on_sprint_up():
+    sprinting = false
+
+func _on_shoot():
+    if player.global_position.distance_to(ball.global_position) > 3.0:
+        return
+    var target = Vector3(0, 0, -20) - ball.global_position
+    target.y = 0
+    ball.apply_central_impulse(target.normalized() * 10.0 + Vector3.UP * 2.5)
+
+func _on_pass():
+    if player.global_position.distance_to(ball.global_position) > 3.0:
+        return
+    var target = Vector3(0, 0, -1)
+    var nearest_distance = 999.0
+    for entry in home_team:
+        var teammate: CharacterBody3D = entry["node"]
+        var d = player.global_position.distance_to(teammate.global_position)
+        if d < nearest_distance:
+            nearest_distance = d
+            target = teammate.global_position - ball.global_position
+    target.y = 0
+    ball.apply_central_impulse(target.normalized() * 7.0 + Vector3.UP * 0.8)
+
+func update_score():
+    if is_instance_valid(hud):
+        hud.text = "BIRU  %d  -  %d  MERAH" % [home_score, away_score]
+
+func update_camera():
+    if not is_instance_valid(player):
+        return
+    camera.global_position = player.global_position + Vector3(0, 5.5, 10)
+    camera.look_at(player.global_position + Vector3(0, 0.7, -3), Vector3.UP)
+
+func move_ai(team: Array[Dictionary], chasing_team: bool):
+    var closest: CharacterBody3D
+    var best_distance := 999.0
+    for entry in team:
+        var candidate: CharacterBody3D = entry["node"]
+        if candidate.get_meta("keeper", false):
+            continue
+        var d = candidate.global_position.distance_to(ball.global_position)
+        if d < best_distance:
+            best_distance = d
+            closest = candidate
+
+    for entry in team:
+        var bot: CharacterBody3D = entry["node"]
+        var home: Vector3 = entry["home"]
+        var target = home
+        if bot == closest:
+            target = ball.global_position
+        elif chasing_team and not bot.get_meta("keeper", false):
+            target = home + Vector3(0, 0, clamp(ball.global_position.z - home.z, -3.0, 3.0) * 0.25)
+
+        var direction = target - bot.global_position
+        direction.y = 0
+        if direction.length() > 0.8:
+            direction = direction.normalized()
+            bot.velocity = direction * (3.1 if chasing_team else 2.8)
+        else:
+            bot.velocity = Vector3.ZERO
+        bot.move_and_slide()
+
+func check_goal():
+    if abs(ball.global_position.x) < 3.5:
+        if ball.global_position.z < -20.0:
+            home_score += 1
+            reset_ball()
+        elif ball.global_position.z > 20.0:
+            away_score += 1
+            reset_ball()
+        update_score()
+
+func reset_ball():
+    ball.linear_velocity = Vector3.ZERO
+    ball.angular_velocity = Vector3.ZERO
+    ball.global_position = Vector3(0, 0.45, 0)
+    player.global_position = Vector3(0, 0, 8)
+
+func _physics_process(_delta):
+    if not is_instance_valid(player):
+        return
+
+    var direction = Vector3(move_axis.x, 0, move_axis.y)
+    if direction.length() > 1:
+        direction = direction.normalized()
+
+    var player_speed = 5.0 if not sprinting else 8.0
+    player.velocity.x = direction.x * player_speed
+    player.velocity.z = direction.z * player_speed
+    player.move_and_slide()
+
+    move_ai(home_team, true)
+    move_ai(away_team, false)
+    update_camera()
+    check_goal()

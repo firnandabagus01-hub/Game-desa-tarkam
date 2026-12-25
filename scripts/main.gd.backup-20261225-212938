@@ -1,0 +1,170 @@
+extends Node3D
+
+var player: CharacterBody3D
+var ball: RigidBody3D
+var camera: Camera3D
+var move_vector := Vector2.ZERO
+var speed := 5.0
+var score_home := 0
+var score_away := 0
+var hud: Label
+
+func _ready():
+    make_field()
+    make_player()
+    make_ball()
+    make_camera()
+    make_hud()
+    make_teams()
+
+func make_field():
+    var ground = MeshInstance3D.new()
+    var mesh = BoxMesh.new()
+    mesh.size = Vector3(24, 0.2, 40)
+    ground.mesh = mesh
+    ground.position.y = -0.2
+    var mat = StandardMaterial3D.new()
+    mat.albedo_color = Color(0.20, 0.42, 0.19)
+    ground.material_override = mat
+    add_child(ground)
+
+    for x in [-8.0, 8.0]:
+        add_line(Vector3(x, 0.02, 0), Vector3(0.08, 0.02, 40), Color.WHITE)
+    add_line(Vector3(0, 0.03, 0), Vector3(16, 0.02, 0.08), Color.WHITE)
+    add_line(Vector3(0, 0.03, -20), Vector3(16, 0.02, 0.08), Color.WHITE)
+    add_line(Vector3(0, 0.03, 20), Vector3(16, 0.02, 0.08), Color.WHITE)
+
+    var sun = DirectionalLight3D.new()
+    sun.rotation_degrees = Vector3(-48, -25, 0)
+    sun.light_energy = 1.1
+    add_child(sun)
+
+func add_line(pos: Vector3, size: Vector3, color: Color):
+    var item = MeshInstance3D.new()
+    var m = BoxMesh.new()
+    m.size = size
+    item.mesh = m
+    item.position = pos
+    var material = StandardMaterial3D.new()
+    material.albedo_color = color
+    item.material_override = material
+    add_child(item)
+
+func make_player():
+    player = CharacterBody3D.new()
+    player.position = Vector3(0, 0.9, 8)
+    add_child(player)
+
+    var body = MeshInstance3D.new()
+    var capsule = CapsuleMesh.new()
+    capsule.radius = 0.42
+    capsule.height = 1.8
+    body.mesh = capsule
+    var material = StandardMaterial3D.new()
+    material.albedo_color = Color(0.12, 0.32, 0.9)
+    body.material_override = material
+    player.add_child(body)
+
+    var shape = CollisionShape3D.new()
+    var collision = CapsuleShape3D.new()
+    collision.radius = 0.42
+    collision.height = 1.8
+    shape.shape = collision
+    player.add_child(shape)
+
+func make_ball():
+    ball = RigidBody3D.new()
+    ball.position = Vector3(0, 0.5, 5)
+    ball.mass = 0.45
+    add_child(ball)
+
+    var sphere = MeshInstance3D.new()
+    var mesh = SphereMesh.new()
+    mesh.radius = 0.28
+    mesh.height = 0.56
+    sphere.mesh = mesh
+    var material = StandardMaterial3D.new()
+    material.albedo_color = Color.WHITE
+    sphere.material_override = material
+    ball.add_child(sphere)
+
+    var shape = CollisionShape3D.new()
+    var collision = SphereShape3D.new()
+    collision.radius = 0.28
+    shape.shape = collision
+    ball.add_child(shape)
+
+func make_camera():
+    camera = Camera3D.new()
+    camera.position = Vector3(0, 5, 12)
+    camera.rotation_degrees = Vector3(-18, 0, 0)
+    player.add_child(camera)
+    camera.current = true
+
+func make_teams():
+    for i in range(4):
+        make_bot(Vector3(-5 + i * 3.3, 0.9, 12), Color(0.1, 0.35, 0.9))
+        make_bot(Vector3(-5 + i * 2.5, 0.9, -10), Color(0.85, 0.12, 0.1))
+
+    make_bot(Vector3(0, 0.9, -16), Color(0.85, 0.12, 0.1))
+
+func make_bot(pos: Vector3, tint: Color):
+    var bot = MeshInstance3D.new()
+    var mesh = CapsuleMesh.new()
+    mesh.radius = 0.4
+    mesh.height = 1.7
+    bot.mesh = mesh
+    bot.position = pos
+    var material = StandardMaterial3D.new()
+    material.albedo_color = tint
+    bot.material_override = material
+    add_child(bot)
+
+func make_hud():
+    var layer = CanvasLayer.new()
+    add_child(layer)
+    hud = Label.new()
+    hud.position = Vector2(20, 18)
+    hud.add_theme_font_size_override("font_size", 26)
+    hud.text = "TARKAM SORE   |   0 - 0"
+    layer.add_child(hud)
+
+    add_button(layer, "KIRI", Vector2(25, 520), Vector2(95, 75), "left")
+    add_button(layer, "KANAN", Vector2(225, 520), Vector2(95, 75), "right")
+    add_button(layer, "MAJU", Vector2(125, 440), Vector2(95, 75), "up")
+    add_button(layer, "MUNDUR", Vector2(125, 600), Vector2(95, 75), "down")
+    add_button(layer, "TENDANG", Vector2(1030, 525), Vector2(150, 85), "shoot")
+    add_button(layer, "SPRINT", Vector2(870, 525), Vector2(130, 85), "sprint")
+
+func add_button(layer: CanvasLayer, caption: String, pos: Vector2, size: Vector2, action: String):
+    var button = Button.new()
+    button.text = caption
+    button.position = pos
+    button.size = size
+    button.add_theme_font_size_override("font_size", 20)
+    layer.add_child(button)
+    button.button_down.connect(func(): press_action(action, true))
+    button.button_up.connect(func(): press_action(action, false))
+
+func press_action(action: String, pressed: bool):
+    match action:
+        "left": move_vector.x = -1 if pressed else 0
+        "right": move_vector.x = 1 if pressed else 0
+        "up": move_vector.y = -1 if pressed else 0
+        "down": move_vector.y = 1 if pressed else 0
+        "sprint": speed = 8.0 if pressed else 5.0
+        "shoot":
+            if pressed and player.global_position.distance_to(ball.global_position) < 2.5:
+                var direction = -player.global_transform.basis.z
+                ball.apply_central_impulse(direction * 8.0 + Vector3.UP * 2.0)
+
+func _physics_process(delta):
+    var direction = Vector3(move_vector.x, 0, move_vector.y)
+    if direction.length() > 1:
+        direction = direction.normalized()
+    player.velocity.x = direction.x * speed
+    player.velocity.z = direction.z * speed
+    player.move_and_slide()
+
+    camera.position = Vector3(0, 5, 12)
+    camera.look_at(player.global_position + Vector3(0, 0.5, -3), Vector3.UP)

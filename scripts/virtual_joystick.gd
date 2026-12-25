@@ -1,0 +1,55 @@
+extends Control
+
+signal moved(value: Vector2)
+
+var finger_id := -1
+var axis := Vector2.ZERO
+var knob := Vector2.ZERO
+var radius := 68.0
+
+func _ready():
+    custom_minimum_size = Vector2(180, 180)
+    queue_redraw()
+
+func _gui_input(event):
+    if event is InputEventScreenTouch:
+        if event.pressed and finger_id == -1:
+            finger_id = event.index
+            update_axis(event.position)
+        elif not event.pressed and event.index == finger_id:
+            finger_id = -1
+            reset_axis()
+    elif event is InputEventScreenDrag and event.index == finger_id:
+        update_axis(event.position)
+    elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+        if event.pressed:
+            finger_id = 0
+            update_axis(event.position)
+        else:
+            finger_id = -1
+            reset_axis()
+    elif event is InputEventMouseMotion and finger_id == 0:
+        update_axis(event.position)
+
+func update_axis(pos: Vector2):
+    var center = size * 0.5
+    var offset = pos - center
+    if offset.length() > radius:
+        offset = offset.normalized() * radius
+    knob = offset
+    axis = offset / radius
+    moved.emit(axis)
+    queue_redraw()
+
+func reset_axis():
+    axis = Vector2.ZERO
+    knob = Vector2.ZERO
+    moved.emit(axis)
+    queue_redraw()
+
+func _draw():
+    var center = size * 0.5
+    draw_circle(center, radius + 8, Color(0.05, 0.05, 0.05, 0.35))
+    draw_circle(center, radius, Color(0.8, 0.85, 0.8, 0.22))
+    draw_circle(center + knob, 34, Color(0.95, 0.95, 0.95, 0.75))
+    draw_arc(center, radius, 0, TAU, 48, Color.WHITE, 2.0)
