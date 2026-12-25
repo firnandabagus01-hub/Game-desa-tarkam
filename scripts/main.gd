@@ -53,6 +53,7 @@ func _ready():
     player_skills.name = "SkillController"
     player.add_child(player_skills)
     player_skills.configure(player, ball, player_animation)
+    _connect_skill_signals(player_skills)
     make_teams()
     make_camera()
     make_hud()
@@ -153,6 +154,22 @@ func _attach_player_components(actor: CharacterBody3D) -> void:
         skills.name = "SkillController"
         actor.add_child(skills)
         skills.configure(actor, ball, actor.get_node("AnimationDriver") as Node)
+        _connect_skill_signals(skills)
+
+func _connect_skill_signals(skills: TarkamSkillController) -> void:
+    skills.skill_started.connect(_on_skill_started)
+    skills.skill_finished.connect(_on_skill_finished)
+    skills.skill_failed.connect(_on_skill_failed)
+
+func _on_skill_started(skill_id: String) -> void:
+    var skill := SKILL_CATALOG_SCRIPT.find_skill(skill_id)
+    game_message = "SKILL: %s" % str(skill.get("name", skill_id))
+
+func _on_skill_finished(skill_id: String) -> void:
+    game_message = "SKILL SELESAI: %s" % skill_id
+
+func _on_skill_failed(reason: String) -> void:
+    game_message = reason
 
 func _switch_player() -> void:
     var player_is_listed := false
