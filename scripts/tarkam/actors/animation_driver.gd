@@ -16,6 +16,7 @@ var motion_time := 0.0
 var action_time := 0.0
 var action_duration := 0.35
 var action_motion: Motion = Motion.IDLE
+var skill_variant := 0
 
 func _ready():
     if not visual_path.is_empty():
@@ -44,6 +45,15 @@ func play_action(action: Motion, duration := 0.4):
     action_duration = maxf(duration, 0.05)
     action_time = 0.0
 
+func play_skill(skill_id: String, duration: float) -> void:
+    var variants := {
+        "step_over": 0, "body_feint": 1, "roulette": 2,
+        "elastico": 3, "rainbow_flick": 4, "heel_flick": 5,
+        "nutmeg": 6, "bicycle_kick": 7, "power_shot": 8
+    }
+    skill_variant = int(variants.get(skill_id, 0))
+    play_action(Motion.SKILL, duration)
+
 func _process(delta: float):
     motion_time += delta
     if motion in [Motion.PASS, Motion.SHOOT, Motion.TACKLE, Motion.SKILL, Motion.FALL, Motion.RECOVER]:
@@ -56,7 +66,10 @@ func _process(delta: float):
         _animate_visual(delta)
         if visual.has_method("set_action_pose"):
             var action_progress := clampf(action_time / action_duration, 0.0, 1.0) if motion in [Motion.PASS, Motion.SHOOT, Motion.TACKLE, Motion.SKILL, Motion.FALL, Motion.RECOVER] else 0.0
-            visual.set_action_pose(int(motion) if action_progress > 0.0 else -1, action_progress)
+            if motion == Motion.SKILL and visual.has_method("set_skill_pose"):
+                visual.set_skill_pose(skill_variant, action_progress)
+            else:
+                visual.set_action_pose(int(motion) if action_progress > 0.0 else -1, action_progress)
 
 func _animate_visual(_delta: float):
     var bob := 0.0
