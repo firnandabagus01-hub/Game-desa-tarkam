@@ -533,7 +533,7 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
             if cooldown <= 0.0 and bot.global_position.distance_to(ball.global_position) < 1.65 and ball.linear_velocity.length() > 1.0:
                 var clear_direction := Vector3(ball.global_position.x - bot.global_position.x, 0, -signf(home.z)).normalized()
                 ball.linear_velocity = clear_direction * 7.0 + Vector3.UP * 1.8
-                ball_last_touch_home = not chasing_team
+                ball_last_touch_home = chasing_team
                 keeper_save_cooldowns[keeper_id] = 1.15
                 if bot_visual != null:
                     bot_visual.rotation.z = signf(ball.global_position.x - bot.global_position.x) * 0.45
@@ -556,7 +556,6 @@ func check_goal():
             _reset_for_kickoff()
         else:
             var crossed_home_end := position.z < 0.0
-            var awarded_home := (not ball_last_touch_home) if crossed_home_end else ball_last_touch_home
             if crossed_home_end:
                 if ball_last_touch_home:
                     game_message = "TENDANGAN GAWANG • MERAH"
