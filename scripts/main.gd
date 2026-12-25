@@ -626,7 +626,6 @@ func _on_match_requested(config: MatchConfig) -> void:
     _reset_ball_to(Vector3(0, 0.45, 0))
     match_flow.half_duration_minutes = config.half_minutes
     match_flow.start_match()
-    var menu_manager = get_node_or_null("MenuLayer/MenuManager")
     if menu_manager != null:
         menu_manager.visible = false
     set_physics_process(true)
