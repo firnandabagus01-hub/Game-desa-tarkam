@@ -56,7 +56,7 @@ func play_skill(skill_id: String, duration: float) -> void:
 
 func _process(delta: float):
     motion_time += delta
-    if motion in [Motion.PASS, Motion.SHOOT, Motion.TACKLE, Motion.SKILL, Motion.FALL, Motion.RECOVER]:
+    if motion in [Motion.PASS, Motion.SHOOT, Motion.TACKLE, Motion.SKILL, Motion.FALL, Motion.RECOVER, Motion.HEADER, Motion.KEEPER_CATCH, Motion.KEEPER_DIVE, Motion.SOMERSAULT]:
         action_time += delta
         if action_time >= action_duration:
             motion = Motion.IDLE
@@ -65,7 +65,7 @@ func _process(delta: float):
     if is_instance_valid(visual):
         _animate_visual(delta)
         if visual.has_method("set_action_pose"):
-            var action_progress := clampf(action_time / action_duration, 0.0, 1.0) if motion in [Motion.PASS, Motion.SHOOT, Motion.TACKLE, Motion.SKILL, Motion.FALL, Motion.RECOVER] else 0.0
+            var action_progress := clampf(action_time / action_duration, 0.0, 1.0) if motion in [Motion.PASS, Motion.SHOOT, Motion.TACKLE, Motion.SKILL, Motion.FALL, Motion.RECOVER, Motion.HEADER, Motion.KEEPER_CATCH, Motion.KEEPER_DIVE, Motion.SOMERSAULT] else 0.0
             if motion == Motion.SKILL and visual.has_method("set_skill_pose"):
                 visual.call("set_skill_pose", skill_variant, action_progress)
             else:
