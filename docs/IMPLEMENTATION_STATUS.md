@@ -39,6 +39,14 @@ This document tracks code integration separately from final runtime verification
 - After a goal, both formations are restored, velocities and AI cooldowns are cleared, and the ball returns to the center for the next kickoff.
 - Side-line exits are identified as throw-in restarts. Goal-line exits outside the goal mouth use a neutral restart because last-touch ownership is not yet tracked; corner and goal-kick awards are not claimed as implemented.
 
+## AI possession and restart improvements
+
+- AI ball carriers can choose a forward teammate in a usable passing lane or attempt a shot toward the opposing goal.
+- Last-touch ownership is tracked for controlled-player shots, passes, tackles, AI kicks, and goalkeeper clearances.
+- Throw-in team labels are derived from the last-touch team.
+- Goal-line exits outside the goal mouth now distinguish corner kicks from goal kicks based on the last-touch team.
+- Restart decisions are represented by the ball placement and match message; dedicated set-piece player formations, throw-in animations, and restart execution controls remain future work.
+
 ## Validation results
 
 - **Passed:** Godot 4.4.1 project import and script parsing through GitHub Actions.
