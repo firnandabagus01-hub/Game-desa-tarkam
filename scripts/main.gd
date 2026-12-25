@@ -370,7 +370,7 @@ func update_camera():
     camera.global_position = player.global_position + Vector3(0, 5.5, 10)
     camera.look_at(player.global_position + Vector3(0, 0.7, -3), Vector3.UP)
 
-func move_ai(team: Array[Dictionary], chasing_team: bool):
+func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
     var closest: CharacterBody3D
     var best_distance := 999.0
     for entry in team:
@@ -386,18 +386,26 @@ func move_ai(team: Array[Dictionary], chasing_team: bool):
         var bot: CharacterBody3D = entry["node"]
         var home: Vector3 = entry["home"]
         var target = home
-        if bot == closest:
+        if bot.get_meta("keeper", false):
+            target.x = clampf(ball.global_position.x, -2.7, 2.7)
+            target.z = home.z
+        elif bot == closest:
             target = ball.global_position
-        elif chasing_team and not bot.get_meta("keeper", false):
+        elif chasing_team:
             target = home + Vector3(0, 0, clamp(ball.global_position.z - home.z, -3.0, 3.0) * 0.25)
 
         var direction = target - bot.global_position
         direction.y = 0
         if direction.length() > 0.8:
             direction = direction.normalized()
-            bot.velocity = direction * (3.1 if chasing_team else 2.8)
+            var ai_speed := 3.1 if chasing_team else 2.8
+            bot.velocity.x = move_toward(bot.velocity.x, direction.x * ai_speed, 12.0 * delta)
+            bot.velocity.z = move_toward(bot.velocity.z, direction.z * ai_speed, 12.0 * delta)
         else:
-            bot.velocity = Vector3.ZERO
+            bot.velocity.x = move_toward(bot.velocity.x, 0.0, 12.0 * delta)
+            bot.velocity.z = move_toward(bot.velocity.z, 0.0, 12.0 * delta)
+        if Vector2(bot.velocity.x, bot.velocity.z).length() > 0.2:
+            bot.rotation.y = lerp_angle(bot.rotation.y, atan2(-bot.velocity.x, -bot.velocity.z), minf(delta * 8.0, 1.0))
         bot.move_and_slide()
         var bot_visual = bot.get_node_or_null("BodyVisual")
         if bot_visual != null and bot_visual.has_method("set_locomotion"):
@@ -517,7 +525,7 @@ func _physics_process(_delta):
     if is_instance_valid(player_animation):
         player_animation.set_motion_from_speed(actual_speed, player.global_position.distance_to(ball.global_position) < 1.8, sprinting)
 
-    move_ai(home_team, true)
-    move_ai(away_team, false)
+    move_ai(home_team, true, _delta)
+    move_ai(away_team, false, _delta)
     update_camera()
     check_goal()
