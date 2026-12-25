@@ -111,7 +111,26 @@ func _build_goals():
         _box(self, "GoalPost", Vector3(0.18, 2.4, 0.18), Vector3(-3.5, 1.2, frame_z), materials["metal"])
         _box(self, "GoalPost", Vector3(0.18, 2.4, 0.18), Vector3(3.5, 1.2, frame_z), materials["metal"])
         _box(self, "GoalCrossbar", Vector3(7.0, 0.18, 0.18), Vector3(0, 2.4, frame_z), materials["metal"])
+        var goal_collision := StaticBody3D.new()
+        goal_collision.name = "GoalFrameCollision"
+        add_child(goal_collision)
+        _goal_collision_box(goal_collision, Vector3(0.18, 2.4, 0.18), Vector3(-3.5, 1.2, frame_z))
+        _goal_collision_box(goal_collision, Vector3(0.18, 2.4, 0.18), Vector3(3.5, 1.2, frame_z))
+        _goal_collision_box(goal_collision, Vector3(7.0, 0.18, 0.18), Vector3(0, 2.4, frame_z))
         _box(self, "GoalNetTop", Vector3(7.0, 0.06, 2.5), Vector3(0, 2.25, z + side * 1.2), materials["line"])
+        var net_back_z := z + side * 2.5
+        for net_y in [0.3, 0.8, 1.3, 1.8, 2.3]:
+            _box(self, "GoalNetHorizontal", Vector3(7.0, 0.025, 0.025), Vector3(0, net_y, net_back_z), materials["line"])
+        for net_x in [-3.5, -1.75, 0.0, 1.75, 3.5]:
+            _box(self, "GoalNetVertical", Vector3(0.025, 2.4, 0.025), Vector3(net_x, 1.2, net_back_z), materials["line"])
+
+func _goal_collision_box(parent: Node3D, dimensions: Vector3, local_position: Vector3) -> void:
+    var collision := CollisionShape3D.new()
+    var shape := BoxShape3D.new()
+    shape.size = dimensions
+    collision.shape = shape
+    collision.position = local_position
+    parent.add_child(collision)
 
 func _ring(parent: Node3D, ring_name: String, radius: float, y: float, material: Material) -> void:
     var segments := 48
