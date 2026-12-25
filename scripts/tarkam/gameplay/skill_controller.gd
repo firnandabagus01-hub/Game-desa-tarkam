@@ -47,7 +47,7 @@ func request_skill(skill_id: String) -> bool:
         if animation_driver.has_method("play_skill"):
             animation_driver.play_skill(skill_id, remaining_time)
         elif animation_driver.has_method("play_action"):
-            animation_driver.play_action(8, remaining_time)
+            animation_driver.play_action(TarkamAnimationDriver.Motion.SKILL, remaining_time)
     _apply_skill_impulse(skill_id)
     skill_started.emit(skill_id)
     return true
