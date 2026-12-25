@@ -355,6 +355,10 @@ func _on_tackle() -> void:
             opponent = actor
     if opponent == null:
         return
+    var lunge_direction := opponent.global_position - player.global_position
+    lunge_direction.y = 0
+    if lunge_direction.length_squared() > 0.01:
+        player.velocity += lunge_direction.normalized() * 3.8
     var clear_direction := player.global_position - opponent.global_position
     clear_direction.y = 0
     if clear_direction.length_squared() < 0.01:
