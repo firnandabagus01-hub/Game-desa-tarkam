@@ -87,6 +87,14 @@ func _build_surroundings():
 
 func _build_pitch():
     _box(self, "FootballPitch", Vector3(24, 0.16, 42), Vector3(0, 0, 0), materials["field"])
+    var pitch_body := StaticBody3D.new()
+    pitch_body.name = "PitchCollision"
+    add_child(pitch_body)
+    var pitch_collision := CollisionShape3D.new()
+    var pitch_shape := BoxShape3D.new()
+    pitch_shape.size = Vector3(24, 0.16, 42)
+    pitch_collision.shape = pitch_shape
+    pitch_body.add_child(pitch_collision)
     var y := 0.095
     _box(self, "TouchlineNorth", Vector3(24, 0.035, 0.12), Vector3(0, y, -21), materials["line"])
     _box(self, "TouchlineSouth", Vector3(24, 0.035, 0.12), Vector3(0, y, 21), materials["line"])
