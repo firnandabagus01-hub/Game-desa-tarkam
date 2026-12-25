@@ -77,6 +77,8 @@ func _ready():
     var menu_manager = get_node_or_null("MenuLayer/MenuManager")
     if menu_manager != null:
         menu_manager.match_requested.connect(_on_match_requested)
+        menu_manager.audio_volume_changed.connect(audio_manager.set_master_volume)
+        audio_manager.set_master_volume(menu_manager.selected_audio_volume)
     set_physics_process(false)
 
 func material(color: Color, roughness := 0.9) -> StandardMaterial3D:
