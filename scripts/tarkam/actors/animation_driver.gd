@@ -54,6 +54,9 @@ func _process(delta: float):
     blend_amount = move_toward(blend_amount, target_blend, blend_speed * delta)
     if is_instance_valid(visual):
         _animate_visual(delta)
+        if visual.has_method("set_action_pose"):
+            var action_progress := clampf(action_time / action_duration, 0.0, 1.0) if motion in [Motion.PASS, Motion.SHOOT, Motion.TACKLE, Motion.SKILL, Motion.FALL, Motion.RECOVER] else 0.0
+            visual.set_action_pose(int(motion) if action_progress > 0.0 else -1, action_progress)
 
 func _animate_visual(_delta: float):
     var bob := 0.0
