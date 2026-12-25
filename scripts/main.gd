@@ -817,6 +817,7 @@ func _on_match_requested(config: MatchConfig) -> void:
     _reset_ball_to(Vector3(0, 0.45, 0))
     match_flow.half_duration_minutes = config.half_minutes
     match_flow.start_match()
+    audio_manager.start_ambience()
     audio_manager.play_cue("whistle")
     if menu_manager != null:
         menu_manager.visible = false
@@ -932,6 +933,7 @@ func _restart_match() -> void:
 
 func _return_to_menu() -> void:
     result_panel.visible = false
+    audio_manager.stop_ambience()
     set_physics_process(false)
     # The default controlled player remains the fifth roster member
     # when returning to the menu; do not remove it from the lineup.
