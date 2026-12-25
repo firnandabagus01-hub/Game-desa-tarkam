@@ -461,8 +461,10 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
             target.z = home.z
         elif bot == closest:
             target = ball.global_position
-        elif chasing_team:
-            target = home + Vector3(0, 0, clamp(ball.global_position.z - home.z, -3.0, 3.0) * 0.25)
+        else:
+            # Non-chasing outfield players from either team shift into support lanes.
+            # The same ball-relative offset works for both attacking directions.
+            target = home + Vector3(0, 0, clampf(ball.global_position.z - home.z, -3.0, 3.0) * 0.25)
 
         var direction = target - bot.global_position
         direction.y = 0
