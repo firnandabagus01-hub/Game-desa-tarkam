@@ -14,19 +14,22 @@ Game sepak bola tarkam 3D bergaya street-football Indonesia, dibangun dengan God
 ## Fitur yang sudah masuk ke kode
 
 - Menu utama, pengaturan durasi babak dan kesulitan.
-- Pembuatan nama tim, warna kostum, penyimpanan tim lokal.
-- Roster lima pemain; edit nama, umur, posisi, dan nomor punggung.
+- Pembuatan nama tim, warna kostum, enam lambang, tiga formasi 5v5, dan penyimpanan lokal.
+- Roster lima pemain; edit nama, umur, posisi, nomor punggung, warna kulit, dan gaya rambut.
 - Karakter prosedural dengan kepala, rambut, wajah, torso, lengan, kaki, dan sepatu.
-- Gerakan kaki/tangan prosedural, akselerasi, rotasi, dan animasi aksi.
+- Gerakan kaki/tangan prosedural, akselerasi, rotasi, animasi aksi, jatuh-pulih, dan efek visual skill.
 - Lapangan kampung, gawang, warung, rumah, pohon kelapa, dan penonton.
-- Bola fisika, dribble jarak dekat, operan, tembakan, tekel, dan pergantian pemain.
+- Bola fisika, dribble, umpan ke rekan yang lebih maju, tembakan, tekel dengan cooldown, dan pergantian pemain.
+- Kick-off, lemparan ke dalam, tendangan sudut, tendangan gawang, dan hitung mundur restart.
+- HUD dan kontrol sentuh responsif, kamera orang ketiga mengikuti bola, serta hasil pertandingan dengan statistik aksi.
+- Efek suara orisinal, ambience penonton kampung, dan volume yang tersimpan lokal.
 - Sembilan skill dengan efek gameplay dan pose animasi.
 - AI rekan tim, lawan, penjaga gawang, dan perilaku penyelamatan sederhana.
 - Skor, jam pertandingan, dua babak, jeda, layar hasil, dan rematch.
 
 ## Status pembangunan
 
-Fitur di atas sudah ditulis dan dihubungkan di repositori. **Godot 4.4.1 berhasil mengimpor proyek dan menjalankan scene utama secara headless melalui GitHub Actions.** Uji langsung di Godot Android, kontrol sentuh/performa perangkat, dan ekspor APK masih menunggu tahap akhir.
+Fitur di atas sudah ditulis dan dihubungkan di repositori. **Godot 4.4.1 berhasil mengimpor proyek dan menjalankan scene utama secara headless melalui GitHub Actions.** Ekspor APK Android ARM64 juga sudah berhasil pada build pengembangan pertama; build revisi terbaru sedang menjalani verifikasi tanda tangan dan metadata APK. Uji langsung pada perangkat Android tetap diperlukan untuk memastikan kontrol sentuh, grafis, dan performa.
 
 Lihat:
 - `docs/MASTER_PLAN.md`
@@ -34,3 +37,4 @@ Lihat:
 - `docs/ANIMATION_SKILL_SYSTEM.md`
 - `docs/MATCH_SYSTEM.md`
 - `docs/VILLAGE_ENVIRONMENT.md`
+- `docs/ANDROID_EXPORT.md`
