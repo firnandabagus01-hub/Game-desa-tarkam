@@ -33,6 +33,18 @@ var motion_intensity := 0.0
 var jersey_number_front: Label3D
 var jersey_number_back: Label3D
 
+# Production path: skinned humanoid GLB. Procedural meshes remain a temporary fallback.
+var rigged_body: Node3D
+var rigged_animation_player: AnimationPlayer
+var rigged_model_active := false
+var rigged_animation_name := ""
+const RIGGED_BODY_FILES := [
+    "res://assets/characters/base_bodies/man-slim.glb",
+    "res://assets/characters/base_bodies/man-average.glb",
+    "res://assets/characters/base_bodies/man-heavy.glb",
+    "res://assets/characters/base_bodies/man-short.glb"
+]
+
 func configure(age_group: int, tint: Color) -> void:
     age_scale = [0.78, 0.91, 1.0][clampi(age_group, 0, 2)]
     shirt_color = tint
@@ -45,6 +57,16 @@ func set_appearance(age_group: int, tint: Color, secondary_tint: Color = Color("
     skin_color = [Color("#d9a47d"), Color("#b97c56"), Color("#986044"), Color("#704832")][skin_tone_index]
     hair_style_index = clampi(hair_style, 0, 2)
     scale = Vector3.ONE * age_scale
+    if rigged_model_active:
+        var desired_path: String = RIGGED_BODY_FILES[clampi(skin_tone_index, 0, RIGGED_BODY_FILES.size() - 1)]
+        if str(rigged_body.get_meta("source_path", "")) != desired_path:
+            rigged_body.queue_free()
+            rigged_body = null
+            rigged_model_active = false
+            rigged_animation_player = null
+            _load_rigged_body()
+        else:
+            rigged_body.scale = Vector3.ONE * age_scale
     if torso != null:
         torso.material_override = TarkamCharacterMaterials.fabric(shirt_color, 0)
     if shorts != null:
@@ -71,7 +93,64 @@ func set_appearance(age_group: int, tint: Color, secondary_tint: Color = Color("
             flap_mesh.material_override = TarkamCharacterMaterials.fabric(secondary_color, 1)
 
 func _ready() -> void:
-    _build_character()
+    if not _load_rigged_body():
+        _build_character()
+
+func _find_animation_player(root: Node) -> AnimationPlayer:
+    if root is AnimationPlayer:
+        return root as AnimationPlayer
+    for child in root.get_children():
+        var found := _find_animation_player(child)
+        if found != null:
+            return found
+    return null
+
+func _find_animation_name(wanted: PackedStringArray) -> String:
+    if rigged_animation_player == null:
+        return ""
+    for clip_name in rigged_animation_player.get_animation_list():
+        var normalized := clip_name.to_lower().replace(" ", "").replace("_", "")
+        for candidate in wanted:
+            if normalized == candidate.to_lower().replace(" ", "").replace("_", ""):
+                return clip_name
+    return ""
+
+func _play_rigged_animation(candidates: PackedStringArray, fade := 0.16) -> void:
+    if not rigged_model_active or rigged_animation_player == null:
+        return
+    var selected := _find_animation_name(candidates)
+    if selected.is_empty() or selected == rigged_animation_name:
+        return
+    rigged_animation_name = selected
+    rigged_animation_player.play(selected, fade)
+
+func _load_rigged_body() -> bool:
+    var skin_slot := clampi(skin_tone_index, 0, RIGGED_BODY_FILES.size() - 1)
+    var model_path: String = RIGGED_BODY_FILES[skin_slot]
+    if not ResourceLoader.exists(model_path):
+        return false
+    var packed := load(model_path) as PackedScene
+    if packed == null:
+        push_warning("TARKAM SORE: GLB humanoid tidak dapat dibaca: " + model_path)
+        return false
+    var instance := packed.instantiate()
+    if not instance is Node3D:
+        instance.queue_free()
+        push_warning("TARKAM SORE: root GLB bukan Node3D: " + model_path)
+        return false
+    rigged_body = instance as Node3D
+    rigged_body.name = "RiggedHumanoid"
+    rigged_body.set_meta("source_path", model_path)
+    # Vinish base bodies face +Z; the match uses -Z as the home attack direction.
+    rigged_body.rotation.y = PI
+    rigged_body.scale = Vector3.ONE * age_scale
+    add_child(rigged_body)
+    rigged_animation_player = _find_animation_player(rigged_body)
+    rigged_model_active = true
+    rigged_animation_name = ""
+    _play_rigged_animation(PackedStringArray(["Idle"]))
+    return true
+
 
 func _make_material(tint: Color) -> StandardMaterial3D:
     var material := StandardMaterial3D.new()
@@ -299,6 +378,13 @@ func _build_loose_clothing() -> void:
 
 func set_locomotion(speed: float) -> void:
     walk_amount = clampf(speed / 5.8, 0.0, 1.0)
+    if rigged_model_active:
+        if speed < 0.15:
+            _play_rigged_animation(PackedStringArray(["Idle"]))
+        elif speed > 4.8:
+            _play_rigged_animation(PackedStringArray(["Run", "Sprint"]))
+        else:
+            _play_rigged_animation(PackedStringArray(["Walk", "Jog"]))
 
 func set_motion_intensity(value: float) -> void:
     motion_intensity = clampf(value, 0.0, 1.0)
@@ -306,12 +392,19 @@ func set_motion_intensity(value: float) -> void:
 func set_action_pose(action_id: int, progress: float) -> void:
     action_pose_id = action_id
     action_blend = clampf(progress, 0.0, 1.0)
+    if rigged_model_active:
+        if action_id in [6, 8]:
+            _play_rigged_animation(PackedStringArray(["Kick", "Run"]))
+        elif action_id in [7, 9, 13, 14]:
+            _play_rigged_animation(PackedStringArray(["Jump", "Fall", "Run"]))
 
 func set_skill_pose(variant: int, progress: float) -> void:
     skill_variant = clampi(variant, 0, 8)
     set_action_pose(8, progress)
 
 func _process(delta: float) -> void:
+    if rigged_model_active:
+        return
     walk_phase += delta * lerpf(0.0, 10.5, walk_amount)
     var swing := sin(walk_phase) * walk_amount * 0.78
     var counter_swing := cos(walk_phase) * walk_amount
