@@ -70,7 +70,8 @@ func _process(delta: float):
     var target_blend = 0.0 if motion == Motion.IDLE else 1.0
     blend_amount = move_toward(blend_amount, target_blend, blend_speed * delta)
     if is_instance_valid(visual):
-        if visual.has_method("set_locomotion"):
+        var action_active := motion in [Motion.PASS, Motion.SHOOT, Motion.TACKLE, Motion.SKILL, Motion.FALL, Motion.RECOVER, Motion.HEADER, Motion.KEEPER_CATCH, Motion.KEEPER_DIVE, Motion.SOMERSAULT]
+        if not action_active and visual.has_method("set_locomotion"):
             visual.call("set_locomotion", movement_speed)
         _animate_visual(delta)
         if visual.has_method("set_action_pose"):
