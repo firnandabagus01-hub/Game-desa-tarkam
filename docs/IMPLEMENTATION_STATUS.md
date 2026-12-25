@@ -31,6 +31,7 @@ This document tracks code integration separately from final runtime verification
 - Indonesian village environment with a five-a-side pitch, goals, houses, warung, coconut trees, spectators, and late-afternoon lighting.
 - Physical collision surface under the pitch.
 - Teammate positioning, opponent pursuit, goalkeeper lateral tracking, and a basic close-range save/clearance behavior.
+- User-controlled passing prioritizes an available forward teammate and avoids blindly passing to the nearest player.
 
 ## Latest gameplay integration work
 
