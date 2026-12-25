@@ -37,9 +37,9 @@ func set_appearance(age_group: int, tint: Color, secondary_tint: Color = Color("
     hair_style_index = clampi(hair_style, 0, 2)
     scale = Vector3.ONE * age_scale
     if torso != null:
-        torso.material_override = _make_material(shirt_color)
+        torso.material_override = TarkamCharacterMaterials.fabric(shirt_color, 0)
     if shorts != null:
-        shorts.material_override = _make_material(secondary_color)
+        shorts.material_override = TarkamCharacterMaterials.fabric(secondary_color, 1)
     for skin_part in skin_parts:
         if is_instance_valid(skin_part):
             skin_part.material_override = _make_material(skin_color)
@@ -98,6 +98,7 @@ func _build_character() -> void:
 
     # Torso
     torso = _add_capsule(self, 0.27, 0.82, shirt_color, Vector3(0, 1.25, 0))
+    torso.material_override = TarkamCharacterMaterials.fabric(shirt_color, 0)
     torso.name = "Torso"
 
     # Head and hair
@@ -129,6 +130,7 @@ func _build_character() -> void:
     hair_visual = hair
     add_child(hair)
     shorts = _add_capsule(self, 0.22, 0.48, secondary_color, Vector3(0, 0.82, 0))
+    shorts.material_override = TarkamCharacterMaterials.fabric(secondary_color, 1)
     shorts.name = "Shorts"
 
     # Legs: separate thigh, knee, shin, ankle and shoe joints.
@@ -136,7 +138,8 @@ func _build_character() -> void:
     left_leg.name = "LeftHip"
     left_leg.position = Vector3(-0.14, 0.79, 0)
     add_child(left_leg)
-    _add_capsule(left_leg, 0.125, 0.48, Color("#30333a"), Vector3(0, -0.22, 0))
+    var left_thigh := _add_capsule(left_leg, 0.125, 0.48, Color("#30333a"), Vector3(0, -0.22, 0))
+    left_thigh.material_override = TarkamCharacterMaterials.fabric(Color("#30333a"), 2)
     left_knee = Node3D.new()
     left_knee.name = "LeftKnee"
     left_knee.position = Vector3(0, -0.44, 0)
@@ -150,7 +153,8 @@ func _build_character() -> void:
     right_leg.name = "RightHip"
     right_leg.position = Vector3(0.14, 0.79, 0)
     add_child(right_leg)
-    _add_capsule(right_leg, 0.125, 0.48, Color("#30333a"), Vector3(0, -0.22, 0))
+    var right_thigh := _add_capsule(right_leg, 0.125, 0.48, Color("#30333a"), Vector3(0, -0.22, 0))
+    right_thigh.material_override = TarkamCharacterMaterials.fabric(Color("#30333a"), 2)
     right_knee = Node3D.new()
     right_knee.name = "RightKnee"
     right_knee.position = Vector3(0, -0.44, 0)
@@ -167,7 +171,8 @@ func _build_character() -> void:
     left_arm.position = Vector3(-0.30, 1.49, 0)
     add_child(left_arm)
     _add_sphere(left_arm, "LeftShoulderCap", 0.13, shirt_color, Vector3(0, -0.015, 0))
-    skin_parts.append(_add_capsule(left_arm, 0.082, 0.39, skin, Vector3(0, -0.19, 0)))
+    var left_sleeve := _add_capsule(left_arm, 0.092, 0.39, shirt_color, Vector3(0, -0.19, 0))
+    left_sleeve.material_override = TarkamCharacterMaterials.fabric(shirt_color, 0)
     left_elbow = Node3D.new()
     left_elbow.name = "LeftElbow"
     left_elbow.position = Vector3(0, -0.37, 0)
@@ -184,7 +189,8 @@ func _build_character() -> void:
     right_arm.position = Vector3(0.30, 1.49, 0)
     add_child(right_arm)
     _add_sphere(right_arm, "RightShoulderCap", 0.13, shirt_color, Vector3(0, -0.015, 0))
-    skin_parts.append(_add_capsule(right_arm, 0.082, 0.39, skin, Vector3(0, -0.19, 0)))
+    var right_sleeve := _add_capsule(right_arm, 0.092, 0.39, shirt_color, Vector3(0, -0.19, 0))
+    right_sleeve.material_override = TarkamCharacterMaterials.fabric(shirt_color, 0)
     right_elbow = Node3D.new()
     right_elbow.name = "RightElbow"
     right_elbow.position = Vector3(0, -0.37, 0)
@@ -209,8 +215,10 @@ func set_skill_pose(variant: int, progress: float) -> void:
 
 func _process(delta: float) -> void:
     walk_phase += delta * lerpf(0.0, 10.5, walk_amount)
-    var swing := sin(walk_phase) * walk_amount * 0.58
+    var swing := sin(walk_phase) * walk_amount * 0.78
     var counter_swing := cos(walk_phase) * walk_amount
+    var stride_lift := absf(cos(walk_phase)) * walk_amount * 0.045
+    position.y = stride_lift + sin(walk_phase * 2.0) * walk_amount * 0.012
 
     if left_leg != null:
         var left_action := 0.0
@@ -269,15 +277,15 @@ func _process(delta: float) -> void:
         right_leg.rotation.x = -swing + right_action
         # Natural knee flexion: the trailing leg bends slightly during the recovery phase.
         if left_knee != null:
-            left_knee.rotation.x = maxf(0.0, -swing) * 0.42 + maxf(0.0, left_action) * 0.22
+            left_knee.rotation.x = maxf(0.0, -swing) * 0.62 + stride_lift * 5.0 + maxf(0.0, left_action) * 0.22
         if right_knee != null:
-            right_knee.rotation.x = maxf(0.0, swing) * 0.42 + maxf(0.0, right_action) * 0.22
+            right_knee.rotation.x = maxf(0.0, swing) * 0.62 + stride_lift * 5.0 + maxf(0.0, right_action) * 0.22
         left_arm.rotation.x = -swing * 0.82 - arm_action
         right_arm.rotation.x = swing * 0.82 + arm_action
         if left_elbow != null:
-            left_elbow.rotation.x = -0.12 - maxf(0.0, swing) * 0.24
+            left_elbow.rotation.x = -0.20 - maxf(0.0, swing) * 0.34
         if right_elbow != null:
-            right_elbow.rotation.x = -0.12 - maxf(0.0, -swing) * 0.24
+            right_elbow.rotation.x = -0.20 - maxf(0.0, -swing) * 0.34
         left_arm.rotation.z = -0.06 - counter_swing * 0.035
         right_arm.rotation.z = 0.06 + counter_swing * 0.035
         if torso != null:
