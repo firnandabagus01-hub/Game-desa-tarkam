@@ -14,6 +14,14 @@ func configure(age_group: int, tint: Color) -> void:
     age_scale = [0.78, 0.91, 1.0][clampi(age_group, 0, 2)]
     shirt_color = tint
 
+func set_appearance(age_group: int, tint: Color) -> void:
+    age_scale = [0.78, 0.91, 1.0][clampi(age_group, 0, 2)]
+    shirt_color = tint
+    scale = Vector3.ONE * age_scale
+    var torso := get_node_or_null("Torso") as MeshInstance3D
+    if torso != null:
+        torso.material_override = _make_material(shirt_color)
+
 func _ready() -> void:
     _build_character()
 
@@ -39,7 +47,8 @@ func _build_character() -> void:
     scale = Vector3.ONE * age_scale
 
     # Torso
-    _add_capsule(self, 0.27, 0.82, shirt_color, Vector3(0, 1.25, 0))
+    var torso := _add_capsule(self, 0.27, 0.82, shirt_color, Vector3(0, 1.25, 0))
+    torso.name = "Torso"
 
     # Head and hair
     var head := MeshInstance3D.new()
