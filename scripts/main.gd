@@ -5,7 +5,6 @@ const MATCH_FLOW_SCRIPT = preload("res://scripts/tarkam/gameplay/match_flow_cont
 const SKILL_SCRIPT = preload("res://scripts/tarkam/gameplay/skill_controller.gd")
 const ANIMATION_SCRIPT = preload("res://scripts/tarkam/actors/animation_driver.gd")
 const SKILL_CATALOG_SCRIPT = preload("res://scripts/tarkam/gameplay/skill_catalog.gd")
-const PLAYER_VISUAL_SCRIPT = preload("res://scripts/tarkam/actors/player_visual.gd")
 const VILLAGE_ENVIRONMENT_SCRIPT = preload("res://scripts/tarkam/world/village_environment.gd")
 
 var player: CharacterBody3D
@@ -75,7 +74,7 @@ func make_character(tint: Color, at: Vector3, is_keeper := false) -> CharacterBo
     body.set_meta("keeper", is_keeper)
     add_child(body)
 
-    var visual: TarkamPlayerVisual = PLAYER_VISUAL_SCRIPT.new()
+    var visual := TarkamPlayerVisual.new()
     visual.name = "BodyVisual"
     visual.configure(2, tint)
     body.add_child(visual)
