@@ -86,24 +86,36 @@ func _build_surroundings():
     _box(self, "GrassArea", Vector3(72, 0.12, 58), Vector3(0, -0.12, 0), materials["grass"])
 
 func _build_pitch():
-    _box(self, "FootballPitch", Vector3(50, 0.16, 30), Vector3(0, 0, 0), materials["field"])
+    _box(self, "FootballPitch", Vector3(24, 0.16, 42), Vector3(0, 0, 0), materials["field"])
     var y := 0.095
-    _box(self, "TouchlineNorth", Vector3(50, 0.035, 0.12), Vector3(0, y, -15), materials["line"])
-    _box(self, "TouchlineSouth", Vector3(50, 0.035, 0.12), Vector3(0, y, 15), materials["line"])
-    _box(self, "GoalLineWest", Vector3(0.12, 0.035, 30), Vector3(-25, y, 0), materials["line"])
-    _box(self, "GoalLineEast", Vector3(0.12, 0.035, 30), Vector3(25, y, 0), materials["line"])
+    _box(self, "TouchlineNorth", Vector3(24, 0.035, 0.12), Vector3(0, y, -21), materials["line"])
+    _box(self, "TouchlineSouth", Vector3(24, 0.035, 0.12), Vector3(0, y, 21), materials["line"])
+    _box(self, "GoalLineWest", Vector3(0.12, 0.035, 42), Vector3(-12, y, 0), materials["line"])
+    _box(self, "GoalLineEast", Vector3(0.12, 0.035, 42), Vector3(12, y, 0), materials["line"])
     _box(self, "HalfwayLine", Vector3(0.08, 0.035, 30), Vector3(0, y, 0), materials["line"])
-    _cylinder(self, "CenterCircle", 4.0, 0.035, Vector3(0, y, 0), materials["line"])
+    _ring(self, "CenterCircle", 3.0, y, materials["line"])
     _sphere(self, "CenterSpot", 0.12, 0.035, Vector3(0, y + 0.025, 0), materials["line"])
 
 func _build_goals():
     for side in [-1.0, 1.0]:
-        var z := side * 25.0
+        var z := side * 21.0
         var frame_z := z + side * 1.3
         _box(self, "GoalPost", Vector3(0.18, 2.4, 0.18), Vector3(-3.5, 1.2, frame_z), materials["metal"])
         _box(self, "GoalPost", Vector3(0.18, 2.4, 0.18), Vector3(3.5, 1.2, frame_z), materials["metal"])
         _box(self, "GoalCrossbar", Vector3(7.0, 0.18, 0.18), Vector3(0, 2.4, frame_z), materials["metal"])
         _box(self, "GoalNetTop", Vector3(7.0, 0.06, 2.5), Vector3(0, 2.25, z + side * 1.2), materials["line"])
+
+func _ring(parent: Node3D, ring_name: String, radius: float, y: float, material: Material) -> void:
+    var segments := 48
+    for i in range(segments):
+        var angle_a := TAU * float(i) / float(segments)
+        var angle_b := TAU * float(i + 1) / float(segments)
+        var point_a := Vector3(cos(angle_a) * radius, y, sin(angle_a) * radius)
+        var point_b := Vector3(cos(angle_b) * radius, y, sin(angle_b) * radius)
+        var midpoint := (point_a + point_b) * 0.5
+        var length := point_a.distance_to(point_b)
+        var segment := _box(parent, "%s_%02d" % [ring_name, i], Vector3(length + 0.025, 0.035, 0.07), midpoint, material)
+        segment.rotation.y = -atan2(point_b.z - point_a.z, point_b.x - point_a.x)
 
 func _build_lighting():
     var sun := DirectionalLight3D.new()
