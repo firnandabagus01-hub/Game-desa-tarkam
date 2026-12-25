@@ -57,6 +57,28 @@ func _nearest_opponent(max_distance: float, require_forward: bool = false) -> No
         nearest_distance = distance
     return nearest
 
+func _trigger_defender_bite(skill_id: String) -> void:
+    if skill_id not in ["step_over", "body_feint", "roulette", "elastico", "nutmeg"]:
+        return
+    var defender := _nearest_opponent(3.2, false)
+    if not is_instance_valid(defender):
+        return
+    var forward := -actor.global_transform.basis.z
+    forward.y = 0.0
+    forward = forward.normalized()
+    var side := actor.global_transform.basis.x
+    side.y = 0.0
+    side = side.normalized()
+    var relative := defender.global_position - actor.global_position
+    var side_sign := 1.0 if side.dot(relative) >= 0.0 else -1.0
+    var fake_direction := side * side_sign
+    if skill_id == "roulette":
+        fake_direction = -forward
+    elif skill_id == "nutmeg":
+        fake_direction = forward
+    defender.set_meta("skill_bite_time", 0.38 if skill_id == "body_feint" else 0.30)
+    defender.set_meta("skill_bite_target", actor.global_position + fake_direction * 2.0 + forward * 0.45)
+
 func request_skill(skill_id: String) -> bool:
     if not SKILLS.has(skill_id):
         skill_failed.emit("Skill tidak ditemukan.")
@@ -78,6 +100,7 @@ func request_skill(skill_id: String) -> bool:
         return false
 
     active_skill = skill_id
+    _trigger_defender_bite(skill_id)
     remaining_time = float(SKILLS[skill_id]["duration"])
     elapsed_time = 0.0
     ball_action_applied = false
