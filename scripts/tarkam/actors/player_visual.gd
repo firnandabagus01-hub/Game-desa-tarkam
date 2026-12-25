@@ -121,8 +121,8 @@ func _build_character() -> void:
     right_leg.position = Vector3(0.14, 0.78, 0)
     add_child(right_leg)
     _add_capsule(right_leg, 0.105, 0.72, Color(0.12, 0.12, 0.16), Vector3(0, -0.27, 0))
-    _add_box(self, "LeftBoot", Vector3(0.22, 0.12, 0.38), Color("#171b22"), Vector3(-0.14, 0.08, -0.06))
-    _add_box(self, "RightBoot", Vector3(0.22, 0.12, 0.38), Color("#171b22"), Vector3(0.14, 0.08, -0.06))
+    _add_box(left_leg, "LeftBoot", Vector3(0.22, 0.12, 0.38), Color("#171b22"), Vector3(0, -0.62, -0.06))
+    _add_box(right_leg, "RightBoot", Vector3(0.22, 0.12, 0.38), Color("#171b22"), Vector3(0, -0.62, -0.06))
 
     # Arms
     left_arm = Node3D.new()
@@ -136,7 +136,7 @@ func _build_character() -> void:
     _add_capsule(right_arm, 0.095, 0.62, Color(0.68, 0.46, 0.32), Vector3(0, -0.25, 0))
 
 func set_locomotion(speed: float) -> void:
-    walk_amount = clampf(speed / 6.0, 0.0, 1.0)
+    walk_amount = clampf(speed / 5.8, 0.0, 1.0)
 
 func set_action_pose(action_id: int, progress: float) -> void:
     action_pose_id = action_id
@@ -147,8 +147,9 @@ func set_skill_pose(variant: int, progress: float) -> void:
     set_action_pose(8, progress)
 
 func _process(delta: float) -> void:
-    walk_phase += delta * lerpf(3.0, 11.0, walk_amount)
-    var swing := sin(walk_phase) * walk_amount * 0.72
+    walk_phase += delta * lerpf(0.0, 10.5, walk_amount)
+    var swing := sin(walk_phase) * walk_amount * 0.58
+    var counter_swing := cos(walk_phase) * walk_amount
 
     if left_leg != null:
         var left_action := 0.0
@@ -205,8 +206,12 @@ func _process(delta: float) -> void:
                 arm_action = 0.9 * pulse
         left_leg.rotation.x = swing + left_action
         right_leg.rotation.x = -swing + right_action
-        left_arm.rotation.x = -swing * 0.7 - arm_action
-        right_arm.rotation.x = swing * 0.7 + arm_action
+        left_arm.rotation.x = -swing * 0.82 - arm_action
+        right_arm.rotation.x = swing * 0.82 + arm_action
+        left_arm.rotation.z = -0.06 - counter_swing * 0.035
+        right_arm.rotation.z = 0.06 + counter_swing * 0.035
         if torso != null:
-            torso.rotation.z = sin(walk_phase * 0.5) * 0.035 * walk_amount
-            torso.rotation.x = -0.35 * pulse if action_pose_id == 7 else (-0.12 * pulse if action_pose_id in [6, 8] else 0.0)
+            torso.rotation.z = sin(walk_phase * 0.5) * 0.025 * walk_amount
+            var running_lean := -0.075 * walk_amount
+            var action_lean := -0.22 * pulse if action_pose_id == 7 else (-0.10 * pulse if action_pose_id in [6, 8] else 0.0)
+            torso.rotation.x = running_lean + action_lean
