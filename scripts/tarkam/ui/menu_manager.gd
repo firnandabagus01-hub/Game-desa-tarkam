@@ -22,6 +22,7 @@ var skin_select: OptionButton
 var hair_select: OptionButton
 var home_color: ColorPickerButton
 var away_color: ColorPickerButton
+var emblem_select: OptionButton
 var half_select: OptionButton
 var difficulty_select: OptionButton
 var selected_half_minutes := 5
@@ -246,7 +247,7 @@ func show_home() -> void:
     _clear_page()
     _heading("PILIH PERMAINAN")
     var info := Label.new()
-    info.text = "LAPANGAN KAMPUNG • MODE OFFLINE\nTIM AKTIF  %s     PEMAIN  %d / 5\nBangun timmu, kuasai bola, dan jadikan sore ini legenda." % [team.team_name.to_upper(), team.players.size()]
+    info.text = "LAPANGAN KAMPUNG • MODE OFFLINE\nTIM AKTIF  %s     LAMBANG  %s\nPEMAIN  %d / 5\nBangun timmu, kuasai bola, dan jadikan sore ini legenda." % [team.team_name.to_upper(), _emblem_label(team.emblem_id), team.players.size()]
     info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     info.add_theme_font_size_override("font_size", 20)
     info.add_theme_color_override("font_color", Color("#e4e8dc"))
@@ -281,6 +282,16 @@ func show_team() -> void:
     away_color.color = team.secondary_color
     page.add_child(away_color)
 
+    var emblem_label := Label.new()
+    emblem_label.text = "Lambang tim"
+    page.add_child(emblem_label)
+    emblem_select = OptionButton.new()
+    for emblem_name in ["Bawaan", "Bintang", "Petir", "Elang", "Bola", "Perisai"]:
+        emblem_select.add_item(emblem_name)
+    var emblem_ids := ["default", "star", "bolt", "eagle", "ball", "shield"]
+    emblem_select.select(maxi(0, emblem_ids.find(team.emblem_id)))
+    page.add_child(emblem_select)
+
     _button("SIMPAN TIM", _save_team)
     _button("KEMBALI", show_home)
 
@@ -292,6 +303,8 @@ func _save_team() -> void:
     team.team_name = name
     team.primary_color = home_color.color
     team.secondary_color = away_color.color
+    var emblem_ids := ["default", "star", "bolt", "eagle", "ball", "shield"]
+    team.emblem_id = emblem_ids[clampi(emblem_select.selected, 0, emblem_ids.size() - 1)]
     if SAVE_SCRIPT.save_team(team):
         _set_status("Tim berhasil disimpan di perangkat.")
         team_updated.emit(team)
@@ -483,6 +496,15 @@ func _next_jersey_number() -> int:
 
 func _age_name(age: int) -> String:
     return ["Anak-anak", "Remaja", "Dewasa"][clampi(age, 0, 2)]
+
+func _emblem_label(emblem_id: String) -> String:
+    match emblem_id:
+        "star": return "BINTANG"
+        "bolt": return "PETIR"
+        "eagle": return "ELANG"
+        "ball": return "BOLA"
+        "shield": return "PERISAI"
+    return "BAWAAN"
 
 func _position_name(position: String) -> String:
     match position:
