@@ -669,7 +669,7 @@ func _physics_process(_delta):
         direction = direction.normalized()
 
     var player_speed = 5.0 if not sprinting else 8.0
-    var desired_velocity := direction * player_speed
+    var desired_velocity: Vector3 = direction * player_speed
     player.velocity.x = move_toward(player.velocity.x, desired_velocity.x, 18.0 * _delta)
     player.velocity.z = move_toward(player.velocity.z, desired_velocity.z, 18.0 * _delta)
     player.move_and_slide()
