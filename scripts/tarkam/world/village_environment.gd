@@ -32,8 +32,15 @@ func _make_materials():
     materials["grass_dark"] = _mat(Color("#285d35"))
     materials["soil"] = _mat(Color("#92744f"))
     materials["fence"] = _mat(Color("#765139"))
-    materials["field"] = _mat(Color("#4c9145"))
-    materials["line"] = _mat(Color("#f5f0d8"))
+    materials["field"] = _mat(Color("#8b6747"))
+    materials["line"] = _mat(Color("#e8dfc5"))
+    materials["groove"] = _mat(Color("#60442f"))
+    materials["chalk_a"] = _mat(Color("#f2eee0"))
+    materials["chalk_b"] = _mat(Color("#cfc9b8"))
+    materials["bamboo"] = _mat(Color("#b99a58"))
+    materials["bamboo_joint"] = _mat(Color("#6e603b"))
+    materials["raffia"] = _mat(Color("#d8c99a"))
+    materials["mud"] = _mat(Color("#49382d"))
     materials["wood"] = _mat(Color("#805333"))
     materials["wall"] = _mat(Color("#d6b58b"))
     materials["roof"] = _mat(Color("#8c4937"))
@@ -95,8 +102,15 @@ func _build_surroundings():
     _box(self, "WornSoilNear", Vector3(7, 0.04, 3), Vector3(0, -0.015, 24), materials["soil"])
     _box(self, "WornSoilWest", Vector3(4, 0.04, 12), Vector3(-14, -0.015, 0), materials["soil"])
 
-func _build_pitch():
-    _box(self, "FootballPitch", Vector3(24, 0.16, 42), Vector3(0, 0, 0), materials["field"])
+func _build_pitch() -> void:
+    var ground := MeshInstance3D.new()
+    ground.name = "PackedEarthPitch"
+    var plane := PlaneMesh.new()
+    plane.size = Vector2(24.0, 42.0)
+    ground.mesh = plane
+    ground.position.y = 0.083
+    ground.material_override = _make_earth_material()
+    add_child(ground)
     var pitch_body := StaticBody3D.new()
     pitch_body.name = "PitchCollision"
     add_child(pitch_body)
@@ -105,15 +119,70 @@ func _build_pitch():
     pitch_shape.size = Vector3(24, 0.16, 42)
     pitch_collision.shape = pitch_shape
     pitch_body.add_child(pitch_collision)
-    var y := 0.095
-    _box(self, "TouchlineNorth", Vector3(24, 0.035, 0.12), Vector3(0, y, -21), materials["line"])
-    _box(self, "TouchlineSouth", Vector3(24, 0.035, 0.12), Vector3(0, y, 21), materials["line"])
-    _box(self, "GoalLineWest", Vector3(0.12, 0.035, 42), Vector3(-12, y, 0), materials["line"])
-    _box(self, "GoalLineEast", Vector3(0.12, 0.035, 42), Vector3(12, y, 0), materials["line"])
-    _box(self, "HalfwayLine", Vector3(0.08, 0.035, 30), Vector3(0, y, 0), materials["line"])
-    _ring(self, "CenterCircle", 3.0, y, materials["line"])
-    _sphere(self, "CenterSpot", 0.12, 0.035, Vector3(0, y + 0.025, 0), materials["line"])
 
+    # Chalk is rubbed into shallow grooves rather than painted as clean stadium lines.
+    _earth_line("TouchlineNorth", Vector3(-12, 0, -21), Vector3(12, 0, -21), 0.13)
+    _earth_line("TouchlineSouth", Vector3(-12, 0, 21), Vector3(12, 0, 21), 0.13)
+    _earth_line("TouchlineWest", Vector3(-12, 0, -21), Vector3(-12, 0, 21), 0.13)
+    _earth_line("TouchlineEast", Vector3(12, 0, -21), Vector3(12, 0, 21), 0.13)
+    _earth_line("HalfwayLine", Vector3(0, 0, -21), Vector3(0, 0, 21), 0.10)
+    _earth_ring("CenterCircle", 3.0, 0.105)
+    _earth_line("PenaltyWestNorth", Vector3(-6.5, 0, -21), Vector3(-6.5, 0, -14.5), 0.11)
+    _earth_line("PenaltyWestFront", Vector3(-6.5, 0, -14.5), Vector3(6.5, 0, -14.5), 0.11)
+    _earth_line("PenaltyWestSouth", Vector3(6.5, 0, -14.5), Vector3(6.5, 0, -21), 0.11)
+    _earth_line("PenaltyEastNorth", Vector3(-6.5, 0, 21), Vector3(-6.5, 0, 14.5), 0.11)
+    _earth_line("PenaltyEastFront", Vector3(-6.5, 0, 14.5), Vector3(6.5, 0, 14.5), 0.11)
+    _earth_line("PenaltyEastSouth", Vector3(6.5, 0, 14.5), Vector3(6.5, 0, 21), 0.11)
+    _sphere(self, "CenterSpot", 0.12, 0.035, Vector3(0, 0.115, 0), materials["chalk_a"])
+
+func _make_earth_material() -> StandardMaterial3D:
+    var image := Image.create(256, 384, false, Image.FORMAT_RGBA8)
+    for y in range(384):
+        for x in range(256):
+            var grain := sin(float(x) * 1.71 + float(y) * 0.37) * 0.035 + cos(float(y) * 1.13 - float(x) * 0.29) * 0.025
+            var patch := sin(float(x) * 0.045) * cos(float(y) * 0.032)
+            var base := Color("#9b7652")
+            if patch < -0.48:
+                base = Color("#594332") # damp, dark mud
+            elif patch > 0.62:
+                base = Color("#b28c62") # dry dusty earth
+            var crack := (x % 47 == 0 and y % 31 < 19) or ((x + y * 3) % 89 == 0 and y % 23 < 12)
+            if crack:
+                base = base.darkened(0.32)
+            var shade := 1.0 + grain
+            image.set_pixel(x, y, Color(clampf(base.r * shade, 0, 1), clampf(base.g * shade, 0, 1), clampf(base.b * shade, 0, 1), 1))
+    var texture := ImageTexture.create_from_image(image)
+    var material := StandardMaterial3D.new()
+    material.albedo_texture = texture
+    material.roughness = 1.0
+    material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+    material.uv1_scale = Vector3(2.0, 2.0, 1.0)
+    return material
+
+func _earth_line(label: String, from: Vector3, to: Vector3, width: float) -> void:
+    var delta := to - from
+    var length := delta.length()
+    var midpoint := (from + to) * 0.5
+    var angle := atan2(delta.x, delta.z)
+    var groove := _box(self, label + "_DugGroove", Vector3(width + 0.08, 0.018, length), Vector3(midpoint.x, 0.094, midpoint.z), materials["groove"])
+    groove.rotation.y = angle
+    var pieces := maxi(2, int(length / 0.75))
+    for i in range(pieces):
+        if i % 7 == 6:
+            continue # worn-away chalk gaps
+        var t := (float(i) + 0.5) / float(pieces)
+        var p := from.lerp(to, t)
+        var paint_width := width * (0.58 + 0.28 * sin(float(i) * 1.7))
+        var paint_length := length / float(pieces) * 0.68
+        var paint := _box(self, label + "_Chalk_%02d" % i, Vector3(paint_width, 0.012, paint_length), Vector3(p.x, 0.106, p.z), materials["chalk_a"] if i % 3 != 1 else materials["chalk_b"])
+        paint.rotation.y = angle
+
+func _earth_ring(label: String, radius: float, y: float) -> void:
+    var count := 48
+    for i in range(count):
+        var a := TAU * float(i) / float(count)
+        var b := TAU * float(i + 1) / float(count)
+        _earth_line("%s_%02d" % [label, i], Vector3(cos(a) * radius, 0, sin(a) * radius), Vector3(cos(b) * radius, 0, sin(b) * radius), 0.09)
 
 func _build_pitch_boundaries() -> void:
     # Solid low barriers stop players leaving the playable village pitch.
@@ -152,25 +221,47 @@ func _build_grass_detail() -> void:
             var tuft := _sphere(self, "GrassTuft_%02d" % i, 0.16, 0.12, Vector3(x, 0.0, z), materials["grass_light"])
             tuft.scale = Vector3(1.8, 0.35, 1.0)
 
-func _build_goals():
+func _build_goals() -> void:
     for side in [-1.0, 1.0]:
-        var z: float = float(side) * 21.0
-        var frame_z: float = z + float(side) * 1.3
-        _box(self, "GoalPost", Vector3(0.18, 2.4, 0.18), Vector3(-3.5, 1.2, frame_z), materials["metal"])
-        _box(self, "GoalPost", Vector3(0.18, 2.4, 0.18), Vector3(3.5, 1.2, frame_z), materials["metal"])
-        _box(self, "GoalCrossbar", Vector3(7.0, 0.18, 0.18), Vector3(0, 2.4, frame_z), materials["metal"])
+        var z := float(side) * 21.0
+        var frame_z := z + float(side) * 1.3
+        # Hand-built bamboo posts and crossbar, with visible dark bamboo joints.
+        for x in [-3.5, 3.5]:
+            _cylinder(self, "BambooGoalPost", 0.105, 2.4, Vector3(x, 1.2, frame_z), materials["bamboo"])
+            for joint_y in [0.28, 0.92, 1.58, 2.22]:
+                _cylinder(self, "BambooNode", 0.112, 0.055, Vector3(x, joint_y, frame_z), materials["bamboo_joint"])
+        var crossbar := _cylinder(self, "BambooCrossbar", 0.105, 7.0, Vector3(0, 2.4, frame_z), materials["bamboo"])
+        crossbar.rotation.z = PI * 0.5
+        for x in [-3.5, 3.5]:
+            var joint := _cylinder(self, "CrossbarBinding", 0.116, 0.07, Vector3(x, 2.4, frame_z), materials["bamboo_joint"])
+            joint.rotation.z = PI * 0.5
         var goal_collision := StaticBody3D.new()
         goal_collision.name = "GoalFrameCollision"
         add_child(goal_collision)
-        _goal_collision_box(goal_collision, Vector3(0.18, 2.4, 0.18), Vector3(-3.5, 1.2, frame_z))
-        _goal_collision_box(goal_collision, Vector3(0.18, 2.4, 0.18), Vector3(3.5, 1.2, frame_z))
-        _goal_collision_box(goal_collision, Vector3(7.0, 0.18, 0.18), Vector3(0, 2.4, frame_z))
-        _box(self, "GoalNetTop", Vector3(7.0, 0.06, 2.5), Vector3(0, 2.25, z + side * 1.2), materials["line"])
-        var net_back_z: float = z + float(side) * 2.5
-        for net_y in [0.3, 0.8, 1.3, 1.8, 2.3]:
-            _box(self, "GoalNetHorizontal", Vector3(7.0, 0.025, 0.025), Vector3(0, net_y, net_back_z), materials["line"])
-        for net_x in [-3.5, -1.75, 0.0, 1.75, 3.5]:
-            _box(self, "GoalNetVertical", Vector3(0.025, 2.4, 0.025), Vector3(net_x, 1.2, net_back_z), materials["line"])
+        _goal_collision_box(goal_collision, Vector3(0.22, 2.4, 0.22), Vector3(-3.5, 1.2, frame_z))
+        _goal_collision_box(goal_collision, Vector3(0.22, 2.4, 0.22), Vector3(3.5, 1.2, frame_z))
+        _goal_collision_box(goal_collision, Vector3(7.0, 0.22, 0.22), Vector3(0, 2.4, frame_z))
+
+        # Raffia net: thin rope strands on the back, roof and both side panels.
+        var back_z := z + float(side) * 2.5
+        for net_y in [0.25, 0.65, 1.05, 1.45, 1.85, 2.25]:
+            _rope_segment(Vector3(-3.5, net_y, back_z), Vector3(3.5, net_y, back_z), 0.018)
+        for net_x in [-3.5, -2.8, -2.1, -1.4, -0.7, 0.0, 0.7, 1.4, 2.1, 2.8, 3.5]:
+            _rope_segment(Vector3(net_x, 0.15, back_z), Vector3(net_x, 2.4, back_z), 0.018)
+        for net_x in [-3.5, -2.1, 0.0, 2.1, 3.5]:
+            _rope_segment(Vector3(net_x, 2.4, frame_z), Vector3(net_x, 2.4, back_z), 0.018)
+        for net_z in [frame_z, frame_z + float(side) * 0.65, frame_z + float(side) * 1.3, back_z]:
+            _rope_segment(Vector3(-3.5, 2.4, net_z), Vector3(3.5, 2.4, net_z), 0.018)
+        for x_side in [-3.5, 3.5]:
+            for net_y in [0.25, 0.65, 1.05, 1.45, 1.85, 2.25]:
+                _rope_segment(Vector3(x_side, net_y, frame_z), Vector3(x_side, net_y, back_z), 0.018)
+            for net_z in [frame_z, frame_z + float(side) * 0.65, frame_z + float(side) * 1.3, back_z]:
+                _rope_segment(Vector3(x_side, 0.15, net_z), Vector3(x_side, 2.4, net_z), 0.018)
+
+func _rope_segment(from: Vector3, to: Vector3, radius: float) -> void:
+    var delta := to - from
+    var rope := _cylinder(self, "RaffiaRope", radius, delta.length(), (from + to) * 0.5, materials["raffia"])
+    rope.quaternion = Quaternion(Vector3.UP, delta.normalized())
 
 func _goal_collision_box(parent: Node3D, dimensions: Vector3, local_position: Vector3) -> void:
     var collision := CollisionShape3D.new()
