@@ -1,0 +1,68 @@
+extends Node
+class_name TarkamAudioManager
+
+@export_range(0.0, 1.0, 0.05) var master_volume := 0.65
+
+var effect_player: AudioStreamPlayer
+
+func _ready() -> void:
+    effect_player = AudioStreamPlayer.new()
+    effect_player.volume_db = linear_to_db(maxf(master_volume, 0.001))
+    add_child(effect_player)
+
+func play_cue(cue: String) -> void:
+    if not is_instance_valid(effect_player):
+        return
+    var settings := _cue_settings(cue)
+    if settings.is_empty():
+        return
+    effect_player.stop()
+    effect_player.stream = _make_tone(
+        float(settings["start_frequency"]),
+        float(settings["end_frequency"]),
+        float(settings["duration"]),
+        float(settings["volume"]),
+        float(settings.get("noise", 0.0))
+    )
+    effect_player.play()
+
+func _cue_settings(cue: String) -> Dictionary:
+    match cue:
+        "whistle":
+            return {"start_frequency": 1850.0, "end_frequency": 1650.0, "duration": 0.48, "volume": 0.22}
+        "kick":
+            return {"start_frequency": 145.0, "end_frequency": 62.0, "duration": 0.13, "volume": 0.48, "noise": 0.28}
+        "tackle":
+            return {"start_frequency": 95.0, "end_frequency": 48.0, "duration": 0.18, "volume": 0.42, "noise": 0.48}
+        "goal":
+            return {"start_frequency": 480.0, "end_frequency": 920.0, "duration": 0.72, "volume": 0.24}
+        "skill":
+            return {"start_frequency": 620.0, "end_frequency": 880.0, "duration": 0.22, "volume": 0.16}
+    return {}
+
+func _make_tone(start_frequency: float, end_frequency: float, duration: float, volume: float, noise_mix: float = 0.0) -> AudioStreamWAV:
+    var sample_rate := 22050
+    var sample_count := maxi(1, int(float(sample_rate) * duration))
+    var samples := PackedByteArray()
+    samples.resize(sample_count * 2)
+    var phase := 0.0
+
+    for i in range(sample_count):
+        var time := float(i) / float(sample_rate)
+        var progress := float(i) / float(sample_count)
+        var frequency := lerpf(start_frequency, end_frequency, progress)
+        phase += TAU * frequency / float(sample_rate)
+        var attack := minf(1.0, time * 45.0)
+        var release := pow(maxf(0.0, 1.0 - progress), 1.4)
+        var tone := sin(phase)
+        var noise := sin(float(i) * 12.9898) * sin(float(i) * 78.233)
+        var mixed := lerpf(tone, noise, clampf(noise_mix, 0.0, 0.8))
+        var sample := clampf(mixed * attack * release * volume, -1.0, 1.0)
+        samples.encode_s16(i * 2, int(sample * 32767.0))
+
+    var stream := AudioStreamWAV.new()
+    stream.format = AudioStreamWAV.FORMAT_16_BITS
+    stream.mix_rate = sample_rate
+    stream.stereo = false
+    stream.data = samples
+    return stream
