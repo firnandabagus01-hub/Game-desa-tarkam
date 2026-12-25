@@ -48,6 +48,7 @@ var paused_ball_linear_velocity := Vector3.ZERO
 var paused_ball_angular_velocity := Vector3.ZERO
 var ball_frozen_before_pause := false
 var tackle_cooldown := 0.0
+var match_stats: Dictionary = {}
 
 func _ready():
     match_flow = MATCH_FLOW_SCRIPT.new()
@@ -426,6 +427,7 @@ func _on_sprint_up():
 func _on_shoot():
     if player.global_position.distance_to(ball.global_position) > 3.0:
         return
+    match_stats["shots"] = int(match_stats.get("shots", 0)) + 1
     audio_manager.play_cue("kick")
     if is_instance_valid(player_animation):
         player_animation.play_action(TarkamAnimationDriver.Motion.SHOOT, 0.62)
@@ -464,6 +466,7 @@ func _on_tackle() -> void:
             opponent = actor
     if opponent == null:
         return
+    match_stats["tackles"] = int(match_stats.get("tackles", 0)) + 1
     var lunge_direction := opponent.global_position - player.global_position
     lunge_direction.y = 0
     if lunge_direction.length_squared() > 0.01:
@@ -488,11 +491,13 @@ func _on_skill_pressed() -> void:
     var skills := SKILL_CATALOG_SCRIPT.all_skills()
     if skill_select.selected >= 0 and skill_select.selected < skills.size():
         if player_skills.request_skill(str(skills[skill_select.selected]["id"])):
+            match_stats["skills"] = int(match_stats.get("skills", 0)) + 1
             audio_manager.play_cue("skill")
 
 func _on_pass():
     if player.global_position.distance_to(ball.global_position) > 3.0:
         return
+    match_stats["passes"] = int(match_stats.get("passes", 0)) + 1
     audio_manager.play_cue("kick")
     if is_instance_valid(player_animation):
         player_animation.play_action(TarkamAnimationDriver.Motion.PASS, 0.42)
@@ -526,6 +531,9 @@ func _on_pass():
         target = -player.global_transform.basis.z
     ball.apply_central_impulse(target.normalized() * 7.2 + Vector3.UP * 0.85)
     ball_last_touch_home = true
+
+func _reset_match_stats() -> void:
+    match_stats = {"shots": 0, "passes": 0, "tackles": 0, "skills": 0}
 
 func update_score():
     if is_instance_valid(hud):
@@ -811,6 +819,7 @@ func _on_match_requested(config: MatchConfig) -> void:
         active_team_name = str(menu_manager.team.team_name).to_upper()
     home_score = 0
     away_score = 0
+    _reset_match_stats()
     update_score()
     for entry in home_team:
         var home_actor: CharacterBody3D = entry["node"]
@@ -909,7 +918,7 @@ func _on_match_phase_changed(phase: String) -> void:
         if is_instance_valid(hud):
             hud.text = "HASIL AKHIR  •  %s %d - %d MERAH" % [active_team_name, home_score, away_score]
         if is_instance_valid(result_panel):
-            result_label.text = "%s\n%s %d - %d MERAH" % [outcome, active_team_name, home_score, away_score]
+            result_label.text = "%s\n%s %d - %d MERAH\nTEMBAKAN %d  •  UMPAN %d\nTEKEL %d  •  SKILL %d" % [outcome, active_team_name, home_score, away_score, int(match_stats.get("shots", 0)), int(match_stats.get("passes", 0)), int(match_stats.get("tackles", 0)), int(match_stats.get("skills", 0))]
             result_panel.visible = true
 
 func _toggle_pause() -> void:
@@ -928,6 +937,7 @@ func _toggle_pause() -> void:
 func _restart_match() -> void:
     home_score = 0
     away_score = 0
+    _reset_match_stats()
     update_score()
     var current_is_in_team := false
     for entry in home_team:
