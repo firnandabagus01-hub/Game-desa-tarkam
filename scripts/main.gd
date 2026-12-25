@@ -148,6 +148,7 @@ func make_teams():
     for i in range(home_positions.size()):
         var keeper = i == 0
         var p = make_character(blue, home_positions[i], keeper)
+        _apply_ai_appearance(p, i, blue, Color("#e7e8ec"))
         _attach_player_components(p)
         home_team.append({"node": p, "home": home_positions[i]})
 
@@ -166,7 +167,16 @@ func make_teams():
     for i in range(away_positions.size()):
         var keeper = i == 0
         var p = make_character(red, away_positions[i], keeper)
+        _apply_ai_appearance(p, i + 2, red, Color("#252b34"))
         away_team.append({"node": p, "home": away_positions[i]})
+
+func _apply_ai_appearance(actor: CharacterBody3D, index: int, primary: Color, secondary: Color) -> void:
+    var visual := actor.get_node_or_null("BodyVisual") as TarkamPlayerVisual
+    if visual == null:
+        return
+    var skin_tones := [0, 1, 2, 3]
+    var hair_styles := [0, 1, 2]
+    visual.set_appearance(2, primary, secondary, skin_tones[index % skin_tones.size()], hair_styles[index % hair_styles.size()])
 
 func _attach_player_components(actor: CharacterBody3D) -> void:
     if actor.get_node_or_null("AnimationDriver") == null:
