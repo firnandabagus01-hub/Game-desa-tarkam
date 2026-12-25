@@ -61,11 +61,13 @@ jobs:
           EOF
 
       - name: Import project
-        run: godot --headless --editor --path . --quit
+        run: |
+          godot --headless --editor --path . --quit
+          ls -la "$HOME/.local/share/godot/export_templates/4.4.1.stable"
 
       - name: Export Android APK
         run: |
-          godot --headless --path . --export-debug "Android" build/TARKAM-SORE-debug.apk
+          godot --headless --verbose --path . --export-debug "Android" build/TARKAM-SORE-debug.apk
           test -s build/TARKAM-SORE-debug.apk
           file build/TARKAM-SORE-debug.apk
 
