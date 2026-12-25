@@ -708,6 +708,12 @@ func _execute_tackle(sliding: bool) -> void:
 func _on_skill_pressed() -> void:
     if not is_instance_valid(player_skills) or not is_instance_valid(skill_select):
         return
+    var nearby_opponents: Array[Node3D] = []
+    for entry in away_team:
+        var opponent: CharacterBody3D = entry["node"]
+        if is_instance_valid(opponent):
+            nearby_opponents.append(opponent)
+    player_skills.set_opponents(nearby_opponents)
     var skills := SKILL_CATALOG_SCRIPT.all_skills()
     if skill_select.selected >= 0 and skill_select.selected < skills.size():
         if player_skills.request_skill(str(skills[skill_select.selected]["id"])):
