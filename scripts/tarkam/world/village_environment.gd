@@ -16,7 +16,6 @@ func build_environment():
     _build_surroundings()
     _build_pitch()
     _build_pitch_boundaries()
-    _build_grass_detail()
     _build_goals()
     _build_lighting()
     if include_village_props:
