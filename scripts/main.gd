@@ -39,6 +39,7 @@ var home_team: Array[Dictionary] = []
 var away_team: Array[Dictionary] = []
 var keeper_save_cooldowns: Dictionary = {}
 var ai_kick_cooldowns: Dictionary = {}
+var ai_tackle_cooldowns: Dictionary = {}
 var ball_last_touch_home := true
 var game_message := "TARKAM SORE"
 var active_team_name := "BIRU"
@@ -871,24 +872,37 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
         elif bot == closest:
             target = ball.global_position
         else:
-            # Defenders track the nearest opponent when play enters their half;
-            # otherwise they spread into supporting lanes.
+            # Defenders protect the route to their own goal, not just the opponent's shadow.
+            # The nearest AI presses the ball; teammates take goal-side and passing-lane positions.
             var defending_half := (chasing_team and ball.global_position.z > 0.0) or (not chasing_team and ball.global_position.z < 0.0)
             if defending_half:
                 var opponents: Array[Dictionary] = away_team if chasing_team else home_team
                 var marked_opponent: CharacterBody3D
-                var mark_distance := INF
+                var mark_score := INF
+                var own_goal := Vector3(0, 0, 20.5 if chasing_team else -20.5)
                 for opponent_entry in opponents:
                     var opponent: CharacterBody3D = opponent_entry["node"]
                     if opponent == bot or opponent.get_meta("keeper", false):
                         continue
                     var distance_to_lane := opponent.global_position.distance_to(home)
-                    if distance_to_lane < mark_distance:
-                        mark_distance = distance_to_lane
+                    var distance_to_ball := opponent.global_position.distance_to(ball.global_position)
+                    # Prefer threats near the ball while retaining each defender's home-side assignment.
+                    var score := distance_to_lane * 0.62 + distance_to_ball * 0.38
+                    if score < mark_score:
+                        mark_score = score
                         marked_opponent = opponent
                 if marked_opponent != null:
-                    target = marked_opponent.global_position + Vector3(0, 0, 1.15 if chasing_team else -1.15)
+                    var goal_side := own_goal - marked_opponent.global_position
+                    goal_side.y = 0.0
+                    if goal_side.length_squared() > 0.01:
+                        goal_side = goal_side.normalized()
+                    var goal_cover := marked_opponent.global_position + goal_side * 2.0
+                    var passing_lane_cover := ball.global_position.lerp(marked_opponent.global_position, 0.58)
+                    target = goal_cover.lerp(passing_lane_cover, 0.38)
+                    target.x = clampf(target.x, -8.5, 8.5)
+                    target.z = clampf(target.z, -18.5, 18.5)
             else:
+                # When the ball is away, keep a compact shape and shift toward its side.
                 target = home + Vector3(0, 0, clampf(ball.global_position.z - home.z, -3.0, 3.0) * 0.25)
 
         var bite_time := maxf(0.0, float(bot.get_meta("skill_bite_time", 0.0)) - delta)
@@ -921,6 +935,27 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
         if bot.is_on_floor() and bot.global_position.y < 0.02:
             bot.global_position.y = 0.02
         var bot_id := bot.get_instance_id()
+        var tackle_timer := maxf(0.0, float(ai_tackle_cooldowns.get(bot_id, 0.0)) - delta)
+        ai_tackle_cooldowns[bot_id] = tackle_timer
+        # A controlled, close-range tackle: only challenge a reachable ground ball.
+        # The cooldown prevents repeated magnet-like kicks from the same defender.
+        var tackle_distance := bot.global_position.distance_to(ball.global_position)
+        var facing_ball := -bot.global_transform.basis.z
+        var to_ball := ball.global_position - bot.global_position
+        to_ball.y = 0.0
+        var can_challenge := not bot.get_meta("keeper", false) and tackle_timer <= 0.0 and tackle_distance < 1.22 and ball.global_position.y < 1.15 and ball.linear_velocity.length() < 5.8 and to_ball.length_squared() > 0.01 and facing_ball.dot(to_ball.normalized()) > -0.15
+        if can_challenge:
+            var clearance_direction := Vector3(0, 0, -1.0 if chasing_team else 1.0)
+            var side_pressure := signf(bot.global_position.x - ball.global_position.x) * 0.18
+            clearance_direction.x = side_pressure
+            ball.apply_central_impulse(clearance_direction.normalized() * 3.2 + Vector3.UP * 0.28)
+            bot.velocity.x -= clearance_direction.x * 1.0
+            bot.velocity.z += clearance_direction.z * 0.65
+            ai_tackle_cooldowns[bot_id] = 1.15
+            var tackle_animation := bot.get_node_or_null("AnimationDriver")
+            if tackle_animation != null and tackle_animation.has_method("play_action"):
+                tackle_animation.play_action(TarkamAnimationDriver.Motion.TACKLE, 0.42)
+            ball_last_touch_home = chasing_team
         var kick_cooldown := maxf(0.0, float(ai_kick_cooldowns.get(bot_id, 0.0)) - delta)
         ai_kick_cooldowns[bot_id] = kick_cooldown
         if bot == closest and kick_cooldown <= 0.0 and bot.global_position.distance_to(ball.global_position) < 1.45 and ball.linear_velocity.length() < 2.0:
