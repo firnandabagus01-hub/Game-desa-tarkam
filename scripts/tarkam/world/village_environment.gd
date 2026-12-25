@@ -299,8 +299,14 @@ func _build_lighting():
     sun.name = "LateAfternoonSun"
     sun.rotation_degrees = Vector3(-42, -28, 0)
     sun.light_color = Color("#ffd19a")
-    sun.light_energy = 1.15
-    sun.shadow_enabled = false
+    sun.light_energy = 1.05
+    # Real cast shadows give players, bamboo goals, trees and houses contact with the ground.
+    sun.shadow_enabled = true
+    sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+    sun.directional_shadow_max_distance = 68.0
+    sun.shadow_bias = 0.075
+    sun.shadow_normal_bias = 1.1
+    sun.shadow_blur = 1.2
     add_child(sun)
 
     var world := WorldEnvironment.new()
@@ -316,7 +322,9 @@ func _build_lighting():
     environment.sky = sky
     environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
     environment.ambient_light_color = Color("#c5b7a0")
-    environment.ambient_light_energy = 0.55
+    environment.ambient_light_energy = 0.48
+    environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+    environment.tonemap_exposure = 1.0
     world.environment = environment
     add_child(world)
 
