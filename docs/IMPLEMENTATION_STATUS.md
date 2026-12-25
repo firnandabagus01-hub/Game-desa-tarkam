@@ -30,10 +30,14 @@ This document tracks code integration separately from final runtime verification
 - Physical collision surface under the pitch.
 - Teammate positioning, opponent pursuit, goalkeeper lateral tracking, and a basic close-range save/clearance behavior.
 
+## Validation results
+
+- **Passed:** Godot 4.4.1 project import and script parsing through GitHub Actions.
+- **Passed:** Main scene headless runtime launch for 120 frames with no script-load/runtime errors.
+
 ## Not yet verified
 
-- Godot parser/import pass on the complete repository.
-- Runtime launch and interaction on the target Infinix Android device.
+- Runtime launch and touch interaction on the target Infinix Android device.
 - Actual touch layout across the device's aspect ratio and safe areas.
 - Performance, thermal behavior, memory use, and stable frame rate.
 - Ball collision, goal/restart edge cases, and AI behavior during a full match.
@@ -41,4 +45,4 @@ This document tracks code integration separately from final runtime verification
 
 ## Final verification policy
 
-Do not mark the game complete based only on source changes or a successful GitHub commit. Complete one consolidated Godot import/runtime review, resolve all errors found, then export and install an Android APK for the final device check.
+Do not mark the game complete based only on source changes or a successful GitHub commit. The Godot 4.4.1 import and headless runtime check passed on commit `7a6d106e2279ee666fd695dc7bf5a2dad7347f51`. Complete the Android device review, resolve any device-only issues, then export and install an APK for the final device check.
