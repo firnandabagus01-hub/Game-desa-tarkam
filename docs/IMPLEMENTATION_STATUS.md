@@ -14,7 +14,7 @@ This document tracks code integration separately from final runtime verification
 ### Match
 - Five-a-side setup: one goalkeeper and four outfield players per team.
 - Virtual joystick, sprint, pass, shoot, tackle, skill action, and player switching.
-- Match HUD and touch controls reposition and resize for portrait or landscape viewport dimensions using the viewport's visible rectangle.
+- Main menu navigation typography, match HUD, and touch controls adapt to narrow portrait or landscape viewport dimensions.
 - Ball rigid-body physics and close-control dribbling force.
 - Goal detection, throw-ins, corner kicks, goal kicks, and kick-off with a timed restart setup, assigned restart team, nearest taker, and paused match clock.
 - Match clock, two halves, halftime continuation, pause/resume, winner/draw/loss result screen, and rematch.
