@@ -846,6 +846,7 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
             best_distance = d
             closest = candidate
 
+    var assigned_marks: Dictionary = {}
     for entry in team:
         var bot: CharacterBody3D = entry["node"]
         if bot == player:
@@ -885,9 +886,18 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
             target.y = 0.08
             target.x = clampf(target.x, -10.0, 10.0)
             target.z = clampf(target.z, -19.0, 19.0)
+        elif ball_last_touch_home == chasing_team:
+            # Teammates without the ball create forward and diagonal passing options.
+            # Home-side players attack toward -Z; away-side players attack toward +Z.
+            var attack_sign := -1.0 if chasing_team else 1.0
+            var support_lane := clampf(home.x * 0.58, -4.4, 4.4)
+            var support_depth := 3.2 + clampf(absf(home.x) * 0.18, 0.0, 1.1)
+            target = ball.global_position + Vector3(support_lane, 0.0, attack_sign * support_depth)
+            target.x = clampf(target.x, -9.0, 9.0)
+            target.z = clampf(target.z, -18.5, 18.5)
         else:
-            # Defenders protect the route to their own goal, not just the opponent's shadow.
-            # The nearest AI presses the ball; teammates take goal-side and passing-lane positions.
+            # After possession is lost, the closest player counter-presses while
+            # teammates take distinct goal-side marks and close the passing lanes.
             var defending_half := (chasing_team and ball.global_position.z > 0.0) or (not chasing_team and ball.global_position.z < 0.0)
             if defending_half:
                 var opponents: Array[Dictionary] = away_team if chasing_team else home_team
@@ -900,12 +910,16 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
                         continue
                     var distance_to_lane := opponent.global_position.distance_to(home)
                     var distance_to_ball := opponent.global_position.distance_to(ball.global_position)
-                    # Prefer threats near the ball while retaining each defender's home-side assignment.
+                    # Prefer nearby threats, but penalize an opponent already assigned
+                    # to another defender so the back line spreads its coverage.
                     var score := distance_to_lane * 0.62 + distance_to_ball * 0.38
+                    if assigned_marks.has(opponent.get_instance_id()):
+                        score += 5.0
                     if score < mark_score:
                         mark_score = score
                         marked_opponent = opponent
                 if marked_opponent != null:
+                    assigned_marks[marked_opponent.get_instance_id()] = bot.get_instance_id()
                     var goal_side := own_goal - marked_opponent.global_position
                     goal_side.y = 0.0
                     if goal_side.length_squared() > 0.01:
