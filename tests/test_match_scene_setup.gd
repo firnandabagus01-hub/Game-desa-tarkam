@@ -224,7 +224,7 @@ func _run_contract() -> void:
         return
 
     var first_half_home_z: float = goalkeeper_entry["home"].z
-    game._switch_ends_for_second_half()
+    game.match_flow.begin_second_half()
     if game.home_attack_sign != 1.0 or absf(goalkeeper_entry["home"].z + first_half_home_z) > 0.01:
         push_error("TEST FAILED: second half did not switch attacking ends and formation")
         game.free()
