@@ -157,7 +157,10 @@ func make_ball():
     # real body contact instead of passing through footballers.
     ball.collision_layer = 1
     ball.collision_mask = 3
+    ball.contact_monitor = true
+    ball.max_contacts_reported = 8
     add_child(ball)
+    ball.body_entered.connect(_on_ball_body_entered)
 
     var visual = MeshInstance3D.new()
     var sphere = SphereMesh.new()
@@ -681,6 +684,18 @@ func _update_dribble(delta: float) -> void:
         ball.sleeping = false
         ball_last_touch_home = true
     dribble_touch_time = lerpf(0.24, 0.15, clampf(speed / 8.0, 0.0, 1.0))
+
+func _on_ball_body_entered(body: Node) -> void:
+    if body == null:
+        return
+    for entry in home_team:
+        if entry["node"] == body:
+            ball_last_touch_home = true
+            return
+    for entry in away_team:
+        if entry["node"] == body:
+            ball_last_touch_home = false
+            return
 
 func _find_ball_carrier(max_player_distance: float, max_ball_distance: float) -> CharacterBody3D:
     var target: CharacterBody3D
