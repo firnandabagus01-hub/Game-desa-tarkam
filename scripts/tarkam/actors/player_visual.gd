@@ -40,6 +40,7 @@ var rigged_animation_player: AnimationPlayer
 var rigged_model_active := false
 var rigged_animation_name := ""
 var rigged_skeleton: Skeleton3D
+var rigged_face_attachment: BoneAttachment3D
 var rigged_bone_indices: Dictionary = {}
 var rigged_rest_rotations: Dictionary = {}
 const RIGGED_BODY_FILES := [
@@ -134,6 +135,65 @@ func _cache_rigged_skeleton() -> void:
         var bone_name := rigged_skeleton.get_bone_name(bone_index).to_lower().replace(" ", "").replace("_", "")
         rigged_bone_indices[bone_name] = bone_index
         rigged_rest_rotations[bone_name] = Quaternion.IDENTITY
+
+    _build_rigged_face_details()
+
+func _build_rigged_face_details() -> void:
+    if rigged_skeleton == null:
+        return
+    var head_bone_name := ""
+    for bone_index in range(rigged_skeleton.get_bone_count()):
+        var candidate := rigged_skeleton.get_bone_name(bone_index)
+        if candidate.to_lower().replace(" ", "").replace("_", "").contains("head"):
+            head_bone_name = candidate
+            break
+    if head_bone_name.is_empty():
+        push_warning("TARKAM SORE: tulang kepala tidak ditemukan; detail wajah tambahan dilewati.")
+        return
+
+    rigged_face_attachment = BoneAttachment3D.new()
+    rigged_face_attachment.name = "FaceDetailAttachment"
+    rigged_face_attachment.bone_name = head_bone_name
+    rigged_skeleton.add_child(rigged_face_attachment)
+    # The source humanoid is front-facing along -Z after its 180-degree turn.
+    var face_offset := Node3D.new()
+    face_offset.name = "FaceDetails"
+    face_offset.position = Vector3(0.0, 0.105, -0.105)
+    rigged_face_attachment.add_child(face_offset)
+
+    var skin_material := _make_material(skin_color)
+    var eye_material := _make_material(Color("#f4eee1"))
+    var pupil_material := _make_material(Color("#17120f"))
+    var brow_material := _make_material(Color("#241a16"))
+    var mouth_material := _make_material(Color("#59352d"))
+
+    for side in [-1.0, 1.0]:
+        _add_face_sphere(face_offset, "EyeWhite", 0.026, eye_material, Vector3(side * 0.047, 0.035, -0.027))
+        _add_face_sphere(face_offset, "Pupil", 0.013, pupil_material, Vector3(side * 0.047, 0.034, -0.049))
+        _add_face_box(face_offset, "Eyebrow", Vector3(0.052, 0.012, 0.012), brow_material, Vector3(side * 0.047, 0.071, -0.025))
+    _add_face_sphere(face_offset, "Nose", 0.022, skin_material, Vector3(0.0, 0.012, -0.055))
+    _add_face_box(face_offset, "Mouth", Vector3(0.052, 0.009, 0.009), mouth_material, Vector3(0.0, -0.025, -0.044))
+
+func _add_face_sphere(parent: Node3D, node_name: String, radius: float, material: Material, at: Vector3) -> void:
+    var visual := MeshInstance3D.new()
+    visual.name = node_name
+    var mesh := SphereMesh.new()
+    mesh.radius = radius
+    mesh.height = radius * 2.0
+    visual.mesh = mesh
+    visual.material_override = material
+    visual.position = at
+    parent.add_child(visual)
+
+func _add_face_box(parent: Node3D, node_name: String, dimensions: Vector3, material: Material, at: Vector3) -> void:
+    var visual := MeshInstance3D.new()
+    visual.name = node_name
+    var mesh := BoxMesh.new()
+    mesh.size = dimensions
+    visual.mesh = mesh
+    visual.material_override = material
+    visual.position = at
+    parent.add_child(visual)
 
 func _find_animation_name(wanted: PackedStringArray) -> String:
     if rigged_animation_player == null:
