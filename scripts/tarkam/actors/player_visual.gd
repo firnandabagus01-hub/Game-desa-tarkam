@@ -346,8 +346,10 @@ func _kinemiq_target_mapping() -> Dictionary:
     # Quaternius modular humanoid rig. The same named bones/rest pose are
     # shared by the Beach and Animated Woman body groups.
     return {
-        "Hips": "Hips", "Spine": "Abdomen", "Chest": "Torso",
-        "UpperChest": "Chest", "Neck": "Neck", "Head": "Head",
+        # Rename the existing Chest bone first to avoid a temporary duplicate
+        # while Torso is promoted to the Humanoid Chest slot.
+        "UpperChest": "Chest", "Chest": "Torso", "Spine": "Abdomen",
+        "Hips": "Hips", "Neck": "Neck", "Head": "Head",
         "LeftShoulder": "Shoulder.L", "LeftUpperArm": "UpperArm.L",
         "LeftLowerArm": "LowerArm.L", "LeftHand": "Wrist.L",
         "RightShoulder": "Shoulder.R", "RightUpperArm": "UpperArm.R",
