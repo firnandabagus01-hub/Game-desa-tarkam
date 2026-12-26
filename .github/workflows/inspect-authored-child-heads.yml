@@ -45,10 +45,15 @@ jobs:
           use-dotnet: false
           include-templates: false
 
+      - name: Prepare software display for GLB import
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+
       - name: Import the six real mesh assets
         run: |
           set -o pipefail
-          godot --headless --audio-driver Dummy --editor --path . --import 2>&1 | tee "${RUNNER_TEMP}/child-head-import.log"
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --headless --rendering-driver opengl3 --rendering-method gl_compatibility --audio-driver Dummy --editor --path . --import 2>&1 | tee "${RUNNER_TEMP}/child-head-import.log"
           if grep -E "SCRIPT ERROR:|ERROR: Failed to load script" "${RUNNER_TEMP}/child-head-import.log"; then exit 1; fi
 
       - name: Inspect mesh geometry and Godot import
