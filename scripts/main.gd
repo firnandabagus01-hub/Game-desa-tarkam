@@ -985,6 +985,7 @@ func _queue_player_tackle_contact(
     var contact_time := 0.28 if sliding else 0.20
     pending_player_tackle = {
         "actor_id": player.get_instance_id(),
+        "actor": player,
         "opponent": opponent,
         "impulse": impulse,
         "clear_direction": clear_direction,
@@ -1005,6 +1006,7 @@ func _apply_pending_player_tackle() -> void:
         return
     var pending := pending_player_tackle
     pending_player_tackle.clear()
+    var tackle_actor := pending.get("actor") as CharacterBody3D
     var opponent := pending.get("opponent") as CharacterBody3D
     var fall_duration := float(pending.get("fall_duration", 0.68))
     if is_instance_valid(opponent):
@@ -1016,7 +1018,7 @@ func _apply_pending_player_tackle() -> void:
             opponent_animation.play_action(TarkamAnimationDriver.Motion.FALL, fall_duration)
 
     var ball_was_touched := false
-    var body_visual := player.get_node_or_null("BodyVisual") as TarkamPlayerVisual if is_instance_valid(player) else null
+    var body_visual := tackle_actor.get_node_or_null("BodyVisual") as TarkamPlayerVisual if is_instance_valid(tackle_actor) else null
     if body_visual != null and body_visual.has_method("get_foot_contact_positions") and is_instance_valid(ball):
         var foot_contacts: Dictionary = body_visual.get_foot_contact_positions()
         for foot_value in foot_contacts.values():
@@ -1055,7 +1057,7 @@ func _on_slide_tackle() -> void:
     _execute_tackle(true)
 
 func _execute_tackle(sliding: bool) -> void:
-    if tackle_cooldown > 0.0:
+    if tackle_cooldown > 0.0 or not pending_player_tackle.is_empty():
         return
     # Only commit a tackle when the opponent is genuinely within body-contact
     # range and still close to the ball. Long-range lunges caused phantom tackles.
@@ -1063,10 +1065,6 @@ func _execute_tackle(sliding: bool) -> void:
     if opponent == null:
         game_message = "DEKATI PEMBAWA BOLA UNTUK TEKEL"
         return
-    tackle_cooldown = 1.15 if sliding else 0.82
-    audio_manager.play_cue("tackle")
-    if is_instance_valid(player_animation):
-        player_animation.play_action(TarkamAnimationDriver.Motion.TACKLE, 0.72 if sliding else 0.55)
     var lunge_direction := opponent.global_position - player.global_position
     lunge_direction.y = 0.0
     if lunge_direction.length_squared() > 0.01:
@@ -1076,32 +1074,11 @@ func _execute_tackle(sliding: bool) -> void:
     if clear_direction.length_squared() < 0.01:
         clear_direction = -player.global_transform.basis.z
     clear_direction = clear_direction.normalized()
-    opponent.velocity += clear_direction * (3.8 if sliding else 2.5)
-    opponent.set_meta("fall_time", 0.82 if sliding else 0.68)
-    var opponent_animation := opponent.get_node_or_null("AnimationDriver")
-    if opponent_animation != null and opponent_animation.has_method("play_action"):
-        opponent_animation.play_action(TarkamAnimationDriver.Motion.FALL, 0.82 if sliding else 0.68)
-    # Dislodge the ball only when the animated toe is actually touching it.
-    # A nearby opponent is not enough: never launch the ball from a distance.
-    var ball_was_touched := false
-    var body_visual := player.get_node_or_null("BodyVisual") as TarkamPlayerVisual
-    if body_visual != null and body_visual.has_method("get_foot_contact_positions"):
-        var foot_contacts: Dictionary = body_visual.get_foot_contact_positions()
-        for foot_value in foot_contacts.values():
-            if foot_value is Vector3:
-                var foot_position: Vector3 = foot_value
-                if foot_position.distance_to(ball.global_position) <= 0.48:
-                    ball_was_touched = true
-                    break
-    if ball_was_touched:
-        ball.apply_central_impulse(clear_direction * (3.2 if sliding else 2.3) + Vector3.UP * 0.28)
-        ball.sleeping = false
-        ball_last_touch_home = true
-    match_stats["tackles"] = int(match_stats.get("tackles", 0)) + 1
-    if ball_was_touched:
-        game_message = "TEKEL BERHASIL" if not sliding else "SLIDE TACKLE BERHASIL"
-    else:
-        game_message = "LAWAN TERGANGGU - BOLA BELUM TERSENTUH"
+    var opponent_impulse := clear_direction * (3.8 if sliding else 2.5)
+    if not _queue_player_tackle_contact(opponent, opponent_impulse, clear_direction, 0.82 if sliding else 0.68, sliding):
+        return
+    tackle_cooldown = 1.15 if sliding else 0.82
+    audio_manager.play_cue("tackle")
 
 func _on_skill_pressed() -> void:
     if not is_instance_valid(player_skills) or not is_instance_valid(skill_select):
