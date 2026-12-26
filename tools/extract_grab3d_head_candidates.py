@@ -99,6 +99,9 @@ def export_candidate(source_obj, armature, filename, threshold):
 
     source_face_count = len(bm.faces)
     bmesh.ops.delete(bm, geom=removed_faces, context="FACES")
+    loose_edges = [edge for edge in bm.edges if not edge.link_faces]
+    if loose_edges:
+        bmesh.ops.delete(bm, geom=loose_edges, context="EDGES")
     loose_vertices = [vertex for vertex in bm.verts if not vertex.link_faces]
     if loose_vertices:
         bmesh.ops.delete(bm, geom=loose_vertices, context="VERTS")
@@ -156,9 +159,10 @@ def export_candidate(source_obj, armature, filename, threshold):
         result["output"] = output_path
         result["output_bytes"] = os.path.getsize(output_path)
 
+    candidate_mesh = candidate.data
     bpy.data.objects.remove(candidate, do_unlink=True)
-    if candidate.data.users == 0:
-        bpy.data.meshes.remove(candidate.data)
+    if candidate_mesh.users == 0:
+        bpy.data.meshes.remove(candidate_mesh)
     return result
 
 
