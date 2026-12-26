@@ -914,10 +914,12 @@ func _apply_quaternius_head_variant(variant_index: int) -> bool:
             return false
         var source_rest := source_skeleton.get_bone_rest(bone_index)
         var target_rest := rigged_skeleton.get_bone_rest(bone_index)
-        if source_rest.origin.distance_to(target_rest.origin) > 0.0005 \
-                or source_rest.basis.x.distance_to(target_rest.basis.x) > 0.0005 \
-                or source_rest.basis.y.distance_to(target_rest.basis.y) > 0.0005 \
-                or source_rest.basis.z.distance_to(target_rest.basis.z) > 0.0005:
+        if (
+                source_rest.origin.distance_to(target_rest.origin) > 0.0005
+                or source_rest.basis.x.distance_to(target_rest.basis.x) > 0.0005
+                or source_rest.basis.y.distance_to(target_rest.basis.y) > 0.0005
+                or source_rest.basis.z.distance_to(target_rest.basis.z) > 0.0005
+        ):
             push_warning("TARKAM SORE: rest pose kepala berbeda; varian ditolak agar leher tidak rusak: " + source_path)
             source_instance.free()
             return false
