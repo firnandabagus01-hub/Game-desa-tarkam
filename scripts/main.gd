@@ -854,18 +854,37 @@ func _update_dribble(delta: float) -> void:
     if speed < 0.35 or dribble_touch_time > 0.0:
         return
 
-    # Use the actual travel heading rather than the smoothed visual facing.
-    # This lets the ball follow a turn without being kicked sideways by lagging
-    # character rotation.
+    # A dribble touch must happen at a live animated toe/foot position.
+    # Never pull the ball merely because it sits somewhere in front of the
+    # player capsule; this keeps touches tied to the actual leg swing.
+    var body_visual := player.get_node_or_null("BodyVisual") as TarkamPlayerVisual
+    if body_visual == null or not body_visual.has_method("get_foot_contact_positions"):
+        return
+    var foot_contacts: Dictionary = body_visual.get_foot_contact_positions()
+    if foot_contacts.is_empty():
+        return
+
     var forward := Vector3(player.velocity.x, 0.0, player.velocity.z).normalized()
     if forward.length_squared() < 0.01:
         return
     var right := Vector3(-forward.z, 0.0, forward.x)
-    var ball_offset := ball.global_position - player.global_position
-    ball_offset.y = 0.0
-    var forward_distance := ball_offset.dot(forward)
-    var lateral_distance := absf(ball_offset.dot(right))
-    if forward_distance < 0.35 or forward_distance > 1.35 or lateral_distance > 0.58:
+    var best_foot_distance := INF
+    for foot_value in foot_contacts.values():
+        if not (foot_value is Vector3):
+            continue
+        var foot_position: Vector3 = foot_value
+        var ball_from_foot := ball.global_position - foot_position
+        var vertical_gap := absf(ball_from_foot.y)
+        ball_from_foot.y = 0.0
+        var forward_distance := ball_from_foot.dot(forward)
+        var lateral_distance := absf(ball_from_foot.dot(right))
+        var foot_distance := ball_from_foot.length()
+        if vertical_gap > 0.42 or forward_distance < -0.12 or forward_distance > 0.58:
+            continue
+        if lateral_distance > 0.34 or foot_distance > 0.58:
+            continue
+        best_foot_distance = minf(best_foot_distance, foot_distance)
+    if best_foot_distance == INF:
         return
 
     # Add only enough impulse to bring the ball toward a modest lead speed.
@@ -875,7 +894,8 @@ func _update_dribble(delta: float) -> void:
     var speed_gap := target_ball_speed - ball_forward_speed
     if speed_gap < 0.35:
         return
-    var tap_strength := clampf(speed_gap * ball.mass * 0.22, 0.08, 0.34)
+    var touch_proximity := clampf(1.0 - best_foot_distance / 0.58, 0.0, 1.0)
+    var tap_strength := clampf(speed_gap * ball.mass * 0.22 * touch_proximity, 0.05, 0.30)
     ball.apply_central_impulse(forward * tap_strength)
     ball.sleeping = false
     ball_last_touch_home = true
