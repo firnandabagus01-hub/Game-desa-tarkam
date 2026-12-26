@@ -582,7 +582,12 @@ func _apply_rigged_appearance() -> void:
     if not rigged_model_active or not is_instance_valid(rigged_body):
         return
     var hair_tint: Color = [Color("#100e0d"), Color("#211712"), Color("#302018")][hair_style_index]
-    _apply_rigged_materials_recursive(rigged_body, hair_tint)
+    if is_instance_valid(kinemiq_retarget_modifier) and is_instance_valid(rigged_skeleton):
+        # The skinned body mesh moves with its Skeleton3D under the retarget
+        # modifier, so apply team/skin materials to that live subtree.
+        _apply_rigged_materials_recursive(rigged_skeleton, hair_tint)
+    else:
+        _apply_rigged_materials_recursive(rigged_body, hair_tint)
 
 func _apply_rigged_materials_recursive(node: Node, _hair_tint: Color) -> void:
     if node is MeshInstance3D:
