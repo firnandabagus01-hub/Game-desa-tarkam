@@ -557,8 +557,23 @@ func _align_rigged_body_to_ground() -> void:
                     lowest_y = minf(lowest_y, point_in_body.y)
                     found_bounds = true
 
+    # Some imported skinned GLBs report an empty MeshInstance3D AABB even
+    # though their Skeleton3D is valid. In that case use the live ankle/toe
+    # bone transforms as the grounding reference instead of leaving the
+    # character floating at the imported root origin.
+    if not found_bounds and is_instance_valid(rigged_skeleton):
+        var skeleton_to_body := body_inverse * rigged_skeleton.global_transform
+        for bone_name in ["LeftFoot", "LeftToeBase", "RightFoot", "RightToeBase"]:
+            var bone_index := rigged_skeleton.find_bone(bone_name)
+            if bone_index < 0:
+                continue
+            var bone_pose := rigged_skeleton.get_bone_global_pose(bone_index)
+            var point_in_body: Vector3 = skeleton_to_body * bone_pose.origin
+            lowest_y = minf(lowest_y, point_in_body.y)
+            found_bounds = true
+
     if not found_bounds or not is_finite(lowest_y):
-        push_warning("TARKAM SORE: batas bawah mesh humanoid tidak dapat dihitung; offset model tidak diubah.")
+        push_warning("TARKAM SORE: batas bawah mesh dan tulang kaki humanoid tidak dapat dihitung; offset model tidak diubah.")
         return
 
     rigged_ground_offset = -lowest_y
