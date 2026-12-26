@@ -10,7 +10,6 @@ func _run_contract_checks() -> void:
     var game: Variant = MAIN_SCENE.instantiate()
     root.add_child(game)
     await process_frame
-    await physics_frame
 
     if not is_instance_valid(game.player) or not is_instance_valid(game.ball) or not is_instance_valid(game.camera):
         push_error("TEST FAILED: match scene did not create player, ball and camera")
