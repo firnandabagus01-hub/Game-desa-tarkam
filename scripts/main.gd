@@ -854,14 +854,13 @@ func _update_dribble(delta: float) -> void:
     if speed < 0.35 or dribble_touch_time > 0.0:
         return
 
-    # A dribble is a forward foot tap, not a spring that attracts the ball
-    # toward the player's feet. Only touch a ball already in the forward lane.
-    var forward := -player.global_transform.basis.z
-    forward.y = 0.0
-    forward = forward.normalized()
-    var right := player.global_transform.basis.x
-    right.y = 0.0
-    right = right.normalized()
+    # Use the actual travel heading rather than the smoothed visual facing.
+    # This lets the ball follow a turn without being kicked sideways by lagging
+    # character rotation.
+    var forward := Vector3(player.velocity.x, 0.0, player.velocity.z).normalized()
+    if forward.length_squared() < 0.01:
+        return
+    var right := Vector3(-forward.z, 0.0, forward.x)
     var ball_offset := ball.global_position - player.global_position
     ball_offset.y = 0.0
     var forward_distance := ball_offset.dot(forward)
@@ -869,12 +868,14 @@ func _update_dribble(delta: float) -> void:
     if forward_distance < 0.35 or forward_distance > 1.35 or lateral_distance > 0.58:
         return
 
-    # Avoid repeatedly kicking a ball that is already rolling away faster
-    # than the carrier. This keeps the touch cadence responsive and natural.
+    # Add only enough impulse to bring the ball toward a modest lead speed.
+    # A fixed impulse every touch would accumulate and make the ball run away.
     var ball_forward_speed := Vector2(ball.linear_velocity.x, ball.linear_velocity.z).dot(Vector2(forward.x, forward.z))
-    if ball_forward_speed > speed + 1.2:
+    var target_ball_speed := minf(speed * 1.08, 7.2)
+    var speed_gap := target_ball_speed - ball_forward_speed
+    if speed_gap < 0.35:
         return
-    var tap_strength := clampf(0.62 + speed * 0.075, 0.62, 1.15)
+    var tap_strength := clampf(speed_gap * ball.mass * 0.22, 0.08, 0.34)
     ball.apply_central_impulse(forward * tap_strength)
     ball.sleeping = false
     ball_last_touch_home = true
