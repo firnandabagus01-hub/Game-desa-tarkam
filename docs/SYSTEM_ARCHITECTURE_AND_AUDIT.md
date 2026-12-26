@@ -19,7 +19,7 @@ Dokumen ini menjadi sumber acuan arsitektur dan pemeriksaan. Status tidak boleh 
 | 1 | Menu utama | Navigasi berfungsi; mulai hanya jika roster valid; kembali dari laga aman. | `MenuManager`, `main.tscn`. | Terintegrasi; navigasi sentuh dan layout perangkat perlu uji Android. |
 | 2 | Transisi/loading | Menunjukkan status persiapan, mencegah input ganda, tidak pernah menyisakan layar hitam. | Overlay transisi animasi tampil sebelum setup pertandingan/kick-off; arena tetap dipersiapkan sejak startup (bukan progress loading aset async). | Terintegrasi; durasi dan tampilan perlu uji Android. |
 | 3 | Profil dan simpanan | Data tim/pemain valid, tersimpan atomik, dapat dibaca kembali tanpa tertukar. | `SaveManager`, `TeamData`, `PlayerProfile`. | Tes simpan bernama tersedia; validasi data rusak dan round-trip roster perlu diperluas. |
-| 4 | Pembentukan tim | 5 pemain tiap sisi, 1 kiper + 4 outfield; formasi tidak ditimpa spawn lama. | `main.gd.make_teams()` dan `_apply_team_appearance()`. | Roster kini divalidasi (5 pemain, nomor unik, tepat 1 kiper); slot kiper mengikuti profil walau urutan roster berubah; perlu regression test. |
+| 4 | Pembentukan tim | 5 pemain tiap sisi, 1 kiper + 4 outfield; formasi tidak ditimpa spawn lama. | `main.gd.make_teams()` dan `_apply_team_appearance()`. | Tes scene menguji roster valid, slot GK, spawn formasi, dan pertukaran sisi; perilaku AI role masih perlu skenario lanjutan. |
 | 5 | Karakter 3D | Semua profil menampilkan model konsisten, proporsi dan identitas cocok. | `player_visual.gd`, satu GLB humanoid tersedia; fallback prosedural. | Parsial; satu GLB generik, variasi tubuh/sepatu/slot material masih belum setara target. |
 | 6 | Rig/animasi | Locomotion dan aksi saling sinkron; pose kembali normal; tidak melayang/jatuh permanen. | `AnimationDriver` + `PlayerVisual`; GLB Walk/Run, idle dan aksi prosedural. | Tes tulang/kurva ada; animasi final, foot contact, fall/recover visual perlu verifikasi. |
 | 7 | Kontrol pemain | Joystick lokal, deadzone, batas diagonal, reset saat lepas, gerak kamera-relatif. | `virtual_joystick.gd`, `_physics_process()`. | Regression test joystick tersedia; sentuhan multi-finger dan feel Android belum terbukti. |
@@ -31,12 +31,12 @@ Dokumen ini menjadi sumber acuan arsitektur dan pemeriksaan. Status tidak boleh 
 | 13 | Lapangan | Garis, gawang, collision, batas dan geometri aturan konsisten. | `village_environment.gd`; batas di `main.gd`. | Arena aktif; ukuran batas dan garis harus tetap disinkronkan lewat tes. |
 | 14 | Lingkungan kampung | Rumah/gang/kebun, warung, pohon, penonton, suasana sore tanpa menutupi lapangan. | Dibangun prosedural saat startup oleh `TarkamVillageEnvironment`. | Terintegrasi; geometri sederhana, kualitas visual/FPS belum dinilai di HP. |
 | 15 | Aturan laga | Gol, bola keluar, restart, kick-off, babak, jam pertandingan tidak ganda. | `main.gd` + `MatchFlowController`. | Alur dasar aktif; modul `MatchRules` terpisah tidak terhubung. Edge-case perlu test. |
-| 16 | HUD pertandingan | Skor/jam/pemain aktif/tombol terbaca di berbagai ukuran layar. | CanvasLayer dan `_layout_hud()`. | Terintegrasi; posisi tombol/area aman dan tabrakan kontrol belum otomatis diuji. |
+| 16 | HUD pertandingan | Skor/jam/pemain aktif/tombol terbaca di berbagai ukuran layar. | CanvasLayer dan `_layout_hud()`. | Tes menguji handler, mode serang/bertahan, tombol tahan, dan overlap; safe-area serta sentuhan nyata masih perlu uji Android. |
 | 17 | Audio | Cue sesuai aksi; ambience hidup hanya saat laga; volume tersimpan. | `AudioManager`, menu slider. | Terintegrasi; uji perangkat, lifecycle, dan volume perlu dilakukan. |
-| 18 | Pause/hasil/rematch | Pause menghentikan input/fisika/jam; resume pulihkan state; rematch reset semua state. | Panel pause/hasil dan fungsi main. | Ada jalur utama; tombol kembali ke menu dari pause belum tersedia pada audit. |
-| 19 | Android/performa | Landscape, safe-area, kontrol responsif, FPS/memori stabil. | Godot Compatibility renderer; orientation landscape. | CI tidak membuktikan sentuhan, FPS, panas, atau black screen di perangkat. |
+| 18 | Pause/hasil/rematch | Pause menghentikan input/fisika/jam; resume pulihkan state; rematch reset semua state. | Panel pause/hasil, kembali ke menu, rematch, dan Android focus/back handler. | Jalur pause/resume dan lifecycle diuji headless; alur hasil/rematch perlu skenario integrasi tambahan. |
+| 19 | Android/performa | Landscape, safe-area, kontrol responsif, FPS/memori stabil. | Godot Compatibility renderer; orientation landscape; app focus loss dan Back ditangani. | Setting landscape/lifecycle diuji headless; CI tidak membuktikan start, safe-area, sentuhan, FPS, panas, atau black screen di perangkat. |
 | 20 | Tutorial/cara bermain | Menjelaskan joystick, tombol aksi, pergantian pemain, skill, aturan dan tujuan laga. | `show_tutorial()` kini menjelaskan joystick, kamera, aksi serang/bertahan, sprint, aturan, dan jeda. | Terintegrasi; keterbacaan dan layout perlu uji Android. |
-| 21 | Pengujian/regresi | Setiap kontrak punya tes yang gagal bila perilaku rusak. | Godot headless + SaveManager, animasi/skill reset, joystick, match flow, geometry, roster/formation, possession, dan HUD. | Cakupan masih perlu diperluas untuk AI, rules last-touch/restart, dan transisi scene. |
+| 21 | Pengujian/regresi | Setiap kontrak punya tes yang gagal bila perilaku rusak. | Godot headless + SaveManager, animasi/skill reset, joystick, match flow, geometry, roster/formation, possession, HUD, tutorial, dan match transition. | Cakupan masih perlu diperluas untuk AI, rules last-touch/restart, dan visual Android. |
 
 ## Perbaikan audit langsung
 
@@ -53,15 +53,15 @@ Dokumen ini menjadi sumber acuan arsitektur dan pemeriksaan. Status tidak boleh 
 
 ## Bug/pekerjaan terbuka yang diketahui
 
-- Tidak ada layar loading/transisi khusus antara menu, persiapan pertandingan, dan arena.
+- Transisi persiapan pertandingan sudah ada; belum ada progress loading aset asinkron saat boot karena arena masih dibangun saat startup.
 - `main.gd` masih menjadi pengelola terlalu banyak subsistem; kontrak state perlu dites sebelum refactor besar.
 - `MatchManager` dan `MatchRules` merupakan implementasi paralel yang tidak dipakai oleh pertandingan aktif. Hindari dua sumber kebenaran untuk skor/jam/aturan.
 - Modul AI/player/ball controller tambahan tidak otomatis memengaruhi game aktif karena AI utama berjalan di `main.gd`.
-- Kontrol aksi kini punya tes koneksi handler, mode serang/bertahan, release tombol tahan, dan overlap tombol; sentuhan Android, safe-area, dan kamera multi-touch tetap belum terbukti.
+- Kontrol aksi punya tes koneksi handler, mode serang/bertahan, release tombol tahan, dan overlap tombol; sentuhan Android, safe-area, dan kamera multi-touch tetap belum terbukti.
 - AI belum diuji terhadap metrik jarak pemain, tabrakan bola, pergantian chaser, atau penumpukan di sekitar bola.
 - Model GLB aktif hanya satu model dasar dengan Walk/Run; tidak ada klip Idle skeletal asli. Sepatu, material jersey terpisah, variasi model dan animasi aksi authored masih perlu dikerjakan.
 - Kiper masih menggunakan penyelamatan prosedural; belum ada tangkapan tangan/animasi dive skeletal yang memadai.
-- Aturan bola keluar/gol memakai geometri koordinat yang kini memiliki tes batas penuh-bola; skenario last-touch, pantulan tiang/mistar, corner dan goal kick masih perlu regression test khusus.
+- Aturan bola keluar/gol memakai geometri koordinat dengan tes penuh-bola, tiang/mistar, dan garis samping; skenario restart corner/goal kick serta last-touch pada skenario pertandingan masih perlu regression test.
 - Tidak ada bukti runtime Android untuk keluhan layar hitam/jatuh, kualitas latar, orientasi saat start, FPS, atau panas.
 
 ## Urutan penyelesaian
@@ -71,7 +71,7 @@ Dokumen ini menjadi sumber acuan arsitektur dan pemeriksaan. Status tidak boleh 
 3. Audit dan perbaiki HUD/control routing serta kamera/touch gesture.
 4. Audit AI dan fisika dengan skenario deterministik dan assertions posisi/jarak.
 5. Selesaikan jalur animasi/karakter dan konsistensi collision-proporsi.
-6. Selesaikan presentasi arena, loading, pause/result, audio dan performa.
+6. Selesaikan presentasi arena, boot/loading aset, audio dan performa.
 7. Jalankan Godot headless regression saja selama fase perbaikan. Android APK workflow hanya dijalankan manual setelah sistem disetujui siap; tidak ada build APK otomatis selama audit bug.
 
 ## Aturan status
