@@ -5,7 +5,7 @@ const MATCH_CONFIG = preload("res://scripts/tarkam/data/match_config.gd")
 const TEAM_DATA = preload("res://scripts/tarkam/data/team_data.gd")
 const PLAYER_PROFILE = preload("res://scripts/tarkam/data/player_profile.gd")
 const MATCH_FLOW = preload("res://scripts/tarkam/gameplay/match_flow_controller.gd")
-var active_game: Node
+var active_game: Variant
 
 func _initialize() -> void:
     call_deferred("_run_contract")
@@ -19,7 +19,7 @@ func _send_touch(position: Vector2, finger: int, pressed: bool) -> void:
     event.index = finger
     event.pressed = pressed
     event.position = position
-    active_game.call("_input", event)
+    active_game._input(event)
 
 func _send_drag(position: Vector2, finger: int) -> void:
     var event := InputEventScreenDrag.new()
@@ -525,9 +525,11 @@ func _run_contract() -> void:
     # Keep the joystick held while a second finger presses SPRINT to verify true multitouch.
     var joystick_center: Vector2 = _viewport_center(game.joystick)
     var joystick_touch_point: Vector2 = game.joystick.get_global_transform_with_canvas() * (game.joystick.size * 0.5 + Vector2(0, -game.joystick.radius))
+    var joystick_hit: bool = game._control_contains_viewport_point(game.joystick, joystick_touch_point)
+    print("JOYSTICK ROUTER CHECK: hit=", joystick_hit, " active=", game.match_controls_enabled, " visible=", game.joystick.is_visible_in_tree(), " size=", game.joystick.size, " point=", joystick_touch_point)
     _send_touch(joystick_touch_point, 40, true)
     if game.move_axis.y >= -0.99:
-        push_error("TEST FAILED: main touch router did not move joystick upward; finger=%d axis=%s viewport=%s" % [game.joystick.finger_id, game.move_axis, joystick_touch_point])
+        push_error("TEST FAILED: main touch router did not move joystick upward; finger=%d axis=%s viewport=%s hit=%s" % [game.joystick.finger_id, game.move_axis, joystick_touch_point, joystick_hit])
         game.free()
         quit(1)
         return
