@@ -366,6 +366,7 @@ func _switch_player() -> void:
             best_intercept_score = intercept_score
             candidate = actor
     if candidate == null:
+        game_message = "TIDAK ADA PEMAIN YANG BISA DIGANTI"
         return
     player = candidate
     player_animation = player.get_node("AnimationDriver") as TarkamAnimationDriver
@@ -759,7 +760,11 @@ func _on_sprint_up():
     sprinting = pressure_mode
 
 func _on_shoot():
-    if pending_ball_contact_time > 0.0 or player.global_position.distance_to(ball.global_position) > 2.15:
+    if pending_ball_contact_time > 0.0:
+        game_message = "TUNGGU TENDANGAN SEBELUMNYA"
+        return
+    if not is_instance_valid(player) or not is_instance_valid(ball) or player.global_position.distance_to(ball.global_position) > 2.15:
+        game_message = "DEKATI BOLA UNTUK MENEMBAK"
         return
     var target = Vector3(0, 0, home_attack_sign * 20.0) - ball.global_position
     target.y = 0
@@ -899,7 +904,11 @@ func _resolve_ball_contact(delta: float) -> void:
     pending_ball_contact_label = ""
 
 func _on_pass():
-    if pending_ball_contact_time > 0.0 or player.global_position.distance_to(ball.global_position) > 2.15:
+    if pending_ball_contact_time > 0.0:
+        game_message = "TUNGGU TENDANGAN SEBELUMNYA"
+        return
+    if not is_instance_valid(player) or not is_instance_valid(ball) or player.global_position.distance_to(ball.global_position) > 2.15:
+        game_message = "DEKATI BOLA UNTUK UMPAN"
         return
     var best_receiver: CharacterBody3D
     var best_score := -INF
