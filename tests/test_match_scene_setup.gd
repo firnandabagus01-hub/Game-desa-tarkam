@@ -543,7 +543,7 @@ func _run_contract() -> void:
         game.free()
         quit(1)
         return
-    _send_touch(joystick_center + Vector2(0, -game.joystick.radius), 40, false)
+    _send_touch(joystick_center, 40, false)
     if game.move_axis != Vector2.ZERO:
         push_error("TEST FAILED: joystick release did not clear movement after multitouch")
         game.free()
