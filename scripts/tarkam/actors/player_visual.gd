@@ -599,6 +599,17 @@ func _hide_named_footwear(root: Node) -> void:
             (child as MeshInstance3D).visible = false
         _hide_named_footwear(child)
 
+func _find_foot_bone(side: String) -> String:
+    if rigged_skeleton == null:
+        return ""
+    var wanted := side.to_lower() + "foot"
+    for bone_index in range(rigged_skeleton.get_bone_count()):
+        var candidate := rigged_skeleton.get_bone_name(bone_index).to_lower()
+        candidate = candidate.replace(" ", "").replace("_", "").replace("-", "").replace(":", "")
+        if candidate.ends_with(wanted):
+            return rigged_skeleton.get_bone_name(bone_index)
+    return ""
+
 func _ensure_barefoot_attachments() -> void:
     if rigged_skeleton == null:
         return
@@ -606,17 +617,22 @@ func _ensure_barefoot_attachments() -> void:
     skin_material.albedo_color = skin_color
     skin_material.roughness = 0.88
     for side in ["Left", "Right"]:
-        var bone_index := rigged_skeleton.find_bone(side + "Foot")
-        if bone_index < 0:
+        var foot_bone := _find_foot_bone(side)
+        if foot_bone.is_empty():
+            push_warning("TARKAM SORE: tulang telapak %s tidak ditemukan; kaki GLB asli dipertahankan." % side)
             continue
         var attachment_name := "TarkamBare" + side + "Foot"
         var attachment := rigged_skeleton.get_node_or_null(attachment_name) as BoneAttachment3D
         if attachment == null:
             attachment = BoneAttachment3D.new()
             attachment.name = attachment_name
-            attachment.bone_name = side + "Foot"
+            attachment.bone_name = foot_bone
             rigged_skeleton.add_child(attachment)
-            var foot := MeshInstance3D.new()
+        else:
+            attachment.bone_name = foot_bone
+        var foot := attachment.get_node_or_null("BareFoot") as MeshInstance3D
+        if foot == null:
+            foot = MeshInstance3D.new()
             foot.name = "BareFoot"
             var foot_mesh := SphereMesh.new()
             foot_mesh.radius = 0.105
@@ -624,22 +640,11 @@ func _ensure_barefoot_attachments() -> void:
             foot.mesh = foot_mesh
             foot.scale = Vector3(0.78, 0.62, 1.55)
             foot.position = Vector3(0.0, -0.015, 0.075)
-            foot.material_override = skin_material
             attachment.add_child(foot)
-            for toe_index in range(4):
-                var toe := MeshInstance3D.new()
-                toe.name = "Toe_%d" % toe_index
-                var toe_mesh := SphereMesh.new()
-                toe_mesh.radius = 0.027 - float(toe_index) * 0.002
-                toe_mesh.height = toe_mesh.radius * 1.6
-                toe.mesh = toe_mesh
-                toe.position = Vector3((float(toe_index) - 1.5) * 0.035, -0.018, 0.17)
-                toe.material_override = skin_material
-                attachment.add_child(toe)
-        else:
-            for part in attachment.get_children():
-                if part is MeshInstance3D:
-                    part.material_override = skin_material
+        foot.material_override = skin_material
+        for part in attachment.get_children():
+            if part is MeshInstance3D:
+                part.material_override = skin_material
 
 func _apply_rigged_materials_recursive(node: Node, _hair_tint: Color) -> void:
     if node is MeshInstance3D:
