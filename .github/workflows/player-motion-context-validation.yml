@@ -68,3 +68,10 @@ jobs:
           set -o pipefail
           timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_skill_pose_variants.gd 2>&1 | tee /tmp/skill-pose-variants.log
           grep -F "NINE FOOTBALL SKILL POSES PASS" /tmp/skill-pose-variants.log
+
+      - name: Test skill animation contact applies ball impulse on physics tick
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_skill_contact_sync.gd 2>&1 | tee /tmp/skill-contact-sync.log
+          grep -F "SKILL CONTACT MARKER PHYSICS SYNC PASS" /tmp/skill-contact-sync.log
