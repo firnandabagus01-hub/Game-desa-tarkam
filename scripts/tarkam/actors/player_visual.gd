@@ -188,6 +188,10 @@ func set_appearance(age_group: int, tint: Color, secondary_tint: Color = Color("
             _clear_kinemiq_retarget()
             rigged_body.queue_free()
             rigged_body = null
+            jersey_number_front = null
+            jersey_number_back = null
+            jersey_front_attachment = null
+            jersey_back_attachment = null
             rigged_model_active = false
             rigged_animation_player = null
             rigged_skeleton = null
