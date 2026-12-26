@@ -853,6 +853,11 @@ func _update_dribble(delta: float) -> void:
     var speed := Vector2(player.velocity.x, player.velocity.z).length()
     if speed < 0.35 or dribble_touch_time > 0.0:
         return
+    # Avoid forcing a full skeleton pose update on every moving frame when the
+    # ball is nowhere near the controlled player. The generous broad-phase
+    # radius still covers a fully extended leg plus the validated toe-contact lane.
+    if player.global_position.distance_to(ball.global_position) > 1.75:
+        return
 
     # A dribble touch must happen at a live animated toe/foot position.
     # Never pull the ball merely because it sits somewhere in front of the
