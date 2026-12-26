@@ -991,10 +991,10 @@ func _orbit_camera(delta_pointer: Vector2) -> void:
     camera_yaw -= delta_pointer.x * 0.006
     camera_pitch = clampf(camera_pitch + delta_pointer.y * 0.004, deg_to_rad(16.0), deg_to_rad(48.0))
 
-func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
+func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
     var closest: CharacterBody3D
     var best_distance := INF
-    var team_key := 1 if chasing_team else 0
+    var team_key := 1 if is_home_team else 0
     for entry in team:
         var candidate: CharacterBody3D = entry["node"]
         if candidate == player or candidate.get_meta("keeper", false):
@@ -1021,7 +1021,7 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
             break
     # When the controlled home player already has the ball, nearby teammates
     # should open passing lanes instead of crowding the same ball carrier.
-    var controlled_player_has_ball := chasing_team and ball_last_touch_home and is_instance_valid(player) and player.global_position.distance_to(ball.global_position) <= 1.15
+    var controlled_player_has_ball := is_home_team and ball_last_touch_home and is_instance_valid(player) and player.global_position.distance_to(ball.global_position) <= 1.15
     if controlled_player_has_ball:
         closest = null
     if is_instance_valid(closest):
@@ -1050,7 +1050,7 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
                     recovery_animation.play_action(TarkamAnimationDriver.Motion.RECOVER, 0.48)
             continue
         var home: Vector3 = entry["home"]
-        var team_attack_sign := home_attack_sign if chasing_team else -home_attack_sign
+        var team_attack_sign := home_attack_sign if is_home_team else -home_attack_sign
         var player_role := str(bot.get_meta("position_name", "MF"))
         var target = home
         if bot.get_meta("keeper", false):
@@ -1072,10 +1072,10 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
             target.y = 0.08
             target.x = clampf(target.x, -10.0, 10.0)
             target.z = clampf(target.z, -19.0, 19.0)
-        elif ball_last_touch_home == chasing_team:
+        elif ball_last_touch_home == is_home_team:
             # Teammates without the ball create forward and diagonal passing options.
             # The attack direction follows the active half; teams exchange ends at halftime.
-            var attack_sign := home_attack_sign if chasing_team else -home_attack_sign
+            var attack_sign := home_attack_sign if is_home_team else -home_attack_sign
             # Preserve each player's natural lane while shifting the support shape
             # toward the ball; stagger depth so runners do not form one flat line.
             var lane_bias := signf(home.x) * 1.25
@@ -1094,9 +1094,9 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
         else:
             # After possession is lost, the closest player counter-presses while
             # teammates take distinct goal-side marks and close the passing lanes.
-            var defending_half := ball.global_position.z * (home_attack_sign if chasing_team else -home_attack_sign) < 0.0
+            var defending_half := ball.global_position.z * (home_attack_sign if is_home_team else -home_attack_sign) < 0.0
             if defending_half:
-                var opponents: Array[Dictionary] = away_team if chasing_team else home_team
+                var opponents: Array[Dictionary] = away_team if is_home_team else home_team
                 var marked_opponent: CharacterBody3D
                 var mark_score := INF
                 var own_goal := Vector3(0, 0, -team_attack_sign * 20.5)
@@ -1146,9 +1146,9 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
         if direction.length() > 0.8:
             direction = direction.normalized()
             var opponent_scale := 1.0
-            if not chasing_team and match_config != null:
+            if not is_home_team and match_config != null:
                 opponent_scale = [0.88, 1.0, 1.18][clampi(match_config.difficulty - 1, 0, 2)]
-            var ai_speed := (3.1 if chasing_team else 2.8) * opponent_scale
+            var ai_speed := (3.1 if is_home_team else 2.8) * opponent_scale
             bot.velocity.x = move_toward(bot.velocity.x, direction.x * ai_speed, 9.0 * delta)
             bot.velocity.z = move_toward(bot.velocity.z, direction.z * ai_speed, 9.0 * delta)
         else:
@@ -1173,9 +1173,9 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
         var facing_ball := -bot.global_transform.basis.z
         var to_ball := ball.global_position - bot.global_position
         to_ball.y = 0.0
-        var can_challenge: bool = not bot.get_meta("keeper", false) and ball_last_touch_home != chasing_team and tackle_timer <= 0.0 and tackle_distance < 1.0 and ball.global_position.y < 0.60 and ball.linear_velocity.length() < 3.6 and to_ball.length_squared() > 0.01 and facing_ball.dot(to_ball.normalized()) > 0.20
+        var can_challenge: bool = not bot.get_meta("keeper", false) and ball_last_touch_home != is_home_team and tackle_timer <= 0.0 and tackle_distance < 1.0 and ball.global_position.y < 0.60 and ball.linear_velocity.length() < 3.6 and to_ball.length_squared() > 0.01 and facing_ball.dot(to_ball.normalized()) > 0.20
         if can_challenge:
-            var clearance_direction := Vector3(0, 0, home_attack_sign if chasing_team else -home_attack_sign)
+            var clearance_direction := Vector3(0, 0, home_attack_sign if is_home_team else -home_attack_sign)
             var side_pressure := signf(bot.global_position.x - ball.global_position.x) * 0.18
             clearance_direction.x = side_pressure
             ball.apply_central_impulse(clearance_direction.normalized() * 3.2 + Vector3.UP * 0.28)
@@ -1185,14 +1185,14 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
             var tackle_animation := bot.get_node_or_null("AnimationDriver")
             if tackle_animation != null and tackle_animation.has_method("play_action"):
                 tackle_animation.play_action(TarkamAnimationDriver.Motion.TACKLE, 0.42)
-            ball_last_touch_home = chasing_team
+            ball_last_touch_home = is_home_team
         var kick_cooldown := maxf(0.0, float(ai_kick_cooldowns.get(bot_id, 0.0)) - delta)
         ai_kick_cooldowns[bot_id] = kick_cooldown
         if bot == closest and kick_cooldown <= 0.0 and bot.global_position.distance_to(ball.global_position) < 1.45 and ball.linear_velocity.length() < 2.0:
             # Choose a forward receiver using progress, passing distance and available space.
             var best_receiver: CharacterBody3D
             var best_receiver_score := -INF
-            var opposing_team: Array[Dictionary] = away_team if chasing_team else home_team
+            var opposing_team: Array[Dictionary] = away_team if is_home_team else home_team
             for teammate_entry in team:
                 var teammate: CharacterBody3D = teammate_entry["node"]
                 if teammate == bot or teammate.get_meta("keeper", false):
@@ -1228,12 +1228,12 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
                 attack_direction = Vector3(0, 0, goal_z) - ball.global_position
             attack_direction.y = 0
             if attack_direction.length_squared() > 0.01:
-                var kick_power := 5.2 if is_pass else (5.0 if chasing_team else 5.5)
+                var kick_power := 5.2 if is_pass else (5.0 if is_home_team else 5.5)
                 ball.apply_central_impulse(attack_direction.normalized() * kick_power + Vector3.UP * (0.65 if is_pass else 1.0))
                 var bot_animation := bot.get_node_or_null("AnimationDriver")
                 if bot_animation != null and bot_animation.has_method("play_action"):
                     bot_animation.play_action(TarkamAnimationDriver.Motion.PASS if is_pass else TarkamAnimationDriver.Motion.SHOOT, 0.48 if is_pass else 0.62)
-                ball_last_touch_home = chasing_team
+                ball_last_touch_home = is_home_team
                 ai_kick_cooldowns[bot_id] = 0.9
         # Route AI locomotion through its AnimationDriver as well as player actions.
         # Directly calling BodyVisual.set_locomotion() was overwritten on the next
@@ -1270,7 +1270,7 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
                 if clear_direction.length_squared() < 0.01:
                     clear_direction = Vector3(0, 0, team_attack_sign)
                 ball.linear_velocity = clear_direction * 7.0 + Vector3.UP * 1.8
-                ball_last_touch_home = chasing_team
+                ball_last_touch_home = is_home_team
                 keeper_save_cooldowns[keeper_id] = 1.25
                 var keeper_animation := bot.get_node_or_null("AnimationDriver")
                 if keeper_animation != null and keeper_animation.has_method("play_action"):
