@@ -701,6 +701,29 @@ func show_player() -> void:
     add_button.disabled = team.players.size() >= 5
     _button("KEMBALI", show_home)
 
+func _goalkeeper_count(replacement_index: int = -1, replacement_position: String = "") -> int:
+    var count := 0
+    for i in range(team.players.size()):
+        var profile: PlayerProfile = team.players[i]
+        if profile == null:
+            continue
+        var position := replacement_position if i == replacement_index else profile.position_name
+        if position == "GK":
+            count += 1
+    return count
+
+func _has_valid_roster() -> bool:
+    if team == null or team.players.size() != 5 or _goalkeeper_count() != 1:
+        return false
+    var jersey_numbers: Dictionary = {}
+    for profile in team.players:
+        if profile == null or profile.player_name.strip_edges().is_empty():
+            return false
+        if jersey_numbers.has(profile.jersey_number):
+            return false
+        jersey_numbers[profile.jersey_number] = true
+    return true
+
 func _save_existing_player(index: int, name_input: LineEdit, age_option: OptionButton, position_option: OptionButton, number_input: SpinBox, skin_option: OptionButton, hair_option: OptionButton) -> void:
     if index < 0 or index >= team.players.size():
         return
@@ -709,6 +732,10 @@ func _save_existing_player(index: int, name_input: LineEdit, age_option: OptionB
         _set_status("Nama pemain tidak boleh kosong.")
         return
     var new_number := int(number_input.value)
+    var new_position := ["GK", "DF", "MF", "FW"][clampi(position_option.selected, 0, 3)]
+    if _goalkeeper_count(index, new_position) != 1:
+        _set_status("Tim wajib memiliki tepat satu penjaga gawang.")
+        return
     for i in range(team.players.size()):
         if i != index and team.players[i] != null and team.players[i].jersey_number == new_number:
             _set_status("Nomor punggung sudah dipakai pemain lain.")
@@ -716,7 +743,7 @@ func _save_existing_player(index: int, name_input: LineEdit, age_option: OptionB
     var profile: PlayerProfile = team.players[index]
     profile.player_name = new_name
     profile.age_group = clampi(age_option.selected, 0, 2)
-    profile.position_name = ["GK", "DF", "MF", "FW"][position_option.selected]
+    profile.position_name = new_position
     profile.jersey_number = new_number
     profile.skin_tone = clampi(skin_option.selected, 0, 3)
     profile.hair_style = clampi(hair_option.selected, 0, 2)
@@ -740,10 +767,15 @@ func _add_player() -> void:
         if existing != null and existing.jersey_number == jersey:
             _set_status("Nomor punggung tersebut sudah digunakan.")
             return
+    var new_position := ["GK", "DF", "MF", "FW"][clampi(position_select.selected, 0, 3)]
+    var resulting_goalkeepers := _goalkeeper_count() + (1 if new_position == "GK" else 0)
+    if resulting_goalkeepers != 1:
+        _set_status("Tim wajib memiliki tepat satu penjaga gawang.")
+        return
     var profile: PlayerProfile = PLAYER_SCRIPT.new()
     profile.player_name = player_name
     profile.age_group = clampi(age_select.selected, PlayerProfile.AgeGroup.CHILD, PlayerProfile.AgeGroup.ADULT)
-    profile.position_name = ["GK", "DF", "MF", "FW"][position_select.selected]
+    profile.position_name = new_position
     profile.jersey_number = jersey
     profile.skin_tone = clampi(skin_select.selected, 0, 3)
     profile.hair_style = clampi(hair_select.selected, 0, 2)
@@ -859,8 +891,8 @@ func _on_difficulty_selected(index: int) -> void:
     selected_difficulty = clampi(index + 1, 1, 3)
 
 func _start_match() -> void:
-    if team.players.size() != 5:
-        _set_status("Tim harus memiliki tepat 5 pemain sebelum bertanding.")
+    if not _has_valid_roster():
+        _set_status("Susunan tim harus berisi 5 pemain, nomor punggung unik, dan tepat satu kiper.")
         show_player()
         return
     var config: MatchConfig = MATCH_SCRIPT.new()
