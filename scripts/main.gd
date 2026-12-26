@@ -71,6 +71,13 @@ var pending_ball_contact_time := 0.0
 var pending_ball_impulse := Vector3.ZERO
 var pending_ball_contact_label := ""
 var dribble_touch_time := 0.0
+var transition_layer: CanvasLayer
+var transition_overlay: ColorRect
+var transition_title: Label
+var transition_status: Label
+var transition_spinner: Label
+var transition_tween: Tween
+var match_start_pending := false
 
 func _ready():
     match_flow = MATCH_FLOW_SCRIPT.new()
@@ -96,6 +103,7 @@ func _ready():
     make_teams()
     make_camera()
     make_hud()
+    _create_transition_overlay()
     update_score()
     var menu_manager = get_node_or_null("MenuLayer/MenuManager")
     if menu_manager != null:
@@ -103,6 +111,81 @@ func _ready():
         menu_manager.audio_volume_changed.connect(audio_manager.set_master_volume)
         audio_manager.set_master_volume(menu_manager.selected_audio_volume)
     set_physics_process(false)
+
+func _create_transition_overlay() -> void:
+    transition_layer = CanvasLayer.new()
+    transition_layer.layer = 20
+    add_child(transition_layer)
+
+    transition_overlay = ColorRect.new()
+    transition_overlay.name = "MatchLoadingTransition"
+    transition_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    transition_overlay.color = Color("#101a1b")
+    transition_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+    transition_overlay.visible = false
+    transition_layer.add_child(transition_overlay)
+
+    var center := CenterContainer.new()
+    center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    transition_overlay.add_child(center)
+
+    var content := VBoxContainer.new()
+    content.alignment = BoxContainer.ALIGNMENT_CENTER
+    content.add_theme_constant_override("separation", 12)
+    center.add_child(content)
+
+    transition_spinner = Label.new()
+    transition_spinner.text = "◌"
+    transition_spinner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    transition_spinner.add_theme_font_size_override("font_size", 52)
+    transition_spinner.add_theme_color_override("font_color", Color("#ffbd72"))
+    transition_spinner.custom_minimum_size = Vector2(64, 64)
+    transition_spinner.pivot_offset = Vector2(32, 32)
+    content.add_child(transition_spinner)
+
+    transition_title = Label.new()
+    transition_title.text = "MENYIAPKAN PERTANDINGAN"
+    transition_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    transition_title.add_theme_font_size_override("font_size", 22)
+    transition_title.add_theme_color_override("font_color", Color("#fff0d4"))
+    content.add_child(transition_title)
+
+    transition_status = Label.new()
+    transition_status.text = "FORMASI  •  LAPANGAN  •  BOLA"
+    transition_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    transition_status.add_theme_font_size_override("font_size", 12)
+    transition_status.add_theme_color_override("font_color", Color("#e4d6c4"))
+    content.add_child(transition_status)
+
+func _show_match_transition(title_text: String, status_text: String) -> void:
+    if not is_instance_valid(transition_overlay):
+        return
+    if is_instance_valid(transition_tween):
+        transition_tween.kill()
+    transition_title.text = title_text
+    transition_status.text = status_text
+    transition_spinner.rotation = 0.0
+    transition_spinner.scale = Vector2.ONE
+    transition_overlay.modulate.a = 1.0
+    transition_overlay.visible = true
+    transition_tween = create_tween().set_loops()
+    transition_tween.tween_property(transition_spinner, "rotation", TAU, 0.9).from(0.0)
+    transition_tween.tween_property(transition_spinner, "scale", Vector2(1.08, 1.08), 0.42).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+    transition_tween.tween_property(transition_spinner, "scale", Vector2.ONE, 0.42).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+func _hide_match_transition() -> void:
+    if not is_instance_valid(transition_overlay):
+        match_start_pending = false
+        return
+    if is_instance_valid(transition_tween):
+        transition_tween.kill()
+    var fade := create_tween()
+    fade.tween_property(transition_overlay, "modulate:a", 0.0, 0.24)
+    fade.finished.connect(func() -> void:
+        transition_overlay.visible = false
+        transition_overlay.modulate.a = 1.0
+        match_start_pending = false
+    )
 
 func material(color: Color, roughness := 0.9) -> StandardMaterial3D:
     var m = StandardMaterial3D.new()
@@ -1371,10 +1454,20 @@ func _reset_ball_to(position: Vector3) -> void:
     ball.global_position = position
 
 func _on_match_requested(config: MatchConfig) -> void:
-    _restore_first_half_ends()
-    home_attack_sign = -1.0
+    if match_start_pending:
+        return
+    match_start_pending = true
     match_config = config
     var menu_manager = get_node_or_null("MenuLayer/MenuManager")
+    if menu_manager != null:
+        menu_manager.visible = false
+    _show_match_transition("MENYIAPKAN PERTANDINGAN", "FORMASI  •  LAPANGAN  •  BOLA")
+    await get_tree().process_frame
+    if not is_inside_tree():
+        match_start_pending = false
+        return
+    _restore_first_half_ends()
+    home_attack_sign = -1.0
     if menu_manager != null and menu_manager.team != null:
         _apply_team_appearance(menu_manager.team)
         active_team_name = str(menu_manager.team.team_name).to_upper()
@@ -1397,10 +1490,9 @@ func _on_match_requested(config: MatchConfig) -> void:
     match_flow.start_match()
     audio_manager.start_ambience()
     audio_manager.play_cue("whistle")
-    if menu_manager != null:
-        menu_manager.visible = false
     set_physics_process(true)
     _start_restart("KICK OFF", true, Vector3(0, 0.20, 0))
+    _hide_match_transition()
 
 func _apply_team_appearance(team_data: TeamData) -> void:
     var formation_positions: Array[Vector3] = []
