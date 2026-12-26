@@ -127,3 +127,10 @@ Do not mark the game complete based only on source changes or a successful GitHu
 
 - Ditambahkan tes otomatis untuk memastikan rotasi tulang kembali ke pose dasar setelah aksi berakhir dan kurva fase tendangan memiliki titik awal/akhir nol serta puncak yang benar.
 - Workflow Godot menjalankan tes ini setelah tes SaveManager. Hasil tes pada commit baru menunggu CI.
+
+
+## Sinkronisasi kontak bola dan tendangan — 2026-12-26
+
+- Puncak pose kontak kaki pada animasi umpan dan tembakan kini diposisikan sesuai rasio waktu tunda impuls bola terhadap durasi aksi (umpan sekitar 0,43; tembakan sekitar 0,40).
+- Kurva kontak memakai fase naik dan follow-through terpisah agar posisi kontak tidak terlambat dari pelepasan impuls.
+- Tes regresi memeriksa kedua puncak kontak tersebut. Ini validasi matematis kurva, bukan bukti visual tendangan di perangkat Android.
