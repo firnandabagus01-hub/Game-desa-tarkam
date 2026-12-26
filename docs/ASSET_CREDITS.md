@@ -9,6 +9,11 @@ Semua aset harus gratis tanpa biaya atau billing. Jangan menyalin aset ke proyek
 | Base Bodies (12 humanoids) | https://vinish.dev/free-3d-models/base-bodies | CC BY 4.0 | Integration scaffold committed; GLBs not yet downloaded | 65-bone rig, separate eyes/teeth/brows/hair materials, 4 starter clips; four male variants are referenced by the loader. Required attribution is in the fetch script. |
 | Animation Library (143 clips) | https://vinish.dev/free-3d-models/animation-library | CC BY 4.0 | Candidate only | Requires attribution; inspect each clip; no assumption of football-specific moves. |
 | KinemIQ Free Game Animations | https://github.com/Kinemiq/free-game-animations | CC0 1.0 (as stated by repository) | Candidate only | Generic locomotion/reactions; not a substitute for football clips. |
+| Free mocap pack 05: Soccer — Anderson Rohr | https://andersonrohr.gumroad.com/l/mocap_pack5 | Free commercial use; no attribution; no standalone redistribution | Candidate only | 21 FBX clips at 60 fps, including dribble, side-foot/power/penalty kicks, goalkeeper saves, defending and celebrations. Free checkout is $0+; obtain and inspect the actual archive before integration. |
+
+## Football animation candidate — not yet integrated
+
+Anderson Rohr's Soccer pack is the strongest currently identified football-specific motion source: 21 FBX clips at 60 fps. The creator states that personal and commercial use is free, attribution is not required, and standalone redistribution/repackaging is prohibited. Use only after obtaining the archive through the $0 checkout (never enter payment details or pay), verifying the bundled terms and file hashes, and testing the source skeleton against the game's KinemIQ 66-bone target. Keep only the imported/retargeted animation data needed inside the game; do not redistribute the original pack as a standalone download. No clip from this pack is currently committed or enabled in the game.
 
 ## Integration gate
 
