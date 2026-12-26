@@ -447,7 +447,12 @@ func _layout_hud() -> void:
     _place_hud_button("TEKEL", right, bottom, primary_size, primary_size)
     _place_hud_button("PRESS", right - button_size - gap, bottom + 5.0, button_size, button_size)
     _place_hud_button("SAPU", right, bottom - button_size - gap, button_size, button_size)
-    _place_hud_button("GANTI", right - button_size - gap, bottom - button_size - gap, button_size, button_size)
+    var switch_x := right - button_size * 2.0 - gap * 2.0
+    var switch_y := bottom - button_size - gap
+    if portrait:
+        switch_x = width - margin - button_size
+        switch_y = margin + 58.0
+    _place_hud_button("GANTI", switch_x, switch_y, button_size, button_size)
     _place_hud_button("SLIDE", right - button_size - gap, bottom - button_size * 2.0 - gap * 2.0, button_size, button_size)
     _place_hud_button("SPRINT", margin + joystick_size * 0.72, height - margin - joystick_size - 70.0, 66.0, 66.0)
     control_mode_label.position = Vector2(right - button_size - gap, bottom - button_size * 2.0 - gap * 2.0 - 24.0)
