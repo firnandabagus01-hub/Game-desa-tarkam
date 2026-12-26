@@ -22,7 +22,7 @@ jobs:
       - name: Checkout integration branch
         uses: actions/checkout@v4
         with:
-          ref: feat/pack05-runtime-retarget
+          ref: feat/authored-player-heads
 
       - name: Download private mocap source
         env:
@@ -90,3 +90,4 @@ jobs:
         run: |
           rm -rf assets/_ci_mocap_pack05
           rm -f "${RUNNER_TEMP}/Tarkam-Soccer-Mocap-Evaluation.zip"
+
