@@ -108,7 +108,7 @@ jobs:
         run: |
           set -o pipefail
           godot --headless --verbose --path . --script tests/test_match_scene_setup.gd 2>&1 | tee /tmp/godot-match-scene-tests.log
-          if ! grep -F "PASS: roster, physics, AI, rules/restarts, HUD, Android lifecycle, halftime, rematch and menu." /tmp/godot-match-scene-tests.log; then
+          if ! grep -F "PASS: roster, physics, dribble touch lane, AI, rules/restarts, HUD, Android lifecycle, halftime, rematch and menu." /tmp/godot-match-scene-tests.log; then
             exit 1
           fi
 
