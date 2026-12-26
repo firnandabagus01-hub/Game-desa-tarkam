@@ -29,8 +29,20 @@ func _run_contract() -> void:
         team.players.append(profile)
     team.players[4].position_name = "GK"
     menu_manager.team = team
+    menu_manager.show_tutorial()
+    if menu_manager.page.get_child_count() < 7:
+        push_error("TEST FAILED: tutorial page did not render its control/rules sections")
+        game.free()
+        quit(1)
+        return
+    menu_manager.show_home()
     var config: Variant = MATCH_CONFIG.new()
     game._on_match_requested(config)
+    if not game.transition_overlay.visible:
+        push_error("TEST FAILED: match preparation transition was not shown")
+        game.free()
+        quit(1)
+        return
     await process_frame
     await process_frame
 
