@@ -369,8 +369,8 @@ func _setup_kinemiq_retarget() -> bool:
         )
     # Restore the now-consistent Skin resources only after both skeletons
     # have completed their Humanoid renaming.
-    _restore_kinemiq_skin_binds(source_skin_bindings, source_mapping)
-    _restore_kinemiq_skin_binds(target_skin_bindings, target_mapping, source_mapping)
+    _restore_kinemiq_skin_binds(source_skin_bindings, kinemiq_source_skeleton, source_mapping)
+    _restore_kinemiq_skin_binds(target_skin_bindings, rigged_skeleton, target_mapping, source_mapping)
 
     source_player.root_node = source_player.get_path_to(kinemiq_source_scene)
     var animation_root := source_player.get_node_or_null(source_player.root_node)
@@ -518,12 +518,12 @@ func _detach_kinemiq_skin_binds(root: Node) -> Array[Dictionary]:
             "mesh": mesh,
             "skin": mesh.skin.duplicate() as Skin
         })
-        mesh.skin = null
-    return detached
-
-
-func _restore_kinemiq_skin_binds(detached: Array[Dictionary],
-        bone_mapping: Dictionary, alias_mapping: Dictionary = {}) -> void:
+     func _restore_kinemiq_skin_binds(detached: Array[Dictionary],
+        skeleton: Skeleton3D, bone_mapping: Dictionary,
+        alias_mapping: Dictionary = {}) -> void:
+    if not is_instance_valid(skeleton):
+        push_error("TARKAM SORE: skeleton tujuan Skin bind tidak valid.")
+        return
     var old_to_profile: Dictionary = {}
     for profile_name in bone_mapping:
         old_to_profile[str(bone_mapping[profile_name])] = str(profile_name)
@@ -535,9 +535,18 @@ func _restore_kinemiq_skin_binds(detached: Array[Dictionary],
         if not is_instance_valid(mesh) or remapped_skin == null:
             continue
         for bind_index in range(remapped_skin.get_bind_count()):
-            var old_name := remapped_skin.get_bind_name(bind_index)
-            if old_to_profile.has(old_name):
-                remapped_skin.set_bind_name(bind_index, str(old_to_profile[old_name]))
+            var old_name := str(remapped_skin.get_bind_name(bind_index))
+            var target_name := str(old_to_profile.get(old_name, old_name))
+            var target_bone_index := skeleton.find_bone(target_name)
+            if target_bone_index < 0:
+                push_error("TARKAM SORE: Skin bind tidak memiliki pasangan pada skeleton tujuan: " + old_name)
+                continue
+            # Use explicit skeleton indices rather than retaining imported
+            # named binds. This avoids stale legacy aliases surviving a GLB
+            # Skin resource restore or a later skeleton reparent.
+            remapped_skin.set_bind_bone(bind_index, target_bone_index)
+            remapped_skin.set_bind_name(bind_index, "")
+        mesh.skin = remapped_skinname]))
         mesh.skin = remapped_skin
 
 
