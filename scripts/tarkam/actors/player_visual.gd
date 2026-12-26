@@ -298,6 +298,7 @@ func _apply_rigged_materials_recursive(node: Node, _hair_tint: Color) -> void:
                 if existing_override is ShaderMaterial and existing_override.get_meta("tarkam_atlas_recolor", false):
                     (existing_override as ShaderMaterial).set_shader_parameter("team_color", shirt_color)
                     (existing_override as ShaderMaterial).set_shader_parameter("skin_tone_color", skin_color)
+                    (existing_override as ShaderMaterial).set_shader_parameter("hair_color", _hair_tint)
                     continue
 
                 var source_material := mesh_instance.mesh.surface_get_material(surface)
@@ -317,6 +318,7 @@ shader_type spatial;
 uniform sampler2D base_color_texture : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec4 team_color : source_color = vec4(0.08, 0.28, 0.92, 1.0);
 uniform vec4 skin_tone_color : source_color = vec4(0.72, 0.49, 0.34, 1.0);
+uniform vec4 hair_color : source_color = vec4(0.08, 0.06, 0.05, 1.0);
 uniform sampler2D normal_texture : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform bool use_normal_texture = false;
 uniform float normal_depth = 1.0;
@@ -348,8 +350,16 @@ void fragment() {
     vec3 shaded_skin_color = skin_tone_color.rgb * (0.55 + luminance * 0.85);
     vec3 skin_adjusted = mix(atlas_rgb, shaded_skin_color, skin_mask);
 
+    // Warm dark-brown atlas islands are hair; neutral dark shorts remain intact.
+    float hair_mask = smoothstep(0.06, 0.14, saturation)
+        * smoothstep(0.015, 0.065, warm_bias)
+        * (1.0 - smoothstep(0.15, 0.25, luminance));
+    vec3 shaded_hair_color = hair_color.rgb * (0.45 + luminance * 0.85);
+    vec3 hair_adjusted = mix(atlas_rgb, shaded_hair_color, hair_mask);
+    vec3 skin_and_hair_adjusted = mix(hair_adjusted, shaded_skin_color, skin_mask);
+
     vec3 shaded_team_color = team_color.rgb * (0.50 + luminance * 0.95);
-    ALBEDO = mix(skin_adjusted, shaded_team_color, shirt_mask);
+    ALBEDO = mix(skin_and_hair_adjusted, shaded_team_color, shirt_mask);
     ALPHA = texel.a;
     ROUGHNESS = material_roughness;
     METALLIC = material_metallic;
@@ -365,6 +375,7 @@ void fragment() {
                 recolor_material.set_shader_parameter("base_color_texture", standard.albedo_texture)
                 recolor_material.set_shader_parameter("team_color", shirt_color)
                 recolor_material.set_shader_parameter("skin_tone_color", skin_color)
+                recolor_material.set_shader_parameter("hair_color", _hair_tint)
                 recolor_material.set_shader_parameter("material_roughness", standard.roughness)
                 recolor_material.set_shader_parameter("material_metallic", standard.metallic)
                 recolor_material.set_shader_parameter("use_normal_texture", standard.normal_enabled and standard.normal_texture != null)
