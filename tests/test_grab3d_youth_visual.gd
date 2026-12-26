@@ -43,7 +43,7 @@ func _run_variants() -> void:
                 return
 
         var imported_meshes: Array[MeshInstance3D] = []
-        visual._collect_rigged_meshes(visual.rigged_body, imported_meshes)
+        visual._collect_rigged_meshes(visual.rigged_skeleton, imported_meshes)
         var skinned_mesh_count := 0
         print("GRAB3D MESH COUNT ", body_variant, ": ", imported_meshes.size())
         for mesh_instance in imported_meshes:
