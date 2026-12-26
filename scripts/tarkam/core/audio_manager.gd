@@ -5,15 +5,18 @@ class_name TarkamAudioManager
 
 var effect_player: AudioStreamPlayer
 var ambience_player: AudioStreamPlayer
+var audio_output_available := true
 
 func _ready() -> void:
+    audio_output_available = DisplayServer.get_name() != "headless"
     effect_player = AudioStreamPlayer.new()
     effect_player.volume_db = linear_to_db(maxf(master_volume, 0.001))
     add_child(effect_player)
     ambience_player = AudioStreamPlayer.new()
     ambience_player.name = "VillageCrowdAmbience"
     ambience_player.volume_db = linear_to_db(maxf(master_volume * 0.045, 0.001))
-    ambience_player.stream = _make_crowd_ambience()
+    if audio_output_available:
+        ambience_player.stream = _make_crowd_ambience()
     add_child(ambience_player)
 
 func set_master_volume(value: float) -> void:
@@ -25,6 +28,8 @@ func set_master_volume(value: float) -> void:
         ambience_player.volume_db = linear_to_db(maxf(master_volume * 0.045, 0.001))
 
 func start_ambience() -> void:
+    if not audio_output_available:
+        return
     if is_instance_valid(ambience_player) and not ambience_player.playing:
         ambience_player.play()
 
@@ -58,7 +63,7 @@ func _make_crowd_ambience() -> AudioStreamWAV:
     return stream
 
 func play_cue(cue: String) -> void:
-    if not is_instance_valid(effect_player):
+    if not audio_output_available or not is_instance_valid(effect_player):
         return
     var settings := _cue_settings(cue)
     if settings.is_empty():
