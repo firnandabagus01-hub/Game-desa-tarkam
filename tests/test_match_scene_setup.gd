@@ -148,6 +148,26 @@ func _run_contract() -> void:
 
     game._layout_hud()
     print("TRACE: ball and formation checks passed")
+    # A controlled player with the ball should make teammates spread out;
+    # when possession is lost, one home AI should take the defensive chase.
+    game.ball_last_touch_home = true
+    game.player.global_position = game.ball.global_position + Vector3(0.0, -0.12, 0.55)
+    game.ai_chaser_ids.erase(1)
+    await physics_frame
+    if game.ai_chaser_ids.has(1):
+        push_error("TEST FAILED: home AI crowded the controlled player who already had the ball")
+        game.free()
+        quit(1)
+        return
+    game.player.global_position = Vector3(8.0, 0.08, 8.0)
+    game.ball_last_touch_home = false
+    await physics_frame
+    if not game.ai_chaser_ids.has(1):
+        push_error("TEST FAILED: defending home AI did not assign a ball chaser")
+        game.free()
+        quit(1)
+        return
+
     game.ball_last_touch_home = true
     game._refresh_control_mode(true)
     var attacking_buttons := ["UMPAN", "TEMBAK", "TEROBOS", "SKILL", "LAMBUNG"]
@@ -280,5 +300,5 @@ func _run_contract() -> void:
         return
 
     game.free()
-    print("PASS: roster, pitch/ball physics, HUD, Android pause/back, possession and halftime swap.")
+    print("PASS: roster, physics, AI spacing, HUD, Android lifecycle and halftime flow.")
     quit(0)
