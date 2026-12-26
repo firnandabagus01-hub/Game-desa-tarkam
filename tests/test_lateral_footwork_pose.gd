@@ -36,15 +36,21 @@ func _run_test() -> void:
     var right_base_pose := visual.rigged_skeleton.get_bone_pose_rotation(right_index)
     visual.set_movement_context(Vector3(4.0, 0.0, 0.0), Vector3(0.0, 0.0, -1.0), false, false)
     await process_frame
+    await process_frame
     var rightward_left_pose := visual.rigged_skeleton.get_bone_pose_rotation(left_index)
     var rightward_right_pose := visual.rigged_skeleton.get_bone_pose_rotation(right_index)
+    print("LATERAL RIGHT STATE ", visual.movement_lateral, " / walk=", visual.walk_amount, " / action=", visual.action_pose_id)
+    print("LATERAL RIGHT POSE ", rightward_left_pose.get_euler(), " / ", rightward_right_pose.get_euler())
 
     visual.rigged_skeleton.set_bone_pose_rotation(left_index, left_base_pose)
     visual.rigged_skeleton.set_bone_pose_rotation(right_index, right_base_pose)
     visual.set_movement_context(Vector3(-4.0, 0.0, 0.0), Vector3(0.0, 0.0, -1.0), false, false)
     await process_frame
+    await process_frame
     var leftward_left_pose := visual.rigged_skeleton.get_bone_pose_rotation(left_index)
     var leftward_right_pose := visual.rigged_skeleton.get_bone_pose_rotation(right_index)
+    print("LATERAL LEFT STATE ", visual.movement_lateral, " / walk=", visual.walk_amount, " / action=", visual.action_pose_id)
+    print("LATERAL LEFT POSE ", leftward_left_pose.get_euler(), " / ", leftward_right_pose.get_euler())
 
     if not _expect(rightward_left_pose.angle_to(leftward_left_pose) > 0.01, "Left upper-leg pose must mirror between right and left movement."):
         return
