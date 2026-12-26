@@ -97,9 +97,10 @@ func _draw() -> void:
             var angle := -2.9 + float(leaf) * 0.58
             var tip := Vector2(tx + cos(angle) * 78.0, trunk_top + sin(angle) * 50.0)
             var mid := Vector2(tx + cos(angle) * 39.0, trunk_top + sin(angle) * 24.0)
+            var perpendicular := Vector2(-sin(angle), cos(angle)) * 12.0
             draw_colored_polygon(PackedVector2Array([
-                Vector2(tx + 8, trunk_top) * scale_xy, Vector2(mid.x - 12, mid.y - 5) * scale_xy,
-                tip * scale_xy, Vector2(mid.x + 10, mid.y + 8) * scale_xy
+                Vector2(tx + 8, trunk_top) * scale_xy, (mid - perpendicular) * scale_xy,
+                tip * scale_xy, (mid + perpendicular) * scale_xy
             ]), Color("#1b3329", 0.95))
 
     # A small warung with a hand-painted sign.
