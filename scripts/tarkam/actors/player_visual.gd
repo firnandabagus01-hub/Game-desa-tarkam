@@ -45,6 +45,7 @@ var rigged_base_position := Vector3.ZERO
 var rigged_base_rotation := Vector3.ZERO
 var rigged_idle_breathing := true
 var rigged_idle_phase := 0.0
+var rigged_gait_phase := 0.0
 var rigged_skeleton: Skeleton3D
 var rigged_hair_attachment: BoneAttachment3D
 var rigged_hair_style_root: Node3D
@@ -1266,6 +1267,18 @@ func _process(delta: float) -> void:
             var breath := sin(rigged_idle_phase)
             rigged_body.position = rigged_base_position + Vector3.UP * (0.004 + breath * 0.003)
             rigged_body.rotation = rigged_base_rotation + Vector3(0.0, 0.0, sin(rigged_idle_phase * 0.5) * 0.008)
+        elif action_pose_id < 0 and walk_amount > 0.02:
+            # Secondary body weight shift keeps the imported gait from reading as
+            # a perfectly rigid mechanical loop. Root translation remains physics-owned.
+            rigged_gait_phase += delta * lerpf(5.0, 12.0, walk_amount)
+            var gait_sway := sin(rigged_gait_phase)
+            var gait_bounce := absf(cos(rigged_gait_phase * 2.0))
+            rigged_body.position = rigged_base_position + Vector3.UP * gait_bounce * 0.004 * walk_amount
+            rigged_body.rotation = rigged_base_rotation + Vector3(
+                0.0,
+                gait_sway * 0.012 * walk_amount,
+                cos(rigged_gait_phase) * 0.014 * walk_amount
+            )
         else:
             rigged_body.position = rigged_base_position
             rigged_body.rotation = rigged_base_rotation
