@@ -90,3 +90,6 @@ Do not mark the game complete based only on source changes or a successful GitHu
 - README sebelumnya memuat karakter literal `\\n` sehingga bagian panduan aset tampil sebagai satu baris panjang; struktur Markdown sudah diperbaiki.
 - Status implementasi karakter pada dokumen ini diperbarui agar membedakan satu GLB yang tersedia dari varian dan animasi yang belum selesai.
 - CI yang sukses hanya membuktikan import, parse skrip, headless launch, dan ekspor APK debug; bukan pengujian visual, kontrol sentuh, atau performa perangkat.
+
+- Shader pewarnaan atlas kostum sekarang mencoba mewarnai area kain netral abu-abu tingkat terang-menengah saja; area kulit hangat, rambut cokelat, dan celana gelap dipertahankan melalui mask warna/luminansi. Ini adalah pendekatan awal berbasis atlas, bukan pemisahan material fisik; hasil visual akhir tetap menunggu pemeriksaan pada perangkat Android.
+- Bentuk daun pohon pada ilustrasi menu diperbaiki dengan offset tegak lurus agar poligon tidak saling menyilang dan gagal ditriangulasi.
