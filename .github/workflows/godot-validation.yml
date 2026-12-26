@@ -68,6 +68,6 @@ jobs:
         run: |
           set -o pipefail
           godot --headless --path . --script tests/test_player_animation.gd 2>&1 | tee /tmp/godot-animation-tests.log
-          if ! grep -F "PASS: action bone pose restores base rotation" /tmp/godot-animation-tests.log; then
+          if ! grep -F "PASS: action leg/spine poses restore their base rotations" /tmp/godot-animation-tests.log; then
             exit 1
           fi
