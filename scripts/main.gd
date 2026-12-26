@@ -1226,7 +1226,37 @@ func _restore_first_half_ends() -> void:
             actor.rotation.y = wrapf(actor.rotation.y + PI, -PI, PI)
     home_attack_sign = -1.0
 
+func _reset_team_runtime_state() -> void:
+    for roster in [home_team, away_team]:
+        for entry in roster:
+            var actor: CharacterBody3D = entry["node"]
+            if not is_instance_valid(actor):
+                continue
+            actor.velocity = Vector3.ZERO
+            actor.set_meta("fall_time", 0.0)
+            actor.set_meta("skill_bite_time", 0.0)
+            actor.set_meta("skill_bite_target", actor.global_position)
+            var animation := actor.get_node_or_null("AnimationDriver")
+            if animation != null and animation.has_method("reset_motion"):
+                animation.call("reset_motion")
+            var skills := actor.get_node_or_null("SkillController")
+            if skills != null and skills.has_method("reset_state"):
+                skills.call("reset_state")
+    ai_kick_cooldowns.clear()
+    ai_tackle_cooldowns.clear()
+    keeper_save_cooldowns.clear()
+    ai_chaser_ids.clear()
+    tackle_cooldown = 0.0
+    header_cooldown = 0.0
+    pending_ball_contact_time = 0.0
+    pending_ball_impulse = Vector3.ZERO
+    pending_ball_contact_label = ""
+    dribble_touch_time = 0.0
+    move_axis = Vector2.ZERO
+    _clear_control_holds()
+
 func _reset_for_kickoff(awarded_home: bool = true) -> void:
+    _reset_team_runtime_state()
     for entry in home_team:
         var actor: CharacterBody3D = entry["node"]
         actor.global_position = entry["home"]
@@ -1313,6 +1343,7 @@ func _on_match_requested(config: MatchConfig) -> void:
     home_score = 0
     away_score = 0
     _reset_match_stats()
+    _reset_team_runtime_state()
     update_score()
     for entry in home_team:
         var home_actor: CharacterBody3D = entry["node"]
@@ -1433,6 +1464,7 @@ func _restart_match() -> void:
     home_score = 0
     away_score = 0
     _reset_match_stats()
+    _reset_team_runtime_state()
     update_score()
     var current_is_in_team := false
     for entry in home_team:
@@ -1459,6 +1491,7 @@ func _return_to_menu() -> void:
     home_attack_sign = -1.0
     audio_manager.stop_ambience()
     set_physics_process(false)
+    _reset_team_runtime_state()
     match_flow.clock_running = false
     match_flow.phase = TarkamMatchFlowController.Phase.PRE_MATCH
     restart_countdown = 0.0
