@@ -41,6 +41,7 @@ func _run_test() -> void:
     skills._physics_process(0.016)
     if not _expect(skills.ball_action_applied and not skills.ball_action_ready, "Skill impulse must resolve once on the physics tick."):
         return
+    await physics_frame
     if not _expect(ball.linear_velocity.length_squared() > 0.001 and not ball.sleeping, "Physics tick must apply and wake the ball."):
         return
 
