@@ -476,7 +476,10 @@ func _check_runtime_humanoid_retarget() -> void:
                 " source=", source_rotation,
                 " target=", target_rotation,
                 " target_rest=", rest_rotation)
-            if not target_rotation.is_equal_approx(Quaternion.IDENTITY):
+            var rest_delta := target_rotation.angle_to(rest_rotation)
+            print("RETARGET REST DELTA ", filename, " ", profile_name,
+                " radians=", rest_delta)
+            if rest_delta > 0.015:
                 changed_bones += 1
         if changed_bones < 2:
             _fail("Retarget: pose target tidak berubah pada anggota gerak untuk " + filename)
