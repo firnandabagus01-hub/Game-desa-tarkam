@@ -63,10 +63,10 @@ func _run() -> void:
     camera.make_current()
 
     for index in range(MALE_VARIANTS.size()):
-        _add_head_preview(0, index, MALE_VARIANTS[index], index, 1.05)
+        await _add_head_preview(0, index, MALE_VARIANTS[index], index, 1.05)
 
     for index in range(FEMALE_VARIANTS.size()):
-        _add_head_preview(1, index, FEMALE_VARIANTS[index], index + 6, -1.05)
+        await _add_head_preview(1, index, FEMALE_VARIANTS[index], index + 6, -1.05)
 
     for _frame in range(12):
         await process_frame
@@ -92,8 +92,8 @@ func _run() -> void:
     quit(0)
 
 func _add_head_preview(body_group: int, face_index: int, variant: Dictionary, slot: int, row_y: float) -> void:
-    var visual = VISUAL_SCRIPT.new() as Node3D
-    if visual == null:
+    var visual = VISUAL_SCRIPT.new()
+    if visual == null or not visual is Node3D:
         failures += 1
         return
     preview_world.add_child(visual)
@@ -144,7 +144,7 @@ func _add_head_preview(body_group: int, face_index: int, variant: Dictionary, sl
     caption.rotation.y = PI
     caption.position = Vector3(slot_x, row_y - 0.62, 0.15)
     preview_world.add_child(caption)
-    visuals.append(visual)
+    visuals.append(visual as Node3D)
 
 func _collect_meshes(node: Node, output: Array[MeshInstance3D]) -> void:
     if node is MeshInstance3D:
