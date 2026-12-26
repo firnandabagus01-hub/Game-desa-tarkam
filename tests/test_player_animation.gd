@@ -189,8 +189,9 @@ func _run_tests() -> void:
     driver.visual = replay_probe
     driver.motion = ANIMATION_DRIVER.Motion.PASS
     driver.action_time = 0.0
-    driver.action_duration = 0.1
-    driver._process(0.11)
+    driver.action_duration = 0.2
+    driver._process(0.05)
+    driver._process(0.16)
     driver.motion = ANIMATION_DRIVER.Motion.IDLE
     driver._process(0.05)
     driver.motion = ANIMATION_DRIVER.Motion.PASS
