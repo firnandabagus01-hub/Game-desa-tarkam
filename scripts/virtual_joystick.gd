@@ -41,7 +41,7 @@ func update_axis(pos: Vector2):
     if offset.length() > radius:
         offset = offset.normalized() * radius
     knob = offset
-    var normalized_offset := offset / maxf(radius, 1.0)
+    var normalized_offset: Vector2 = offset / maxf(radius, 1.0)
     var magnitude := normalized_offset.length()
     if magnitude <= deadzone:
         axis = Vector2.ZERO
