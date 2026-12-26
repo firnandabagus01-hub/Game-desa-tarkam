@@ -23,6 +23,8 @@ All models below are static GLB meshes with embedded textures, published under C
 | Young Boy Character | Short brown hair; lightly stylized young face | https://mint.gg/free-3d-models/young-boy-character |
 | Teenage Boy Character | Side-swept brown hair; teen face | https://mint.gg/free-3d-models/teenage-boy-character |
 | Teenage Girl Character | Distinct teen face and hairstyle | https://mint.gg/free-3d-models/teenage-girl-character |
+| Teenage Boy Head | Separate head-and-neck bust; swept-back brown-gray hair | https://mint.gg/free-3d-models/teenage-boy-head |
+| Teenage Girl Head | Separate head-and-neck bust; long straight center-parted brown hair | https://mint.gg/free-3d-models/teenage-girl-head |
 
 ## License
 
