@@ -28,7 +28,7 @@ This document tracks code integration separately from final runtime verification
 - Procedural locomotion, acceleration, turning, and action poses for pass, shot, tackle, and skills.
 - Tackle action has a cooldown; hit opponents enter a temporary fall state and play a recovery pose before returning to AI movement.
 - Nine skill entries: Step Over, Body Feint, Roulette, Elastico, Rainbow Flick, Heel Flick, Nutmeg, Bicycle Kick, and Power Shot.
-- All nine skill entries now have distinct procedural body/footwork arcs rather than the earlier grouped poses. Skills trigger color-coded expanding glow bursts and their ball impulse is queued from the same action-timeline contact marker, then applied on the physics tick. These poses are still procedural, not nine authored football mocap clips.
+- All nine skill entries now have distinct procedural body/footwork arcs rather than the earlier grouped poses. The new regression verifies all nine poses are different. Skills trigger color-coded expanding glow bursts and their ball impulse is queued from the same action-timeline contact marker, then applied on the physics tick; a dedicated regression passes. These poses are still procedural, not nine authored football mocap clips.
 - Original procedural offline sound cues for whistle, kick, tackle, goal, and skill actions.
 - A quiet, generated village crowd ambience loop plays during matches and stops when returning to the main menu.
 - Master audio volume is adjustable from settings and saved locally for future sessions.
@@ -209,7 +209,7 @@ Development continues on branch feat/player-motion-and-head-integration, based o
 - AI movement now uses smoother acceleration/deceleration, stronger reversal response, improved turning, and a chase sprint for the selected ball chaser at longer distances.
 - AnimationDriver now passes measured horizontal velocity, facing direction, sprint intent, and possession state to the visual layer. Possession selects the authored dribble loop ahead of generic sprint when the player is carrying the ball.
 - Rigged and procedural visuals receive a counter-lean while turning; stride cadence and amplitude respond to sprint/dribble context.
-- Latest targeted workflow 51996592503 passed: project import/script parsing, possession locomotion, turning context, walk/run hysteresis, acceleration, braking, reversal, and contact synchronization across controlled-player pass/tackle, AI shot/tackle, and goalkeeper dive/save.
+- Latest targeted workflow 51997031163 passed: project import/script parsing, possession locomotion, turning context, walk/run hysteresis, acceleration, braking, reversal, and contact synchronization across controlled-player pass/tackle, AI shot/tackle, and goalkeeper dive/save.
 - Player pass, through/lofted pass, clearance, and charged shot use one-shot action-timeline contact events. AI kicks, AI tackles, goalkeeper saves, and controlled-player tackles now use the same event-driven path. Ball impulses and opponent knockback are applied on the physics tick after the marker, with a short timer fallback if the marker cannot arrive.
 - Contact markers are currently timed points on the AnimationDriver action timeline, not authored keyframes embedded in the source clips. They are synchronized and regression-tested, but can still be refined against actual clip poses.
 
