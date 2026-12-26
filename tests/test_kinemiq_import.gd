@@ -543,14 +543,21 @@ func _check_production_player_visual_retarget() -> void:
         return
     if visual.rigged_skeleton.get_parent() != visual.kinemiq_retarget_modifier:
         _fail("Production visual: target skeleton bukan child langsung modifier")
-    if visual.kinemiq_source_scene.visible:
-        _fail("Production visual: mannequin sumber terlihat dan dapat menggandakan pemain")
+    if not visual.kinemiq_source_scene.visible:
+        _fail("Production visual: source scene harus terlihat agar mesh wajah authored dapat dirender")
     var source_meshes: Array[MeshInstance3D] = []
     _collect_target_meshes_except(
         visual.kinemiq_source_scene, visual.kinemiq_retarget_modifier, source_meshes
     )
-    if not source_meshes.is_empty():
-        _fail("Production visual: mesh mannequin sumber seharusnya dilepas untuk menghemat render dan memori")
+    var retained_face_parts: Dictionary = {}
+    for face_mesh in source_meshes:
+        retained_face_parts[face_mesh.name] = true
+        if face_mesh.skin == null or face_mesh.mesh == null or not face_mesh.visible:
+            _fail("Production visual: mesh wajah authored tidak lengkap/terlihat: " + face_mesh.name)
+    if source_meshes.size() != 2 or not retained_face_parts.has("Eyes") or not retained_face_parts.has("Eyebrows"):
+        _fail("Production visual: hanya mesh wajah authored Eyes dan Eyebrows yang boleh dipertahankan; ditemukan %s" % str(retained_face_parts.keys()))
+    if visual.rigged_skeleton.find_child("FaceDetailAttachment", true, false) != null:
+        _fail("Production visual: procedural face attachment masih terpasang")
     var target_meshes: Array[MeshInstance3D] = []
     _collect_target_meshes(visual.kinemiq_retarget_modifier, target_meshes)
     var bound_meshes := 0
