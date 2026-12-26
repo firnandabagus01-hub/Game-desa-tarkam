@@ -621,7 +621,14 @@ func _refresh_control_mode(force := false) -> void:
     control_mode_refresh = 0.0
     # Keep the action bank stable until a real ball-contact event changes possession.
     # Nearest-player heuristics made controls swap while the ball merely passed nearby.
-    control_mode_home = ball_last_touch_home
+    var next_control_mode_home := ball_last_touch_home
+    if next_control_mode_home != control_mode_home:
+        # A held action can become hidden during a possession transition. Release
+        # its gameplay state here so PRESS/SPRINT cannot remain stuck indefinitely.
+        pressure_mode = false
+        sprint_button_down = false
+        sprinting = false
+    control_mode_home = next_control_mode_home
     if is_instance_valid(control_mode_label):
         control_mode_label.text = "MENYERANG" if control_mode_home else "BERTAHAN"
         control_mode_label.add_theme_color_override("font_color", Color("#9ee6b2") if control_mode_home else Color("#ffbd8b"))
