@@ -3,6 +3,8 @@ class_name TarkamAnimationDriver
 
 enum Motion { IDLE, WALK, RUN, SPRINT, DRIBBLE, PASS, SHOOT, TACKLE, SKILL, FALL, RECOVER, HEADER, KEEPER_CATCH, KEEPER_DIVE, SOMERSAULT }
 
+signal action_contact(action: Motion)
+
 @export var visual_path: NodePath
 @export var movement_speed_walk := 2.0
 @export var movement_speed_run := 4.0
@@ -18,6 +20,8 @@ var movement_sprinting := false
 var movement_has_ball := false
 var action_time := 0.0
 var action_duration := 0.35
+var action_contact_time := -1.0
+var action_contact_fired := false
 var action_motion: Motion = Motion.IDLE
 var authored_action_motion: Motion = Motion.IDLE
 var authored_action_started := false
@@ -52,11 +56,13 @@ func set_motion_from_speed(speed: float, has_ball: bool, sprinting: bool):
     else:
         motion = Motion.RUN
 
-func play_action(action: Motion, duration := 0.4):
+func play_action(action: Motion, duration := 0.4, contact_time := -1.0):
     action_motion = action
     motion = action
     action_duration = maxf(duration, 0.05)
     action_time = 0.0
+    action_contact_time = clampf(contact_time, 0.0, action_duration) if contact_time >= 0.0 else -1.0
+    action_contact_fired = false
 
 func reset_motion() -> void:
     motion = Motion.IDLE
@@ -66,6 +72,8 @@ func reset_motion() -> void:
     movement_has_ball = false
     action_time = 0.0
     action_duration = 0.35
+    action_contact_time = -1.0
+    action_contact_fired = false
     authored_action_motion = Motion.IDLE
     authored_action_started = false
     authored_action_visual_id = 0
@@ -91,6 +99,9 @@ func _process(delta: float):
     motion_time += delta
     if motion in [Motion.PASS, Motion.SHOOT, Motion.TACKLE, Motion.SKILL, Motion.FALL, Motion.RECOVER, Motion.HEADER, Motion.KEEPER_CATCH, Motion.KEEPER_DIVE, Motion.SOMERSAULT]:
         action_time += delta
+        if not action_contact_fired and action_contact_time >= 0.0 and action_time >= action_contact_time:
+            action_contact_fired = true
+            action_contact.emit(motion)
         if action_time >= action_duration:
             if motion == Motion.FALL:
                 motion = Motion.RECOVER
