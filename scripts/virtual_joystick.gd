@@ -16,24 +16,27 @@ func _ready():
     queue_redraw()
 
 func _gui_input(event):
-    if event is InputEventScreenTouch:
-        if event.pressed and finger_id == -1:
-            finger_id = event.index
-            update_axis(event.position)
-        elif not event.pressed and event.index == finger_id:
+    # Touch/mouse event positions are viewport-relative; convert them to this
+    # joystick Control's local space before measuring from its center.
+    var local_event: InputEvent = make_input_local(event)
+    if local_event is InputEventScreenTouch:
+        if local_event.pressed and finger_id == -1:
+            finger_id = local_event.index
+            update_axis(local_event.position)
+        elif not local_event.pressed and local_event.index == finger_id:
             finger_id = -1
             reset_axis()
-    elif event is InputEventScreenDrag and event.index == finger_id:
-        update_axis(event.position)
-    elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-        if event.pressed:
+    elif local_event is InputEventScreenDrag and local_event.index == finger_id:
+        update_axis(local_event.position)
+    elif local_event is InputEventMouseButton and local_event.button_index == MOUSE_BUTTON_LEFT:
+        if local_event.pressed:
             finger_id = 0
-            update_axis(event.position)
+            update_axis(local_event.position)
         else:
             finger_id = -1
             reset_axis()
-    elif event is InputEventMouseMotion and finger_id == 0:
-        update_axis(event.position)
+    elif local_event is InputEventMouseMotion and finger_id == 0:
+        update_axis(local_event.position)
 
 func update_axis(pos: Vector2):
     var center = size * 0.5
