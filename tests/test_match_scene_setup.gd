@@ -773,7 +773,7 @@ func _run_contract() -> void:
     # for this field-player contact contract.
     var test_opponent: CharacterBody3D = game.away_team[1]["node"]
     var opponent_home := test_opponent.global_position
-    test_opponent.global_position = game.player.global_position + Vector3(0.85, 0.0, 0.0)
+    test_opponent.global_position = game.player.global_position + Vector3(0.55, 0.0, 0.0)
     game.ball.global_position = game.player.global_position + Vector3(0.0, 0.2, 4.0)
     game.tackle_cooldown = 0.0
     var unreachable_tackles_before := int(game.match_stats.get("tackles", 0))
