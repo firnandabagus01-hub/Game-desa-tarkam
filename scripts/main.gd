@@ -611,14 +611,14 @@ func _on_clearance() -> void:
     if pending_ball_contact_time > 0.0 or player.global_position.distance_to(ball.global_position) > 2.15:
         game_message = "DEKATI BOLA UNTUK SAPUAN"
         return
-    audio_manager.play_cue("kick")
-    if is_instance_valid(player_animation):
-        player_animation.play_action(TarkamAnimationDriver.Motion.SHOOT, 0.5)
     var clear_direction := Vector3(0.0, 0.0, 1.0)
     if player.global_position.z > 0.0:
         clear_direction.z = -1.0
     if not _queue_ball_contact(clear_direction * 10.0 + Vector3.UP * 1.8, 0.20, "BOLA DISAPU JAUH"):
         return
+    audio_manager.play_cue("kick")
+    if is_instance_valid(player_animation):
+        player_animation.play_action(TarkamAnimationDriver.Motion.SHOOT, 0.5)
 
 func _on_joystick_moved(value: Vector2):
     move_axis = value
@@ -1205,6 +1205,10 @@ func _reset_for_kickoff(awarded_home: bool = true) -> void:
     _start_restart("KICK OFF", awarded_home, Vector3(0, 0.45, 0))
 
 func _start_restart(kind: String, awarded_home: bool, location: Vector3) -> void:
+    # Never carry a delayed kick across a goal, throw-in, corner, or kickoff.
+    pending_ball_contact_time = 0.0
+    pending_ball_impulse = Vector3.ZERO
+    pending_ball_contact_label = ""
     restart_type = kind
     restart_team_home = awarded_home
     restart_countdown = 2.6
