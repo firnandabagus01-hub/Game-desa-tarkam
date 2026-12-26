@@ -1085,7 +1085,7 @@ func _input(event: InputEvent) -> void:
         var viewport_size := get_viewport().get_visible_rect().size
         # Camera orbit is restricted to the open upper-right area, excluding
         # every visible HUD control so UI taps are never consumed as gestures.
-        if event.pressed and camera_touch_index == -1 and event.position.x > viewport_size.x * 0.48 and event.position.y < viewport_size.y * 0.62 and not _is_hud_control_at(event.position):
+        if event.pressed and match_controls_enabled and camera_touch_index == -1 and event.position.x > viewport_size.x * 0.48 and event.position.y < viewport_size.y * 0.62 and not _is_hud_control_at(event.position):
             camera_dragging = true
             camera_touch_index = event.index
             camera_last_pointer = event.position
