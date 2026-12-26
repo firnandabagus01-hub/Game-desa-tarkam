@@ -1478,6 +1478,27 @@ func _on_match_phase_changed(phase: String) -> void:
             result_label.text = "%s\n%s %d - %d MERAH\nTEMBAKAN %d  •  UMPAN %d\nTEKEL %d  •  SKILL %d" % [outcome, active_team_name, home_score, away_score, int(match_stats.get("shots", 0)), int(match_stats.get("passes", 0)), int(match_stats.get("tackles", 0)), int(match_stats.get("skills", 0))]
             result_panel.visible = true
 
+func _notification(what: int) -> void:
+    if what not in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
+        return
+    move_axis = Vector2.ZERO
+    _clear_control_holds()
+    camera_dragging = false
+    camera_touch_index = -1
+    if is_instance_valid(match_flow) and match_flow.phase in [TarkamMatchFlowController.Phase.FIRST_HALF, TarkamMatchFlowController.Phase.SECOND_HALF]:
+        _toggle_pause()
+
+func _unhandled_key_input(event: InputEvent) -> void:
+    if not event.is_action_pressed("ui_cancel"):
+        return
+    if match_flow.phase in [TarkamMatchFlowController.Phase.FIRST_HALF, TarkamMatchFlowController.Phase.SECOND_HALF]:
+        _toggle_pause()
+    elif match_flow.phase == TarkamMatchFlowController.Phase.PAUSED:
+        _resume_match()
+    else:
+        return
+    get_viewport().set_input_as_handled()
+
 func _toggle_pause() -> void:
     if match_flow.phase not in [TarkamMatchFlowController.Phase.FIRST_HALF, TarkamMatchFlowController.Phase.SECOND_HALF]:
         return
