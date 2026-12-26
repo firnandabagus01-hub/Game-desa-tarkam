@@ -533,6 +533,12 @@ func _check_production_player_visual_retarget() -> void:
         _fail("Production visual: man-slim rigged body tidak aktif")
         visual.queue_free()
         return
+    if not visual.rigged_ground_aligned:
+        _fail("Production visual: kaki model belum disejajarkan dengan bidang tanah")
+    elif not is_finite(visual.rigged_ground_offset) or absf(visual.rigged_ground_offset) > 1.0:
+        _fail("Production visual: offset grounding model tidak valid: %s" % str(visual.rigged_ground_offset))
+    else:
+        print("PASS: production humanoid ground alignment offset=", visual.rigged_ground_offset)
     if not is_instance_valid(visual.kinemiq_retarget_modifier):
         _fail("Production visual: KinemIQ RetargetModifier3D tidak aktif")
         visual.queue_free()
