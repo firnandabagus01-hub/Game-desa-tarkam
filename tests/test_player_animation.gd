@@ -10,6 +10,7 @@ class AuthoredActionProbe:
     var pose_actions: Array[int] = []
     var accept_actions := true
     var locomotion_calls := 0
+    var skill_pose_calls := 0
 
     func play_authored_action(action_name: String, _duration: float) -> bool:
         started_actions.append(action_name)
@@ -20,6 +21,9 @@ class AuthoredActionProbe:
 
     func set_locomotion(_speed: float, _state: String = "") -> void:
         locomotion_calls += 1
+
+    func set_skill_pose(_variant: int, _progress: float) -> void:
+        skill_pose_calls += 1
 
 func _initialize() -> void:
     call_deferred("_run_tests")
@@ -202,6 +206,35 @@ func _run_tests() -> void:
         quit(1)
         return
     fallback_probe.free()
+
+    # Unsupported skills, headers and somersaults must not be faked with
+    # procedural bone poses while their authored clips are unavailable.
+    var unsupported_probe := AuthoredActionProbe.new()
+    driver.visual = unsupported_probe
+    for unsupported_motion in [
+        ANIMATION_DRIVER.Motion.SKILL,
+        ANIMATION_DRIVER.Motion.HEADER,
+        ANIMATION_DRIVER.Motion.SOMERSAULT
+    ]:
+        driver.motion = unsupported_motion
+        driver.action_time = 0.0
+        driver.action_duration = 1.0
+        driver._process(0.05)
+        driver._process(0.05)
+    if unsupported_probe.skill_pose_calls != 0:
+        push_error("TEST FAILED: unsupported skill used procedural pose animation")
+        quit(1)
+        return
+    for pose_action in unsupported_probe.pose_actions:
+        if pose_action >= 0:
+            push_error("TEST FAILED: unsupported football action used a procedural pose")
+            quit(1)
+            return
+    if unsupported_probe.locomotion_calls < 6:
+        push_error("TEST FAILED: unsupported football actions did not preserve locomotion")
+        quit(1)
+        return
+    unsupported_probe.free()
 
     driver.motion = ANIMATION_DRIVER.Motion.SHOOT
     driver.action_time = 0.4
