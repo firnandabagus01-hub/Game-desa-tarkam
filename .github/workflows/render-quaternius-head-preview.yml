@@ -50,3 +50,4 @@ jobs:
           name: quaternius-authored-head-contact-sheet
           path: tools/quaternius_heads_contact_sheet.png
           if-no-files-found: error
+
