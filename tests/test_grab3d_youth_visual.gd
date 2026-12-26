@@ -72,6 +72,28 @@ func _run_variants() -> void:
         var pose_delta := pose_before.origin.distance_to(pose_after.origin) + pose_before.basis.get_rotation_quaternion().angle_to(pose_after.basis.get_rotation_quaternion())
         if not _expect(pose_delta > 0.005, "Body variant %d target skeleton must visibly respond to the retargeted run clip." % body_variant):
             return
+
+        visual.set_locomotion(0.0, "idle")
+        await process_frame
+        if not _expect(visual.rigged_animation_player != null and visual.rigged_animation_player.is_playing() and visual.rigged_animation_name.to_lower().contains("idle"), "Body variant %d must play the retargeted skeletal idle clip." % body_variant):
+            return
+        var idle_bone_names := ["Spine", "Chest", "Head", "LeftUpperArm"]
+        var idle_before: Dictionary = {}
+        for bone_name in idle_bone_names:
+            var idle_index := visual.rigged_skeleton.find_bone(bone_name)
+            idle_before[bone_name] = visual.rigged_skeleton.get_bone_global_pose(idle_index)
+        visual.rigged_animation_player.advance(0.45)
+        await physics_frame
+        await process_frame
+        var idle_pose_delta := 0.0
+        for bone_name in idle_bone_names:
+            var idle_index := visual.rigged_skeleton.find_bone(bone_name)
+            var before_pose: Transform3D = idle_before[bone_name]
+            var after_pose := visual.rigged_skeleton.get_bone_global_pose(idle_index)
+            idle_pose_delta += before_pose.origin.distance_to(after_pose.origin)
+            idle_pose_delta += before_pose.basis.get_rotation_quaternion().angle_to(after_pose.basis.get_rotation_quaternion())
+        if not _expect(idle_pose_delta > 0.0001, "Body variant %d skeletal idle must animate the target spine/arms, not freeze a walk frame." % body_variant):
+            return
         print("GRAB3D BODY VARIANT PASS: ", body_variant, " / ", visual.rigged_body.get_meta("source_path"))
         visual.queue_free()
         await process_frame
