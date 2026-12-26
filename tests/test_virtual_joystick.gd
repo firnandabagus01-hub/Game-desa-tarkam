@@ -59,5 +59,5 @@ func _run_test() -> void:
     assert(joystick.finger_id == -1 and latest_axis[0] == Vector2.ZERO,
         "Focus loss/pause cancellation must release pointer ownership and reset movement.")
 
-    print("PASS: virtual joystick handles multi-touch ownership, local coordinates, release and focus cancellation.")
+    print("PASS: virtual joystick converts viewport touch coordinates, handles multi-touch ownership, release and focus cancellation.")
     quit()
