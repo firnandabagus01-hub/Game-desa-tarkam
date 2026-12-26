@@ -28,7 +28,7 @@ This document tracks code integration separately from final runtime verification
 - Procedural locomotion, acceleration, turning, and action poses for pass, shot, tackle, and skills.
 - Tackle action has a cooldown; hit opponents enter a temporary fall state and play a recovery pose before returning to AI movement.
 - Nine skill entries: Step Over, Body Feint, Roulette, Elastico, Rainbow Flick, Heel Flick, Nutmeg, Bicycle Kick, and Power Shot.
-- Skills trigger color-coded expanding glow bursts in addition to the dedicated procedural player poses and ball/body impulses.
+- All nine skill entries now have distinct procedural body/footwork arcs rather than the earlier grouped poses. Skills trigger color-coded expanding glow bursts and their ball impulse is queued from the same action-timeline contact marker, then applied on the physics tick. These poses are still procedural, not nine authored football mocap clips.
 - Original procedural offline sound cues for whistle, kick, tackle, goal, and skill actions.
 - A quiet, generated village crowd ambience loop plays during matches and stops when returning to the main menu.
 - Master audio volume is adjustable from settings and saved locally for future sessions.
@@ -233,7 +233,7 @@ Development continues on branch feat/player-motion-and-head-integration, based o
 
 1. Finish the latest targeted CI run for the player and AI movement changes.
 2. Review the head-candidate topology and rendered previews; reject fragmented or unsafe cuts and retain the original face/hair mesh.
-3. Finish the remaining authored movement/action gaps only with compatible free clips: directional planted turns/strafe, AI kick and tackle/goalkeeper contact timing, complete tackle recovery, goalkeeper catch/parry/get-up, and the nine football skill actions. Do not fake missing actions with generic combat poses.
+3. Finish the remaining authored movement/action gaps only with compatible free clips: directional planted turns/strafe, complete tackle recovery, and goalkeeper catch/parry/get-up. The nine skills now have distinct procedural pose arcs and physics-synchronized ball contact, but replacing them with dedicated football mocap remains open. Do not fake missing actions with generic combat poses.
 4. Validate the final packaged animations and character visuals on the target Android device. Headless CI does not establish foot planting, ball contact, visual quality, frame pacing, or device performance.
 
 Previously passed PACK05, KinemIQ, Godot import/runtime, source-license, and joystick checks are not to be repeated unless a concrete regression in the corresponding area is introduced.
