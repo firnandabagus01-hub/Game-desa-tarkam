@@ -1009,17 +1009,23 @@ func update_camera(delta: float = 0.016) -> void:
     camera.global_position = camera.global_position.lerp(desired_position, smooth)
     camera.look_at(focus_position, Vector3.UP)
 
+func _control_contains_viewport_point(control: Control, viewport_position: Vector2) -> bool:
+    if not is_instance_valid(control) or not control.is_visible_in_tree():
+        return false
+    # InputEventScreenTouch.position is viewport-relative. Control.global_rect
+    # is canvas-relative, so use the full CanvasLayer transform for hit testing.
+    var local_position := control.get_global_transform_with_canvas().affine_inverse() * viewport_position
+    return Rect2(Vector2.ZERO, control.size).has_point(local_position)
+
 func _is_hud_control_at(screen_position: Vector2) -> bool:
     # _input runs before GUI dispatch. Do not let a camera gesture steal taps
     # intended for visible buttons (notably PAUSE and portrait GANTI).
     for control in hud_buttons.values():
-        if is_instance_valid(control) and control.is_visible_in_tree():
-            if control.get_global_rect().has_point(screen_position):
-                return true
+        if _control_contains_viewport_point(control, screen_position):
+            return true
     for control in [pause_button, halftime_button, skill_select, pause_panel, result_panel]:
-        if is_instance_valid(control) and control.is_visible_in_tree():
-            if control.get_global_rect().has_point(screen_position):
-                return true
+        if _control_contains_viewport_point(control, screen_position):
+            return true
     return false
 
 func _get_hud_button_at(screen_position: Vector2) -> String:
@@ -1027,7 +1033,7 @@ func _get_hud_button_at(screen_position: Vector2) -> String:
         return ""
     for caption in hud_buttons:
         var button: Button = hud_buttons[caption]
-        if is_instance_valid(button) and button.visible and not button.disabled and button.get_global_rect().has_point(screen_position):
+        if is_instance_valid(button) and button.visible and not button.disabled and _control_contains_viewport_point(button, screen_position):
             return str(caption)
     return ""
 
@@ -1096,7 +1102,7 @@ func _input(event: InputEvent) -> void:
         if hud_touch_owners.has(event.index):
             var caption := str(hud_touch_owners[event.index])
             var button: Button = hud_buttons.get(caption)
-            if not is_instance_valid(button) or not button.get_global_rect().has_point(event.position):
+            if not is_instance_valid(button) or not _control_contains_viewport_point(button, event.position):
                 _end_hud_touch(event.index)
             get_viewport().set_input_as_handled()
             return
