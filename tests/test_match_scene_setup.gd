@@ -813,7 +813,7 @@ func _run_contract() -> void:
     test_opponent.set_meta("fall_time", 0.0)
     var slide_target_animation := test_opponent.get_node_or_null("AnimationDriver")
     if slide_target_animation != null and slide_target_animation.has_method("reset_motion"):
-        slide_target_animation.reset_motion()
+        slide_target_animation.call("reset_motion")
     game.player.velocity = Vector3.ZERO
     if is_instance_valid(game.player_animation):
         game.player_animation.reset_motion()
