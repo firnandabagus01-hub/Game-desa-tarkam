@@ -1103,9 +1103,15 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
                     bot_animation.play_action(TarkamAnimationDriver.Motion.PASS if is_pass else TarkamAnimationDriver.Motion.SHOOT, 0.48 if is_pass else 0.62)
                 ball_last_touch_home = chasing_team
                 ai_kick_cooldowns[bot_id] = 0.9
+        # Route AI locomotion through its AnimationDriver as well as player actions.
+        # Directly calling BodyVisual.set_locomotion() was overwritten on the next
+        # AnimationDriver frame, whose cached movement_speed remained zero.
+        var locomotion_animation := bot.get_node_or_null("AnimationDriver") as TarkamAnimationDriver
+        if locomotion_animation != null:
+            var bot_speed := Vector2(bot.velocity.x, bot.velocity.z).length()
+            var bot_has_ball := bot.global_position.distance_to(ball.global_position) < 1.8
+            locomotion_animation.set_motion_from_speed(bot_speed, bot_has_ball, false)
         var bot_visual = bot.get_node_or_null("BodyVisual")
-        if bot_visual != null and bot_visual.has_method("set_locomotion"):
-            bot_visual.set_locomotion(Vector2(bot.velocity.x, bot.velocity.z).length())
         if bot.get_meta("keeper", false):
             var keeper_id := bot.get_instance_id()
             var cooldown := maxf(0.0, float(keeper_save_cooldowns.get(keeper_id, 0.0)) - delta)
