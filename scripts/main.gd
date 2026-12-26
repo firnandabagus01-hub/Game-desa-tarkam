@@ -519,9 +519,12 @@ func _refresh_control_mode(force := false) -> void:
     for name in ["UMPAN", "TEMBAK", "TEROBOS", "SKILL", "LAMBUNG"]:
         if hud_buttons.has(name):
             hud_buttons[name].visible = control_mode_home
-    for name in ["TEKEL", "PRESS", "SAPU", "GANTI", "SLIDE"]:
+    for name in ["TEKEL", "PRESS", "SAPU", "SLIDE"]:
         if hud_buttons.has(name):
             hud_buttons[name].visible = not control_mode_home
+    # Player switching is useful in both phases, not only while defending.
+    if hud_buttons.has("GANTI"):
+        hud_buttons["GANTI"].visible = true
     if hud_buttons.has("SPRINT"):
         hud_buttons["SPRINT"].visible = true
     if is_instance_valid(skill_select):
