@@ -46,24 +46,24 @@ func _run() -> void:
         "casual_character.glb", "hoodie_character.glb", "punk.glb",
         "business_man.glb", "adventurer.glb", "beach_character.glb"
     ]
-    for face_index in range(male_variants.size()):
-        visual.set_appearance(1, Color("#174a9a"), Color("#25354a"), 1, face_index % 3, 0, face_index)
+    for male_face_index in range(male_variants.size()):
+        visual.set_appearance(1, Color("#174a9a"), Color("#25354a"), 1, male_face_index % 3, 0, male_face_index)
         await process_frame
-        var head := visual._find_head_mesh(visual.rigged_skeleton)
-        if head == null or head.mesh == null or head.skin == null:
-            push_error("AUTHORED HEAD FAILED: male face mesh did not load: " + male_variants[face_index])
+        var male_head := visual._find_head_mesh(visual.rigged_skeleton)
+        if male_head == null or male_head.mesh == null or male_head.skin == null:
+            push_error("AUTHORED HEAD FAILED: male face mesh did not load: " + male_variants[male_face_index])
             quit(1)
             return
         if not visual.current_head_variant_path.ends_with(male_variants[face_index]):
             push_error("AUTHORED HEAD FAILED: wrong male head selected: " + visual.current_head_variant_path)
             quit(1)
             return
-        if head.get_node_or_null(head.skeleton) != visual.rigged_skeleton:
+        if male_head.get_node_or_null(male_head.skeleton) != visual.rigged_skeleton:
             push_error("AUTHORED HEAD FAILED: male head Skin is not bound to the live player skeleton")
             quit(1)
             return
-        for bind_index in range(head.skin.get_bind_count()):
-            var bind_name := str(head.skin.get_bind_name(bind_index))
+        for bind_index in range(male_head.skin.get_bind_count()):
+            var bind_name := str(male_head.skin.get_bind_name(bind_index))
             if visual.rigged_skeleton.find_bone(bind_name) < 0:
                 push_error("AUTHORED HEAD FAILED: unresolved male head Skin bind: " + bind_name)
                 quit(1)
@@ -72,25 +72,25 @@ func _run() -> void:
     var female_variants := [
         "animated_woman_alt.glb", "suit.glb", "soldier.glb", "animated_woman.glb"
     ]
-    for face_index in range(female_variants.size()):
-        visual.set_appearance(1, Color("#8b2d45"), Color("#25354a"), 2, face_index % 3, 1, face_index)
+    for female_face_index in range(female_variants.size()):
+        visual.set_appearance(1, Color("#8b2d45"), Color("#25354a"), 2, female_face_index % 3, 1, female_face_index)
         for _frame in range(4):
             await process_frame
-        var head := visual._find_head_mesh(visual.rigged_skeleton)
-        if head == null or head.mesh == null or head.skin == null:
-            push_error("AUTHORED HEAD FAILED: female face mesh did not load: " + female_variants[face_index])
+        var female_head := visual._find_head_mesh(visual.rigged_skeleton)
+        if female_head == null or female_head.mesh == null or female_head.skin == null:
+            push_error("AUTHORED HEAD FAILED: female face mesh did not load: " + female_variants[female_face_index])
             quit(1)
             return
         if not visual.current_head_variant_path.ends_with(female_variants[face_index]):
             push_error("AUTHORED HEAD FAILED: wrong female head selected: " + visual.current_head_variant_path)
             quit(1)
             return
-        if head.get_node_or_null(head.skeleton) != visual.rigged_skeleton:
+        if female_head.get_node_or_null(female_head.skeleton) != visual.rigged_skeleton:
             push_error("AUTHORED HEAD FAILED: female head Skin is not bound to the live player skeleton")
             quit(1)
             return
-        for bind_index in range(head.skin.get_bind_count()):
-            var bind_name := str(head.skin.get_bind_name(bind_index))
+        for bind_index in range(female_head.skin.get_bind_count()):
+            var bind_name := str(female_head.skin.get_bind_name(bind_index))
             if visual.rigged_skeleton.find_bone(bind_name) < 0:
                 push_error("AUTHORED HEAD FAILED: unresolved female head Skin bind: " + bind_name)
                 quit(1)
