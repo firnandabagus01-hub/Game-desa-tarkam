@@ -61,9 +61,15 @@ func _run_tests() -> void:
     driver.motion = ANIMATION_DRIVER.Motion.SHOOT
     driver.action_time = 0.4
     driver.movement_speed = 5.0
+    driver.visual = visual
+    visual.set_action_pose(8, 0.5)
     driver.reset_motion()
     if driver.motion != ANIMATION_DRIVER.Motion.IDLE or driver.action_time != 0.0 or driver.movement_speed != 0.0:
         push_error("TEST FAILED: match reset did not clear animation action state")
+        quit(1)
+        return
+    if visual.action_pose_id != -1 or visual.action_blend != 0.0:
+        push_error("TEST FAILED: match reset left a visual skill pose active")
         quit(1)
         return
     driver.free()
