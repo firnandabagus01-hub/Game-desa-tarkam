@@ -198,3 +198,37 @@ Do not mark the game complete based only on source changes or a successful GitHu
 - Pose oper/tembak kini juga mengartikulasikan rantai kaki lengkap pada model yang tersedia: paha, lutut (LeftLeg/RightLeg), pergelangan (LeftFoot/RightFoot), dan jari kaki kanan (RightToeBase). Kaki tumpu mendapat fleksi ringan.
 - Tes regresi memeriksa artikulasi seluruh rantai kaki saat kontak tembakan dan pemulihan pose dasar setelah aksi. Ini membuktikan jalur matematis tulang, bukan penilaian visual atau orientasi anatomi final pada Android.
 - Sudut sumbu tulang GLB masih harus ditinjau melalui tampilan runtime Android; perubahan ini memakai sumbu lokal X yang sama dengan pose paha yang sudah ada.
+
+## Latest progress — 2026-12-27
+
+Development continues on branch feat/player-motion-and-head-integration, based on feat/authored-player-heads so the existing Quaternius heads, KinemIQ retargeting, and prior gameplay work are retained. No PR has been merged and no APK has been generated.
+
+### Player movement work in progress
+
+- Controlled-player movement now uses smoother horizontal acceleration, stronger braking, explicit reversal response, and a lower speed cap while carrying the ball. Camera-relative controls and pressure assistance remain intact.
+- AI movement now uses smoother acceleration/deceleration, stronger reversal response, improved turning, and a chase sprint for the selected ball chaser at longer distances.
+- AnimationDriver now passes measured horizontal velocity, facing direction, sprint intent, and possession state to the visual layer. Possession selects the authored dribble loop ahead of generic sprint when the player is carrying the ball.
+- Rigged and procedural visuals receive a counter-lean while turning; stride cadence and amplitude respond to sprint/dribble context.
+- Focused movement-context regression passed on the first implementation revision. The later AI acceleration/type-safety adjustment is awaiting its latest targeted CI result; do not treat the entire movement update as finally validated until that run completes.
+
+### Original child/teen head separation
+
+- The earlier head-weight report was extended into a non-destructive extraction stage. It creates separate candidate GLBs at three weight thresholds for the five already-approved CC0 child/teen models; the source meshes are never modified.
+- Successful extraction artifact: grab3d-original-head-candidates from workflow run 51992483968.
+- The first topology report shows the candidates occupy the upper head/neck region, but they contain many disconnected components and boundary groups. This is not yet proof of a clean, intact head-and-hair cut.
+- Candidate geometry analysis and front/back preview rendering are a separate follow-up step. No extracted head has been integrated into the production player visual; preserve the existing Quaternius face/head path until a candidate passes geometry and visual review.
+
+### Football animation packaging
+
+- The seven previously approved Soccer Mocap Pack 05 clips remain sourced from the private intake repository and are not committed as a public standalone pack.
+- The manual-only Android export workflow now stages only the seven approved FBX clips in a temporary build directory using the read-only MOCAP_INTAKE_READ_TOKEN, then removes the private source archive and temporary files after export.
+- This prepares the final package path but does not mean a new APK has been built. APK export remains deferred.
+
+### Remaining work
+
+1. Finish the latest targeted CI run for the player and AI movement changes.
+2. Review the head-candidate topology and rendered previews; reject fragmented or unsafe cuts and retain the original face/hair mesh.
+3. Finish the remaining authored movement/action gaps only with compatible free clips: directional planted turns/strafe, contact-synchronized pass/shot, complete tackle recovery, goalkeeper catch/parry/get-up, and the nine football skill actions. Do not fake missing actions with generic combat poses.
+4. Validate the final packaged animations and character visuals on the target Android device. Headless CI does not establish foot planting, ball contact, visual quality, frame pacing, or device performance.
+
+Previously passed PACK05, KinemIQ, Godot import/runtime, source-license, and joystick checks are not to be repeated unless a concrete regression in the corresponding area is introduced.
