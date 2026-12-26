@@ -43,7 +43,9 @@ Dokumen ini menjadi sumber acuan arsitektur dan pemeriksaan. Status tidak boleh 
 2. Kamera sebelumnya dapat berpindah anchor ke pemain terdekat dengan bola. Sekarang anchor tetap pemain yang sedang dikendalikan dan hanya memakai lead bola kecil yang dibatasi.
 3. Collision mask bola sekarang mencakup layer tubuh pemain, sementara mask pemain tetap membatasi tabrakan antar-kapsul.
 4. Tombol GANTI tetap tersedia di kedua mode penguasaan dan ditempatkan terpisah.
-5. Penerapan skala visual umur yang berulang pada child GLB telah dikoreksi agar hanya root visual yang diskalakan.
+5. Arah serang kedua tim sekarang bertukar saat babak kedua; tembakan, operan, AI, kiper, clearance, gol, restart, dan posisi pengambil restart mengikuti arah serang aktif.
+6. Reset kick-off/rematch/menu kini membersihkan status jatuh, skill aktif/cooldown, pose animasi, cooldown tekel/kiper/AI, dan kontak bola tertunda.
+7. Penerapan skala visual umur yang berulang pada child GLB telah dikoreksi agar hanya root visual yang diskalakan.
 
 ## Bug/pekerjaan terbuka yang diketahui
 
@@ -61,7 +63,7 @@ Dokumen ini menjadi sumber acuan arsitektur dan pemeriksaan. Status tidak boleh 
 ## Urutan penyelesaian
 
 1. Kunci kontrak arsitektur dan hilangkan spawn/flow/state yang saling menimpa.
-2. Tambahkan regression test untuk formasi, fase laga, restart, gol, bola keluar, pause/resume/rematch, dan lifecycle menu.
+2. Tambahkan regression test untuk formasi, fase laga, restart, gol, bola keluar, pause/resume/rematch, lifecycle menu, dan reset skill/animasi.
 3. Audit dan perbaiki HUD/control routing serta kamera/touch gesture.
 4. Audit AI dan fisika dengan skenario deterministik dan assertions posisi/jarak.
 5. Selesaikan jalur animasi/karakter dan konsistensi collision-proporsi.
