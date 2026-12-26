@@ -807,8 +807,9 @@ func _on_shoot_charge_up() -> void:
     var power := lerpf(7.2, 16.0, charge)
     var lift := lerpf(0.75, 2.45, charge)
     var shot_impulse := shot_direction * power + Vector3.UP * lift
-    if not _queue_ball_contact(shot_impulse, 0.20, "TEMBAKAN • POWER %d%%" % roundi(charge * 100.0)):
+    if not _queue_ball_contact(shot_impulse, 0.20, "TEMBAKAN"):
         return
+    game_message = "TEMBAKAN • POWER %d%%" % roundi(charge * 100.0)
     match_stats["shots"] = int(match_stats.get("shots", 0)) + 1
     audio_manager.play_cue("kick")
     if is_instance_valid(player_animation):
