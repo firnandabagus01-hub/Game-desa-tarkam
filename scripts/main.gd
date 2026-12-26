@@ -1771,11 +1771,16 @@ func _reset_team_runtime_state() -> void:
     ai_tackle_cooldowns.clear()
     keeper_save_cooldowns.clear()
     ai_chaser_ids.clear()
+    pending_ai_contacts.clear()
     tackle_cooldown = 0.0
     header_cooldown = 0.0
     pending_ball_contact_time = 0.0
     pending_ball_impulse = Vector3.ZERO
     pending_ball_contact_label = ""
+    pending_ball_contact_actor_id = 0
+    pending_ball_contact_action = TarkamAnimationDriver.Motion.PASS
+    pending_ball_contact_marker_fired = false
+    pending_ai_contacts.clear()
     dribble_touch_time = 0.0
     shot_charge_active = false
     shot_charge_time = 0.0
@@ -1803,6 +1808,10 @@ func _start_restart(kind: String, awarded_home: bool, location: Vector3) -> void
     pending_ball_contact_time = 0.0
     pending_ball_impulse = Vector3.ZERO
     pending_ball_contact_label = ""
+    pending_ball_contact_actor_id = 0
+    pending_ball_contact_action = TarkamAnimationDriver.Motion.PASS
+    pending_ball_contact_marker_fired = false
+    pending_ai_contacts.clear()
     restart_type = kind
     restart_team_home = awarded_home
     restart_countdown = 2.6
