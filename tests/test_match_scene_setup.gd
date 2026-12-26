@@ -223,6 +223,13 @@ func _run_contract() -> void:
         quit(1)
         return
 
+    game.match_flow.elapsed_seconds = float(game.match_flow.half_duration_minutes) * 60.0
+    game.match_flow._process(0.01)
+    if game.match_flow.phase != MATCH_FLOW.Phase.HALF_TIME:
+        push_error("TEST FAILED: match flow did not enter halftime at the configured duration")
+        game.free()
+        quit(1)
+        return
     var first_half_home_z: float = goalkeeper_entry["home"].z
     game.match_flow.begin_second_half()
     if game.home_attack_sign != 1.0 or absf(goalkeeper_entry["home"].z + first_half_home_z) > 0.01:
