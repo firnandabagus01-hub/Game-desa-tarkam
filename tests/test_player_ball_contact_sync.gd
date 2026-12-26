@@ -81,9 +81,26 @@ func _initialize() -> void:
     if not _expect(controller.pending_ai_contacts.is_empty() and controller.ball_last_touch_home, "AI tackle contact must resolve once with the correct team."):
         return
 
+    var opponent := CharacterBody3D.new()
+    root.add_child(opponent)
+    controller.match_stats = {"tackles": 0}
+    if not _expect(controller._queue_player_tackle_contact(opponent, Vector3(3.0, 0.0, 0.0), Vector3(0.0, 0.0, -1.0), 0.68, false), "Player tackle must queue its physical impact."):
+        return
+    driver._process(0.20)
+    if not _expect(bool(controller.pending_player_tackle.get("marker_fired", false)), "Player tackle marker must be received."):
+        return
+    controller._resolve_pending_player_tackle(0.016)
+    if not _expect(controller.pending_player_tackle.is_empty(), "Player tackle must resolve on the physics tick."):
+        return
+    if not _expect(opponent.velocity.x > 0.0 and is_equal_approx(float(opponent.get_meta("fall_time")), 0.68), "Opponent knockback and fall must begin at tackle contact."):
+        return
+    if not _expect(int(controller.match_stats["tackles"]) == 1, "Tackle statistics must count only the committed impact."):
+        return
+
     controller.free()
     actor.free()
     ai_actor.free()
+    opponent.free()
     ball.free()
-    print("PLAYER AND AI BALL CONTACT SYNC PASS")
+    print("PLAYER, AI, AND TACKLE CONTACT SYNC PASS")
     quit(0)
