@@ -93,3 +93,10 @@ Do not mark the game complete based only on source changes or a successful GitHu
 
 - Shader atlas sekarang memakai mask warna/luminansi untuk mewarnai kain abu-abu tingkat terang-menengah dengan warna tim dan area kulit hangat dengan skin tone roster. Rambut cokelat dan celana gelap dibiarkan memakai tekstur sumber. Ini pendekatan heuristik berbasis atlas, bukan pemisahan material fisik; hasil visual akhir tetap menunggu pemeriksaan pada perangkat Android.
 - Bentuk daun pohon pada ilustrasi menu diperbaiki dengan offset tegak lurus agar poligon tidak saling menyilang dan gagal ditriangulasi.
+
+
+## Perbaikan jalur animasi AI — 2026-12-26
+
+- Audit menemukan bahwa AI mengirim kecepatan langsung ke `BodyVisual`, tetapi `AnimationDriver` pada aktor yang sama kemudian menimpa nilai itu menggunakan kecepatan internal yang tidak pernah diperbarui (tetap nol). Akibatnya pemain AI dapat kembali ke pose diam setelah aksi selesai meskipun masih bergerak.
+- Jalur AI kini mengirim kecepatan, status dekat bola, dan status sprint ke `AnimationDriver.set_motion_from_speed()`, sehingga locomotion dan animasi aksi memakai satu pengendali yang konsisten.
+- Perubahan ini memperbaiki integrasi state animasi di kode aktif; hasil visual tetap perlu diverifikasi melalui runtime dan perangkat Android.
