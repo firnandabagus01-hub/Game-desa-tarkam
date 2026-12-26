@@ -57,8 +57,8 @@ var header_cooldown := 0.0
 var match_stats: Dictionary = {}
 # Broadcast-style sideline camera: the long side of the pitch stays visible.
 var camera_yaw := PI * 0.5
-var camera_pitch := deg_to_rad(34.0)
-var camera_distance := 20.0
+var camera_pitch := deg_to_rad(28.0)
+var camera_distance := 13.5
 var camera_focus_velocity := Vector3.ZERO
 var camera_dragging := false
 var camera_last_pointer := Vector2.ZERO
@@ -142,7 +142,7 @@ func make_player():
 
 func make_ball():
     ball = RigidBody3D.new()
-    ball.position = Vector3(0, 0.45, 5)
+    ball.position = Vector3(0, 0.20, 5)
     ball.mass = 0.45
     ball.linear_damp = 0.5
     ball.angular_damp = 0.5
@@ -150,15 +150,15 @@ func make_ball():
 
     var visual = MeshInstance3D.new()
     var sphere = SphereMesh.new()
-    sphere.radius = 0.28
-    sphere.height = 0.56
+    sphere.radius = 0.12
+    sphere.height = 0.24
     visual.mesh = sphere
     visual.material_override = material(Color.WHITE)
     ball.add_child(visual)
 
     var collision = CollisionShape3D.new()
     var shape = SphereShape3D.new()
-    shape.radius = 0.28
+    shape.radius = 0.12
     collision.shape = shape
     ball.add_child(collision)
 
@@ -506,21 +506,8 @@ func _refresh_control_mode(force := false) -> void:
     if not force and control_mode_refresh < 0.12:
         return
     control_mode_refresh = 0.0
-    var nearest_home := INF
-    var nearest_away := INF
-    for entry in home_team:
-        var actor: CharacterBody3D = entry["node"]
-        if is_instance_valid(actor):
-            nearest_home = minf(nearest_home, actor.global_position.distance_to(ball.global_position))
-    for entry in away_team:
-        var actor: CharacterBody3D = entry["node"]
-        if is_instance_valid(actor):
-            nearest_away = minf(nearest_away, actor.global_position.distance_to(ball.global_position))
-    if minf(nearest_home, nearest_away) < 2.6:
-        if nearest_home + 0.35 < nearest_away:
-            ball_last_touch_home = true
-        elif nearest_away + 0.35 < nearest_home:
-            ball_last_touch_home = false
+    # Keep the action bank stable until a real ball-contact event changes possession.
+    # Nearest-player heuristics made controls swap while the ball merely passed nearby.
     control_mode_home = ball_last_touch_home
     if is_instance_valid(control_mode_label):
         control_mode_label.text = "MENYERANG" if control_mode_home else "BERTAHAN"
@@ -658,7 +645,7 @@ func _update_dribble(delta: float) -> void:
         return
     var forward := -player.global_transform.basis.z
     var desired_offset := 0.62 + clampf(speed / 8.0, 0.0, 1.0) * 0.28
-    var target := player.global_position + forward * desired_offset + Vector3.UP * 0.28
+    var target := player.global_position + forward * desired_offset + Vector3.UP * 0.12
     var delta_to_ball := target - ball.global_position
     delta_to_ball.y = 0.0
     if delta_to_ball.length() > 0.42:
@@ -866,17 +853,17 @@ func _input(event: InputEvent) -> void:
             camera_dragging = event.pressed
             camera_last_pointer = event.position
         elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
-            camera_distance = clampf(camera_distance - 1.0, 9.0, 28.0)
+            camera_distance = clampf(camera_distance - 1.0, 9.5, 20.0)
         elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-            camera_distance = clampf(camera_distance + 1.0, 9.0, 28.0)
+            camera_distance = clampf(camera_distance + 1.0, 9.5, 20.0)
     elif event is InputEventMouseMotion and camera_dragging:
         _orbit_camera(event.relative)
     elif event is InputEventMagnifyGesture:
-        camera_distance = clampf(camera_distance / event.factor, 9.0, 28.0)
+        camera_distance = clampf(camera_distance / event.factor, 9.5, 20.0)
 
 func _orbit_camera(delta_pointer: Vector2) -> void:
     camera_yaw -= delta_pointer.x * 0.006
-    camera_pitch = clampf(camera_pitch + delta_pointer.y * 0.004, deg_to_rad(10.0), deg_to_rad(68.0))
+    camera_pitch = clampf(camera_pitch + delta_pointer.y * 0.004, deg_to_rad(16.0), deg_to_rad(48.0))
 
 func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
     var closest: CharacterBody3D
@@ -1171,20 +1158,20 @@ func check_goal():
                 if ball_last_touch_home:
                     kind = "TENDANGAN GAWANG"
                     awarded_home = false
-                    restart_position = Vector3(0, 0.45, -16.0)
+                    restart_position = Vector3(0, 0.20, -16.0)
                 else:
                     kind = "TENDANGAN SUDUT"
                     awarded_home = true
-                    restart_position = Vector3(signf(position.x) * 10.8, 0.45, -19.0)
+                    restart_position = Vector3(signf(position.x) * 10.8, 0.20, -19.0)
             else:
                 if not ball_last_touch_home:
                     kind = "TENDANGAN GAWANG"
                     awarded_home = true
-                    restart_position = Vector3(0, 0.45, 16.0)
+                    restart_position = Vector3(0, 0.20, 16.0)
                 else:
                     kind = "TENDANGAN SUDUT"
                     awarded_home = false
-                    restart_position = Vector3(signf(position.x) * 10.8, 0.45, 19.0)
+                    restart_position = Vector3(signf(position.x) * 10.8, 0.20, 19.0)
             _start_restart(kind, awarded_home, restart_position)
         return
     if absf(position.x) > 12.0:
@@ -1193,7 +1180,7 @@ func check_goal():
         _start_restart("LEMPARAN KE DALAM", not ball_last_touch_home, Vector3(restart_x, 0.65, restart_z))
 
 func reset_ball():
-    _reset_ball_to(Vector3(0, 0.45, 0))
+    _reset_ball_to(Vector3(0, 0.20, 0))
 
 func _reset_for_kickoff(awarded_home: bool = true) -> void:
     for entry in home_team:
@@ -1208,7 +1195,7 @@ func _reset_for_kickoff(awarded_home: bool = true) -> void:
     keeper_save_cooldowns.clear()
     move_axis = Vector2.ZERO
     _clear_control_holds()
-    _start_restart("KICK OFF", awarded_home, Vector3(0, 0.45, 0))
+    _start_restart("KICK OFF", awarded_home, Vector3(0, 0.20, 0))
 
 func _start_restart(kind: String, awarded_home: bool, location: Vector3) -> void:
     # Never carry a delayed kick across a goal, throw-in, corner, or kickoff.
@@ -1290,7 +1277,7 @@ func _on_match_requested(config: MatchConfig) -> void:
         var away_actor: CharacterBody3D = entry["node"]
         away_actor.global_position = entry["home"]
         away_actor.velocity = Vector3.ZERO
-    _reset_ball_to(Vector3(0, 0.45, 0))
+    _reset_ball_to(Vector3(0, 0.20, 0))
     match_flow.half_duration_minutes = config.half_minutes
     match_flow.start_match()
     audio_manager.start_ambience()
@@ -1298,7 +1285,7 @@ func _on_match_requested(config: MatchConfig) -> void:
     if menu_manager != null:
         menu_manager.visible = false
     set_physics_process(true)
-    _start_restart("KICK OFF", true, Vector3(0, 0.45, 0))
+    _start_restart("KICK OFF", true, Vector3(0, 0.20, 0))
 
 func _apply_team_appearance(team_data: TeamData) -> void:
     var formation_positions: Array[Vector3] = []
@@ -1412,11 +1399,11 @@ func _restart_match() -> void:
         var opponent: CharacterBody3D = entry["node"]
         opponent.global_position = entry["home"]
         opponent.velocity = Vector3.ZERO
-    _reset_ball_to(Vector3(0, 0.45, 0))
+    _reset_ball_to(Vector3(0, 0.20, 0))
     result_panel.visible = false
     match_flow.start_match()
     set_physics_process(true)
-    _start_restart("KICK OFF", true, Vector3(0, 0.45, 0))
+    _start_restart("KICK OFF", true, Vector3(0, 0.20, 0))
 
 func _return_to_menu() -> void:
     result_panel.visible = false
@@ -1485,7 +1472,13 @@ func _physics_process(_delta):
     if not is_instance_valid(player) or restart_countdown > 0.0:
         return
 
-    var direction = Vector3(move_axis.x, 0, move_axis.y)
+    var camera_right := camera.global_transform.basis.x
+    var camera_back := camera.global_transform.basis.z
+    camera_right.y = 0.0
+    camera_back.y = 0.0
+    camera_right = camera_right.normalized()
+    camera_back = camera_back.normalized()
+    var direction := camera_right * move_axis.x + camera_back * move_axis.y
     if pressure_mode:
         var to_ball := ball.global_position - player.global_position
         to_ball.y = 0.0
