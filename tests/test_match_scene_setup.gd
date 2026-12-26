@@ -240,7 +240,13 @@ func _run_contract() -> void:
     var home_keeper: CharacterBody3D = goalkeeper_entry["node"]
     game.ball.global_position = Vector3(home_keeper.global_position.x, 0.55, float(goalkeeper_entry["home"].z) - 2.0)
     game.ball.linear_velocity = Vector3(0.0, 0.0, 5.0)
+    var home_keeper_y_before := home_keeper.global_position.y
     game.move_ai(game.home_team, true, 0.016)
+    if home_keeper.global_position.y <= home_keeper_y_before + 0.01:
+        push_error("TEST FAILED: home goalkeeper save animation did not produce a physical dive")
+        game.free()
+        quit(1)
+        return
     if game.ball.linear_velocity.z > -5.0 or not game.ball_last_touch_home:
         push_error("TEST FAILED: home goalkeeper did not clear a shot toward its goal")
         game.free()
