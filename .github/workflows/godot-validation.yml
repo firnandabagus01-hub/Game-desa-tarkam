@@ -76,7 +76,7 @@ jobs:
         run: |
           set -o pipefail
           godot --headless --path . --script tests/test_player_animation.gd 2>&1 | tee /tmp/godot-animation-tests.log
-          if ! grep -F "PASS: action poses restore base bones; kick curves are bounded; animation and skill states reset" /tmp/godot-animation-tests.log; then
+          if ! grep -F "PASS: action poses restore base bones; kick curves and full leg-chain articulation are valid; animation and skill states reset" /tmp/godot-animation-tests.log; then
             exit 1
           fi
 
