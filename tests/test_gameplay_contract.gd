@@ -7,7 +7,7 @@ func _initialize() -> void:
     call_deferred("_run_contract_checks")
 
 func _run_contract_checks() -> void:
-    var game := MAIN_SCENE.instantiate()
+    var game: Variant = MAIN_SCENE.instantiate()
     root.add_child(game)
     await process_frame
     await physics_frame
