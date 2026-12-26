@@ -598,45 +598,57 @@ func _fail(message: String) -> void:
     push_error(message)
 
 func _check_target_body_topology() -> void:
-    print("--- TARGET MAN-SLIM SKELETON TOPOLOGY ---")
-    var target_path := "res://assets/characters/base_bodies/man-slim.glb"
-    var document := GLTFDocument.new()
-    var state := GLTFState.new()
-    if document.append_from_file(target_path, state) != OK:
-        _fail("Target body: man-slim.glb gagal dimuat")
-        return
-    var instance := document.generate_scene(state)
-    if instance == null:
-        _fail("Target body: scene man-slim.glb null")
-        return
-    var players: Array[AnimationPlayer] = []
-    var skeletons: Array[Skeleton3D] = []
-    _collect(instance, players, skeletons)
-    if skeletons.is_empty():
-        _fail("Target body: Skeleton3D tidak ditemukan pada man-slim.glb")
+    print("--- ALL TARGET BODY SKELETON TOPOLOGIES ---")
+    var target_bone_names := [
+        "Hips", "Spine", "Spine01", "Spine02", "neck", "Head",
+        "LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand",
+        "RightShoulder", "RightArm", "RightForeArm", "RightHand",
+        "LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase",
+        "RightUpLeg", "RightLeg", "RightFoot", "RightToeBase"
+    ]
+    var body_files := [
+        "man-slim.glb",
+        "man-average.glb",
+        "man-heavy.glb",
+        "man-short.glb"
+    ]
+    for filename in body_files:
+        var target_path := "res://assets/characters/base_bodies/" + filename
+        var document := GLTFDocument.new()
+        var state := GLTFState.new()
+        if document.append_from_file(target_path, state) != OK:
+            _fail("Target body: " + filename + " gagal dimuat")
+            continue
+        var instance := document.generate_scene(state)
+        if instance == null:
+            _fail("Target body: scene null untuk " + filename)
+            continue
+        var players: Array[AnimationPlayer] = []
+        var skeletons: Array[Skeleton3D] = []
+        _collect(instance, players, skeletons)
+        if skeletons.is_empty():
+            _fail("Target body: Skeleton3D tidak ditemukan pada " + filename)
+            instance.free()
+            continue
+        var target_names: Dictionary = {}
+        for skeleton in skeletons:
+            print("TARGET SKELETON: ", filename, "/", skeleton.name,
+                " bones=", skeleton.get_bone_count())
+            for bone_index in range(skeleton.get_bone_count()):
+                var bone_name := skeleton.get_bone_name(bone_index)
+                target_names[bone_name] = true
+        if target_names.size() < 20:
+            _fail("Target body: jumlah tulang kurang dari 20 pada " + filename)
+        var mapped_count := 0
+        for bone_name in target_bone_names:
+            if target_names.has(bone_name):
+                mapped_count += 1
+            else:
+                _fail("Target body: " + filename + " tidak memiliki tulang humanoid " + bone_name)
+        if mapped_count == target_bone_names.size():
+            print("PASS: ", filename, " memiliki seluruh ", mapped_count,
+                " target bones untuk KinemIQ humanoid mapping.")
         instance.free()
-        return
-    var target_names: Dictionary = {}
-    for skeleton in skeletons:
-        print("TARGET SKELETON: ", skeleton.name, " bones=", skeleton.get_bone_count())
-        for bone_index in range(skeleton.get_bone_count()):
-            var bone_name := skeleton.get_bone_name(bone_index)
-            var normalized := _normalize_bone_name(bone_name)
-            target_names[normalized] = bone_name
-            print("TARGET BONE ", bone_index, " name=", bone_name,
-                " parent=", skeleton.get_bone_parent(bone_index),
-                " rest_origin=", skeleton.get_bone_rest(bone_index).origin,
-                " rest_basis=", skeleton.get_bone_rest(bone_index).basis.get_euler())
-    var shared := 0
-    for source_name in mannequin_bone_names:
-        if target_names.has(source_name):
-            shared += 1
-    print("Exact normalized source/target bone-name matches: ", shared,
-        " / source=", mannequin_bone_names.size(),
-        " / target=", target_names.size())
-    if target_names.size() < 20:
-        _fail("Target body: jumlah tulang man-slim kurang dari 20")
-    instance.free()
 
 
 func _check_humanoid_bone_maps() -> void:
