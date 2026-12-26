@@ -1,0 +1,148 @@
+name: Compare Soccer Mocap Retarget Rigs
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/compare-pack05-rigs.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mocap-pack05-rig-compare
+  cancel-in-progress: false
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout game project
+        uses: actions/checkout@v4
+        with:
+          ref: feat/realistic-player-textures-animation
+          path: game
+
+      - name: Download private archive with read-only token
+        env:
+          GH_TOKEN: ${{ secrets.MOCAP_INTAKE_READ_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "${GH_TOKEN:-}" || { echo "::error::Missing read-only private-repo secret"; exit 1; }
+          curl --fail --location --silent --show-error \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github.raw+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/firnandabagus01-hub/tarkam-mocap-intake/contents/Tarkam-Soccer-Mocap-Evaluation.zip" \
+            --output "${RUNNER_TEMP}/Tarkam-Soccer-Mocap-Evaluation.zip"
+          unset GH_TOKEN
+
+      - name: Extract approved FBX files
+        working-directory: game
+        run: |
+          set -euo pipefail
+          mkdir -p assets/_ci_mocap_pack05
+          python3 - <<'PY'
+          import zipfile,os
+          wanted={"01_Dribble_01_ue5.fbx","02_Dribble_02_ue5.fbx","08_Side_Foot_Kick_ue5.fbx","09_Power_Kick_ue5.fbx","15_Goalkeeper_Save_01_ue5.fbx","18_Defending_01_ue5.fbx","19_Defending_02_ue5.fbx"}
+          z=zipfile.ZipFile(os.path.join(os.environ["RUNNER_TEMP"],"Tarkam-Soccer-Mocap-Evaluation.zip"))
+          found={}
+          for n in z.namelist():
+              b=n.rsplit("/",1)[-1]
+              if b in wanted and not n.endswith("/"): found.setdefault(b,[]).append(n)
+          if set(found)!=wanted or any(len(v)!=1 for v in found.values()): raise SystemExit("FBX archive members missing/ambiguous")
+          for b in sorted(wanted):
+              data=z.read(found[b][0])
+              if not data.startswith(b"Kaydara FBX Binary"): raise SystemExit("Invalid FBX: "+b)
+              open("assets/_ci_mocap_pack05/"+b,"wb").write(data)
+          PY
+
+      - name: Set up Godot 4.4.1
+        uses: chickensoft-games/setup-godot@v1
+        with:
+          version: 4.4.1
+          use-dotnet: false
+
+      - name: Import source and target rigs
+        working-directory: game
+        run: |
+          set -euo pipefail
+          godot --headless --editor --path . --import
+          cat > scripts/ci_compare_pack05_rigs.gd <<'GD'
+          extends SceneTree
+          const PROBES := ["root","pelvis","spine_01","spine_02","spine_03","neck_01","head","clavicle_l","upperarm_l","lowerarm_l","hand_l","thigh_l","calf_l","foot_l","ball_l","clavicle_r","upperarm_r","lowerarm_r","hand_r","thigh_r","calf_r","foot_r","ball_r"]
+          const SOURCES := [
+              "res://assets/animations/kinemiq_cc0/KinemIQ_Mannequin.glb",
+              "res://assets/characters/base_bodies/man-slim.glb",
+              "res://assets/_ci_mocap_pack05/01_Dribble_01_ue5.fbx",
+              "res://assets/_ci_mocap_pack05/08_Side_Foot_Kick_ue5.fbx",
+              "res://assets/_ci_mocap_pack05/09_Power_Kick_ue5.fbx",
+              "res://assets/_ci_mocap_pack05/15_Goalkeeper_Save_01_ue5.fbx",
+              "res://assets/_ci_mocap_pack05/18_Defending_01_ue5.fbx",
+              "res://assets/_ci_mocap_pack05/19_Defending_02_ue5.fbx"
+          ]
+          func _initialize() -> void:
+              call_deferred("_run")
+          func _find(root_node: Node, type_name: String) -> Node:
+              if type_name == "Skeleton3D" and root_node is Skeleton3D: return root_node
+              for child in root_node.get_children():
+                  var found := _find(child,type_name)
+                  if found != null: return found
+              return null
+          func _run() -> void:
+              var report := {"godot":Engine.get_version_info().string,"rigs":[]}
+              var failures := []
+              for path in SOURCES:
+                  var packed := ResourceLoader.load(path) as PackedScene
+                  var item := {"path":path,"loaded":packed != null,"bones":[],"missing_probe_bones":[]}
+                  if packed == null:
+                      item["error"]="PackedScene load failed"
+                      failures.append(path)
+                      report["rigs"].append(item)
+                      continue
+                  var instance := packed.instantiate()
+                  root.add_child(instance)
+                  var sk := _find(instance,"Skeleton3D") as Skeleton3D
+                  if sk == null:
+                      item["error"]="Skeleton3D missing"
+                      failures.append(path)
+                  else:
+                      item["bone_count"]=sk.get_bone_count()
+                      var found := {}
+                      for i in range(sk.get_bone_count()):
+                          var name := sk.get_bone_name(i)
+                          found[name]=true
+                          if name in PROBES:
+                              var parent := sk.get_bone_parent(i)
+                              item["bones"].append({"name":name,"parent":sk.get_bone_name(parent) if parent >= 0 else "","global_rest_origin":[sk.get_bone_global_rest(i).origin.x,sk.get_bone_global_rest(i).origin.y,sk.get_bone_global_rest(i).origin.z],"global_rest_rotation":[sk.get_bone_global_rest(i).basis.get_rotation_quaternion().get_euler().x,sk.get_bone_global_rest(i).basis.get_rotation_quaternion().get_euler().y,sk.get_bone_global_rest(i).basis.get_rotation_quaternion().get_euler().z]})
+                      for probe in PROBES:
+                          if not found.has(probe): item["missing_probe_bones"].append(probe)
+                      item["probe_coverage"]=PROBES.size()-item["missing_probe_bones"].size()
+                  report["rigs"].append(item)
+                  instance.free()
+              var out := FileAccess.open(OS.get_environment("REPORT_PATH"),FileAccess.WRITE)
+              out.store_string(JSON.stringify(report,"  "))
+              out.close()
+              print(JSON.stringify(report))
+              quit(1 if not failures.is_empty() else 0)
+          GD
+          mkdir -p scripts
+          REPORT_PATH="${RUNNER_TEMP}/pack05-rig-compare.json" godot --headless --path . --script res://scripts/ci_compare_pack05_rigs.gd
+
+      - name: Upload rig comparison report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pack05-rig-comparison
+          path: ${{ runner.temp }}/pack05-rig-compare.json
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Remove private source files
+        if: always()
+        working-directory: game
+        run: |
+          rm -rf assets/_ci_mocap_pack05 scripts/ci_compare_pack05_rigs.gd
+          rm -f "${RUNNER_TEMP}/Tarkam-Soccer-Mocap-Evaluation.zip"
