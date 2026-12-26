@@ -425,6 +425,16 @@ func _run_contract() -> void:
         quit(1)
         return
 
+    # A goal starts a new kickoff countdown; finish that restart before
+    # exercising live HUD input so the controls are in an active phase.
+    game.restart_countdown = 0.0
+    game._finish_restart()
+    if not game.match_controls_enabled:
+        push_error("TEST FAILED: controls did not reactivate after the post-goal kickoff")
+        game.free()
+        quit(1)
+        return
+
     game.ball_last_touch_home = true
     game._refresh_control_mode(true)
     var attacking_buttons := ["UMPAN", "TEMBAK", "TEROBOS", "SKILL", "LAMBUNG"]
