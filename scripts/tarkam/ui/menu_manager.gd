@@ -129,56 +129,130 @@ func _build_shell() -> void:
 
     var margin := MarginContainer.new()
     margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-    margin.add_theme_constant_override("margin_left", 22)
-    margin.add_theme_constant_override("margin_right", 22)
-    margin.add_theme_constant_override("margin_top", 20)
-    margin.add_theme_constant_override("margin_bottom", 20)
+    margin.add_theme_constant_override("margin_left", 42)
+    margin.add_theme_constant_override("margin_right", 42)
+    margin.add_theme_constant_override("margin_top", 24)
+    margin.add_theme_constant_override("margin_bottom", 18)
     add_child(margin)
 
     var layout := VBoxContainer.new()
-    layout.add_theme_constant_override("separation", 10)
+    layout.add_theme_constant_override("separation", 14)
     margin.add_child(layout)
+
+    var header := HBoxContainer.new()
+    header.add_theme_constant_override("separation", 28)
+    header.custom_minimum_size.y = 76
+    layout.add_child(header)
+
+    var brand := VBoxContainer.new()
+    brand.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    brand.add_theme_constant_override("separation", 0)
+    header.add_child(brand)
 
     var title := Label.new()
     title.text = "TARKAM SORE"
-    title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    title.add_theme_font_size_override("font_size", 42)
-    title.add_theme_color_override("font_color", Color("#ffb347"))
-    layout.add_child(title)
+    title.add_theme_font_size_override("font_size", 30)
+    title.add_theme_color_override("font_color", Color("#fff0d4"))
+    brand.add_child(title)
 
     var subtitle := Label.new()
-    subtitle.text = "JALANAN PUNYA CERITA  •  SEPAKBOLA KAMPUNG"
-    subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    subtitle.add_theme_color_override("font_color", Color("#d8e0e8"))
-    layout.add_child(subtitle)
+    subtitle.text = "SEPAKBOLA PUNYA KAMPUNG"
+    subtitle.add_theme_font_size_override("font_size", 10)
+    subtitle.add_theme_color_override("font_color", Color("#f3a65c"))
+    brand.add_child(subtitle)
 
     var nav := HBoxContainer.new()
-    nav.add_theme_constant_override("separation", 5)
-    layout.add_child(nav)
-    var nav_font_size := 11 if get_viewport_rect().size.x < 600.0 else 15
+    nav.add_theme_constant_override("separation", 8)
+    header.add_child(nav)
+    var compact := get_viewport_rect().size.x < 760.0
+    var nav_font_size := 11 if compact else 14
     for item in ["BERANDA", "TIM", "PEMAIN", "SKILL", "PENGATURAN"]:
         var button := Button.new()
         button.text = item
-        button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-        button.custom_minimum_size.y = 42
+        button.flat = true
+        button.custom_minimum_size = Vector2(0, 44)
         button.add_theme_font_size_override("font_size", nav_font_size)
+        button.add_theme_color_override("font_color", Color("#e6e1d6"))
+        button.add_theme_color_override("font_hover_color", Color("#ffbd72"))
+        button.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+        button.add_theme_stylebox_override("hover", _style_box(Color(1.0, 0.68, 0.34, 0.12), Color(1.0, 0.68, 0.34, 0.0), 18))
+        button.add_theme_stylebox_override("pressed", _style_box(Color(1.0, 0.68, 0.34, 0.2), Color(1.0, 0.68, 0.34, 0.0), 18))
         button.pressed.connect(_on_nav.bind(item))
         nav.add_child(button)
+
+    var rule := ColorRect.new()
+    rule.custom_minimum_size.y = 1
+    rule.color = Color(1.0, 0.82, 0.62, 0.28)
+    layout.add_child(rule)
 
     var scroll := ScrollContainer.new()
     scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
     scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
     layout.add_child(scroll)
+
     page = VBoxContainer.new()
     page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-    page.add_theme_constant_override("separation", 10)
+    page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    page.add_theme_constant_override("separation", 16)
     scroll.add_child(page)
 
+    var footer := HBoxContainer.new()
+    footer.add_theme_constant_override("separation", 12)
+    layout.add_child(footer)
+
+    var live_dot := ColorRect.new()
+    live_dot.color = Color("#e7a45f")
+    live_dot.custom_minimum_size = Vector2(7, 7)
+    footer.add_child(live_dot)
+
     status_label = Label.new()
-    status_label.text = "MODE OFFLINE • DATA DISIMPAN DI PERANGKAT"
-    status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-    status_label.add_theme_color_override("font_color", Color("#ffcf8b"))
-    layout.add_child(status_label)
+    status_label.text = "MODE OFFLINE  •  PROGRES TERSIMPAN DI PERANGKAT"
+    status_label.add_theme_font_size_override("font_size", 10)
+    status_label.add_theme_color_override("font_color", Color("#d7c9b5"))
+    footer.add_child(status_label)
+
+func _add_menu_action(parent: Control, text: String, callback: Callable, primary := false) -> Button:
+    var button := Button.new()
+    button.text = text
+    button.custom_minimum_size = Vector2(0, 54 if primary else 46)
+    button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    button.add_theme_font_size_override("font_size", 16 if primary else 13)
+    button.add_theme_color_override("font_color", Color("#201b19") if primary else Color("#fff0dc"))
+    button.add_theme_color_override("font_hover_color", Color("#fff4e7"))
+    var normal := StyleBoxFlat.new()
+    normal.bg_color = Color("#f3a65c") if primary else Color(0.08, 0.12, 0.15, 0.48)
+    normal.border_color = Color("#ffd39a") if primary else Color(1.0, 0.82, 0.62, 0.28)
+    normal.set_border_width_all(1 if primary else 0)
+    normal.set_corner_radius_all(26)
+    normal.content_margin_left = 24
+    normal.content_margin_right = 24
+    normal.content_margin_top = 12
+    normal.content_margin_bottom = 12
+    var hover := normal.duplicate() as StyleBoxFlat
+    hover.bg_color = Color("#ffc27c") if primary else Color(1.0, 0.72, 0.4, 0.18)
+    button.add_theme_stylebox_override("normal", normal)
+    button.add_theme_stylebox_override("hover", hover)
+    button.add_theme_stylebox_override("pressed", hover)
+    button.add_theme_stylebox_override("focus", hover)
+    button.pressed.connect(callback)
+    parent.add_child(button)
+    return button
+
+func _add_menu_stat(parent: Control, value: String, caption: String) -> void:
+    var stat := VBoxContainer.new()
+    stat.add_theme_constant_override("separation", 1)
+    parent.add_child(stat)
+    var number := Label.new()
+    number.text = value
+    number.add_theme_font_size_override("font_size", 27)
+    number.add_theme_color_override("font_color", Color("#ffc17a"))
+    stat.add_child(number)
+    var label := Label.new()
+    label.text = caption
+    label.add_theme_font_size_override("font_size", 10)
+    label.add_theme_color_override("font_color", Color("#ded4c6"))
+    stat.add_child(label)
 
 func _build_visual_theme() -> Theme:
     var ui_theme := Theme.new()
@@ -252,20 +326,96 @@ func _on_nav(item: String) -> void:
 
 func show_home() -> void:
     _clear_page()
-    _heading("PILIH PERMAINAN")
-    var info := Label.new()
-    info.text = "LAPANGAN KAMPUNG • MODE OFFLINE\nTIM AKTIF  %s     LAMBANG  %s\nPEMAIN  %d / 5\nBangun timmu, kuasai bola, dan jadikan sore ini legenda." % [team.team_name.to_upper(), _emblem_label(team.emblem_id), team.players.size()]
-    info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-    info.add_theme_font_size_override("font_size", 20)
-    info.add_theme_color_override("font_color", Color("#e4e8dc"))
-    page.add_child(info)
-    var divider := HSeparator.new()
-    page.add_child(divider)
-    _button("KICK-OFF  •  MAIN SEKARANG", _start_match)
-    _button("KELOLA TIM", show_team)
-    _button("KUSTOMISASI PEMAIN", show_player)
-    _button("KOLEKSI SKILL", show_skills)
-    _button("PENGATURAN", show_settings)
+
+    var hero := HBoxContainer.new()
+    hero.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    hero.add_theme_constant_override("separation", 22)
+    page.add_child(hero)
+
+    var story := VBoxContainer.new()
+    story.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    story.size_flags_vertical = Control.SIZE_EXPAND_FILL
+    story.add_theme_constant_override("separation", 12)
+    hero.add_child(story)
+
+    var eyebrow := Label.new()
+    eyebrow.text = "LIGA KAMPUNG  /  MUSIM PERTAMA"
+    eyebrow.add_theme_font_size_override("font_size", 12)
+    eyebrow.add_theme_color_override("font_color", Color("#ffbd72"))
+    story.add_child(eyebrow)
+
+    var title := Label.new()
+    title.text = "SORE INI.\nKITA YANG\nPUNYA CERITA."
+    title.add_theme_font_size_override("font_size", 54 if get_viewport_rect().size.x >= 760.0 else 36)
+    title.add_theme_color_override("font_color", Color("#fff0d9"))
+    title.add_theme_constant_override("line_spacing", -5)
+    story.add_child(title)
+
+    var tagline := Label.new()
+    tagline.text = "Dari gang kecil ke laga besar.\nBawa nama kampungmu ke lapangan."
+    tagline.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    tagline.add_theme_font_size_override("font_size", 17)
+    tagline.add_theme_color_override("font_color", Color("#e4d6c4"))
+    story.add_child(tagline)
+
+    var team_line := Label.new()
+    team_line.text = "%s   •   %s   •   %d PEMAIN" % [team.team_name.to_upper(), _emblem_label(team.emblem_id), team.players.size()]
+    team_line.add_theme_font_size_override("font_size", 12)
+    team_line.add_theme_color_override("font_color", Color("#ffc17a"))
+    story.add_child(team_line)
+
+    var actions := HBoxContainer.new()
+    actions.add_theme_constant_override("separation", 10)
+    actions.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+    story.add_child(actions)
+    _add_menu_action(actions, "▶   MULAI TANDING", _start_match, true)
+    _add_menu_action(actions, "ATUR TIM  ↗", show_team, false)
+
+    var quick_links := HBoxContainer.new()
+    quick_links.add_theme_constant_override("separation", 20)
+    story.add_child(quick_links)
+    for entry in [["ROSTER", show_player], ["GERAKAN SKILL", show_skills], ["OPSI GAME", show_settings]]:
+        var link := Button.new()
+        link.text = str(entry[0])
+        link.flat = true
+        link.add_theme_font_size_override("font_size", 11)
+        link.add_theme_color_override("font_color", Color("#e8d8c5"))
+        link.add_theme_color_override("font_hover_color", Color("#ffbd72"))
+        link.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+        link.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
+        link.pressed.connect(entry[1])
+        quick_links.add_child(link)
+
+    var side := VBoxContainer.new()
+    side.custom_minimum_size.x = 210
+    side.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+    side.add_theme_constant_override("separation", 16)
+    hero.add_child(side)
+
+    var side_title := Label.new()
+    side_title.text = "SATU LAPANGAN.\nBANYAK CERITA."
+    side_title.add_theme_font_size_override("font_size", 18)
+    side_title.add_theme_color_override("font_color", Color("#fff0d9"))
+    side.add_child(side_title)
+
+    var divider := ColorRect.new()
+    divider.custom_minimum_size.y = 2
+    divider.color = Color("#f3a65c")
+    side.add_child(divider)
+
+    var stats := HBoxContainer.new()
+    stats.add_theme_constant_override("separation", 20)
+    side.add_child(stats)
+    _add_menu_stat(stats, "5v5", "FORMAT LAGA")
+    _add_menu_stat(stats, "100%", "OFFLINE")
+    _add_menu_stat(stats, "0", "BATAS GAYA")
+
+    var note := Label.new()
+    note.text = "Atur skuadmu, pilih warna kebanggaan, lalu buktikan siapa jagoan lapangan."
+    note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    note.add_theme_font_size_override("font_size", 12)
+    note.add_theme_color_override("font_color", Color("#d8c9b7"))
+    side.add_child(note)
 
 func show_team() -> void:
     _clear_page()
