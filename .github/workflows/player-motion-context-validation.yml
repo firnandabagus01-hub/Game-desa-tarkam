@@ -6,7 +6,7 @@ on:
       - feat/player-motion-and-head-integration
     paths:
       - "scripts/**"
-      - "tests/test_player_motion_context.gd"
+      - "tests/**"
       - ".github/workflows/player-motion-context-validation.yml"
   pull_request:
     branches:
