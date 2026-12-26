@@ -1102,7 +1102,7 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
                 var own_goal := Vector3(0, 0, -team_attack_sign * 20.5)
                 for opponent_entry in opponents:
                     var opponent: CharacterBody3D = opponent_entry["node"]
-                    if opponent == bot or opponent.get_meta("keeper", false):
+                    if opponent == bot or opponent.get_meta("keeper", false) or float(opponent.get_meta("fall_time", 0.0)) > 0.25:
                         continue
                     var distance_to_lane := opponent.global_position.distance_to(home)
                     var distance_to_ball := opponent.global_position.distance_to(ball.global_position)
@@ -1195,7 +1195,7 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
             var opposing_team: Array[Dictionary] = away_team if is_home_team else home_team
             for teammate_entry in team:
                 var teammate: CharacterBody3D = teammate_entry["node"]
-                if teammate == bot or teammate.get_meta("keeper", false):
+                if teammate == bot or teammate.get_meta("keeper", false) or float(teammate.get_meta("fall_time", 0.0)) > 0.25 or teammate.global_position.y < 0.08:
                     continue
                 var separation := teammate.global_position.distance_to(bot.global_position)
                 var forward_progress := (teammate.global_position.z - bot.global_position.z) * team_attack_sign
@@ -1204,7 +1204,7 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
                 var nearest_marker := INF
                 for opponent_entry in opposing_team:
                     var marker: CharacterBody3D = opponent_entry["node"]
-                    if marker.get_meta("keeper", false):
+                    if marker.get_meta("keeper", false) or float(marker.get_meta("fall_time", 0.0)) > 0.25:
                         continue
                     nearest_marker = minf(nearest_marker, marker.global_position.distance_to(teammate.global_position))
                 var available_space := clampf(nearest_marker, 0.0, 5.0)
@@ -1215,7 +1215,7 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
             var nearest_pressure := INF
             for opponent_entry in opposing_team:
                 var marker: CharacterBody3D = opponent_entry["node"]
-                if marker.get_meta("keeper", false):
+                if marker.get_meta("keeper", false) or float(marker.get_meta("fall_time", 0.0)) > 0.25:
                     continue
                 nearest_pressure = minf(nearest_pressure, marker.global_position.distance_to(bot.global_position))
             var is_pressured := nearest_pressure < 3.0
