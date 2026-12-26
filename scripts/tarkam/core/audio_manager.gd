@@ -113,3 +113,13 @@ func _make_tone(start_frequency: float, end_frequency: float, duration: float, v
     stream.stereo = false
     stream.data = samples
     return stream
+
+
+func _exit_tree() -> void:
+    # Release both active streams before their AudioStreamPlayers leave the tree.
+    if is_instance_valid(effect_player):
+        effect_player.stop()
+        effect_player.stream = null
+    if is_instance_valid(ambience_player):
+        ambience_player.stop()
+        ambience_player.stream = null
