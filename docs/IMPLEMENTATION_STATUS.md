@@ -76,7 +76,7 @@ This document tracks code integration separately from final runtime verification
 - Performance, thermal behavior, memory use, and stable frame rate.
 - Ball collision, goal/restart edge cases, and AI behavior during a full match.
 - Generated village crowd ambience and match sound effects are integrated; original menu music remains future work.
-- `man-slim.glb` remains the tracked base humanoid. Four approved Grab3D youth variants are staged only during CI/manual export and now pass the initial 24-bone mapping, skinned-mesh, and KinemIQ clip-playback checks. Their stricter target-bone motion check and Android visual review remain pending; team-color clothing materials and a full skeletal Idle clip are also still open.
+- `man-slim.glb` remains the tracked base humanoid. Four approved Grab3D youth variants are staged only during CI/manual export and pass 24-bone mapping, skinned-mesh, and KinemIQ clip-playback checks. The stricter target-bone motion check also passes on the representative teen-character rig. Android visual review remains pending; team-color clothing materials and a full skeletal Idle clip are still open.
 - **Riwayat build lama:** Android ARM64 debug APK version 0.1.3 (version code 4) pernah diekspor sebelum rangkaian perbaikan audit terbaru. Artefak lama itu bukan kandidat build terkini dan tidak boleh dipakai untuk menyatakan bug terbaru sudah selesai.
 
 ## Final verification policy
@@ -220,7 +220,7 @@ Development continues on branch feat/player-motion-and-head-integration, based o
 - Front/back Workbench previews confirm that all five high-threshold candidates visually preserve the original face and hair. Four practical models (teen-character, teen-girl, hoodie-teen, child) are selected for soccer gameplay; the kid-in-snowsuit candidate is excluded from runtime because its hat and bulky winter collar do not suit an on-field kit.
 - Topology analysis still reports many disconnected components and boundary groups. The visual result is intact, but this is not a clean single-shell head mesh.
 - The original full models use 24-bone rigs and include built-in walk/run clips. `TarkamPlayerVisual` now has a 24-bone Grab3D target mapping and full-body variants; the main team setup assigns approved teen/child models to outfield AI players while preserving the original face/hair. The APK workflow stages only these four CC0 GLBs for the build and removes the temporary source folder afterward.
-- The Grab3D diagnostic identified the imported spine/neck names as `Spine01`, `Spine02`, and lowercase `neck`; the target map now translates these to the Humanoid profile names. The first five-model acceptance run passed 24-bone mapping, skinned-mesh preservation, and KinemIQ clip playback for all five candidates. Four models are selected for runtime; the winter-suit model is excluded. A stricter follow-up now checks that the target skeleton's actual bone pose changes under the retargeted run clip before marking the visual path fully validated.
+- The Grab3D diagnostic identified the imported spine/neck names as `Spine01`, `Spine02`, and lowercase `neck`; the target map now translates these to the Humanoid profile names. The first five-model acceptance run passed 24-bone mapping, skinned-mesh preservation, and KinemIQ clip playback for all five candidates. A stricter follow-up also confirmed that the target skeleton's actual bone pose changes under the retargeted run clip on the representative teen-character rig. Four models are selected for runtime; the winter-suit model is excluded. The CI retarget path is validated; on-device visual review remains open.
 - Grab3D clothing keeps its original colors for now; team-specific recoloring is not yet applied. The controlled player remains on the existing Quaternius model until the new target-rig path passes validation.
 
 ### Football animation packaging
@@ -231,7 +231,7 @@ Development continues on branch feat/player-motion-and-head-integration, based o
 
 ### Remaining work
 
-1. Finish the strict target-skeleton pose-change acceptance for the representative teen-character rig. The earlier five-model run already passed bone mapping, skinned-mesh preservation, and KinemIQ clip playback.
+1. Review the four selected youth models on the target Android device for orientation, proportions, face/hair appearance, and movement quality. Headless CI has now validated the 24-bone retarget and actual target-pose change.
 2. Head preview review is complete. The extracted head candidates have fragmented topology, so do not integrate a head-only cut; use the full original Grab3D models to preserve face and hair.
 3. Finish the remaining movement/action gaps: true planted-foot turns/strafe and backward locomotion, complete tackle recovery, and goalkeeper catch/parry/get-up. The new lateral footwork offsets are not full inverse-kinematics foot locking. The nine skills have distinct procedural pose arcs and physics-synchronized ball contact, but replacing them with dedicated football mocap remains open. Do not fake missing actions with generic combat poses.
 4. Validate the final packaged animations and character visuals on the target Android device. Headless CI does not establish foot planting, ball contact, visual quality, frame pacing, or device performance.
