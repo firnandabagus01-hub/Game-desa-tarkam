@@ -11,35 +11,45 @@ This folder is reserved for **real, pre-existing 3D mesh assets** used for TARKA
 - Preserve the source mesh and textures; do not paint a face onto a flat plane.
 - Any head converted for the game must attach to the existing player head bone and pass Android performance checks.
 
-## Candidate source models
+## Rejected first-pass sources
 
-All models below are static GLB meshes with embedded textures, published under CC0 1.0. They are not yet approved for gameplay integration; geometry, scale, face quality, and head extraction must pass inspection first.
+The earlier Mint GLBs were imported successfully but are **not used in gameplay**:
 
-| Candidate | Visible head / hair distinction | Source |
-|---|---|---|
-| Asian Boy | Black bowl haircut; young face | https://mint.gg/free-3d-models/asian-boy |
-| Black Boy Character | Short curly black hair; young face | https://mint.gg/free-3d-models/black-boy-character |
-| Indian Boy Character | Short black hair; smiling young face | https://mint.gg/free-3d-models/indian-boy-character |
-| Young Boy Character | Short brown hair; lightly stylized young face | https://mint.gg/free-3d-models/young-boy-character |
-| Teenage Boy Character | Side-swept brown hair; teen face | https://mint.gg/free-3d-models/teenage-boy-character |
-| Teenage Girl Character | Distinct teen face and hairstyle | https://mint.gg/free-3d-models/teenage-girl-character |
-| Teenage Boy Head | Separate head-and-neck bust; swept-back brown-gray hair | https://mint.gg/free-3d-models/teenage-boy-head |
-| Teenage Girl Head | Separate head-and-neck bust; long straight center-parted brown hair | https://mint.gg/free-3d-models/teenage-girl-head |
+- Six child/teen full-body files are static one-mesh models with no skeleton.
+- The two catalog entries labelled as teen heads also imported as single static meshes with full-character-height bounds (about 1.9 m), not isolated head meshes.
+- Therefore they cannot safely replace only the animated player's head. They remain excluded from the game.
+
+## Selected authored source: Quaternius Universal Base Characters
+
+Official pack: https://quaternius.com/packs/universalbasecharacters
+
+Download page: https://quaternius.itch.io/universal-base-characters
+
+The free **Standard** pack is CC0 1.0, explicitly allows commercial use, and says no generative AI was used. It contains six rigged base characters across Superhero, Regular and Teen proportions (male and female), plus 20 mix-and-match hairstyles and customizable eye/skin colors. Average model complexity is about 13k triangles.
+
+Only the free 122 MB Standard archive is used. The 600 MB Source archive is paid and is explicitly excluded. A byte-verified copy of the Standard archive is available at:
+
+https://github.com/WaviestSun/atelier-packs/releases/download/packs-2/Universal-Base-Characters-Standard.zip
+
+Expected SHA-256:
+`fdbf1804c90dfc1ea03e992bff7da2dfd1a79318e13270a660180f9308455f40`
+
+The archive is inspected in a temporary GitHub Actions runner. Only selected rigged character meshes and hairstyle assets that pass import, skeleton, material and performance checks may be added to the game. The original archive and temporary extracted files are removed after inspection.
 
 ## Source-generation disclosure
 
-Mint states that these catalog meshes were generated with its AI 3D modeler from text or reference images and exported as standalone GLB files. They are **real mesh assets**, not runtime procedural geometry or primitive-based character construction, but they are not claimed to be hand-sculpted. No custom generation credits are used. If the project later adopts a strict hand-authored-only rule, these candidates must be replaced with explicitly hand-authored models.
+The selected Quaternius pack explicitly states that no generative AI was used. The game uses the supplied authored meshes and hair assets directly; it does not generate face or hair geometry at runtime.
 
 ## License
 
-Mint states that these library models are CC0 1.0 Universal, including commercial use, modification, and redistribution without attribution. Custom Mint Modeler generations are excluded; no paid credits, subscriptions, trials, or billing are used. Source pages and license are checked before integration.
+Quaternius Universal Base Characters is CC0 1.0 Universal. The free Standard archive is used; no paid Source archive, paid credits, subscriptions, trials, or billing are used.
 
 - CC0 deed: https://creativecommons.org/publicdomain/zero/1.0/
 - Mint library: https://mint.gg/free-3d-models
 
 ## Current status
 
-- `SOURCE_REVIEWED`: all six source pages and CC0 terms checked.
-- `GODOT_IMPORT_VERIFIED`: all six GLBs imported in Godot 4.4.1; each has one mesh/surface and 18,680–19,974 triangles.
-- The six source models are static and contain no skeleton or animation clips. They must be converted to head-and-hair-only meshes and mounted to the existing player's Head bone; they must not replace the animated full body.
-- `GAMEPLAY_APPROVED`: not yet. Head extraction, alignment, visual inspection, and Android performance validation remain required.
+- `MINT_CANDIDATES_REJECTED`: static full-body meshes; not used in the game.
+- `QUATERNIUS_SOURCE_SELECTED`: CC0, no generative AI, six rigged models and 20 hairstyles.
+- `GODOT_IMPORT_VERIFIED`: pending inspection of the Standard pack contents.
+- `GAMEPLAY_APPROVED`: not yet. Rig compatibility, head/hairstyle nodes, visual inspection, and Android performance validation remain required.
