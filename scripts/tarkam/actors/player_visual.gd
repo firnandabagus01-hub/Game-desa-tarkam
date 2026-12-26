@@ -621,18 +621,44 @@ func _build_loose_clothing() -> void:
         shorts_panel.material_override = TarkamCharacterMaterials.fabric(secondary_color, 1)
         shorts_side_flaps.append(shorts_flap)
 
-func set_locomotion(speed: float) -> void:
-    walk_amount = clampf(speed / 5.8, 0.0, 1.0)
-    if rigged_model_active:
-        if speed < 0.15:
-            rigged_idle_breathing = true
-            _hold_rigged_idle_pose()
-        elif speed > 4.8:
-            rigged_idle_breathing = false
-            _play_rigged_animation(PackedStringArray(["Run", "Sprint"]))
-        else:
-            rigged_idle_breathing = false
-            _play_rigged_animation(PackedStringArray(["Walk", "Jog"]))
+func set_locomotion(speed: float, requested_state: String = "") -> void:
+    var safe_speed := maxf(0.0, speed)
+    walk_amount = clampf(safe_speed / 5.8, 0.0, 1.0)
+    if not rigged_model_active:
+        return
+
+    var state := requested_state.to_lower()
+    if safe_speed < 0.15 or state == "idle":
+        rigged_idle_breathing = true
+        _hold_rigged_idle_pose()
+        return
+
+    rigged_idle_breathing = false
+    var candidates := PackedStringArray()
+    var reference_speed := 4.0
+    match state:
+        "dribble":
+            candidates = PackedStringArray(["Dribble", "Run", "Jog", "Walk"])
+            reference_speed = 3.8
+        "sprint":
+            candidates = PackedStringArray(["Sprint", "Run", "Jog"])
+            reference_speed = 6.0
+        "walk":
+            candidates = PackedStringArray(["Walk", "Jog", "Run"])
+            reference_speed = 2.0
+        _:
+            if safe_speed > 4.8:
+                candidates = PackedStringArray(["Run", "Sprint", "Jog"])
+                reference_speed = 4.8
+            else:
+                candidates = PackedStringArray(["Run", "Jog", "Walk"])
+                reference_speed = 4.0
+
+    _play_rigged_animation(candidates)
+    # The physics controller owns translation. Scale the in-place authored cycle
+    # to measured speed so gait cadence does not drift away from foot travel.
+    if rigged_animation_player != null and not rigged_animation_name.is_empty():
+        rigged_animation_player.speed_scale = clampf(safe_speed / reference_speed, 0.75, 1.35)
 
 func set_motion_intensity(value: float) -> void:
     motion_intensity = clampf(value, 0.0, 1.0)
