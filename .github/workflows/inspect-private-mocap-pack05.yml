@@ -1,0 +1,173 @@
+name: Inspect Private Soccer Mocap Pack 05
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mocap-pack05-inspection
+  cancel-in-progress: false
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout game project
+        uses: actions/checkout@v4
+        with:
+          ref: feat/realistic-player-textures-animation
+          path: game
+
+      - name: Download private archive with read-only token
+        working-directory: game
+        env:
+          GH_TOKEN: ${{ secrets.MOCAP_INTAKE_READ_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${GH_TOKEN:-}" ]; then
+            echo "::error::Repository secret MOCAP_INTAKE_READ_TOKEN is missing or empty."
+            exit 1
+          fi
+          curl --fail --location --silent --show-error \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github.raw+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/firnandabagus01-hub/tarkam-mocap-intake/contents/Tarkam-Soccer-Mocap-Evaluation.zip" \
+            --output "${RUNNER_TEMP}/Tarkam-Soccer-Mocap-Evaluation.zip"
+          unset GH_TOKEN
+          python3 - <<'PY'
+          import zipfile, os
+          p=os.path.join(os.environ["RUNNER_TEMP"],"Tarkam-Soccer-Mocap-Evaluation.zip")
+          if not zipfile.is_zipfile(p):
+              raise SystemExit("Private archive download is not a valid ZIP.")
+          print("Private archive retrieved; ZIP structure is valid.")
+          PY
+
+      - name: Extract only the seven approved FBX files
+        working-directory: game
+        run: |
+          set -euo pipefail
+          mkdir -p assets/_ci_mocap_pack05
+          python3 - <<'PY'
+          import zipfile, os, hashlib, json
+          archive=os.path.join(os.environ["RUNNER_TEMP"],"Tarkam-Soccer-Mocap-Evaluation.zip")
+          out="assets/_ci_mocap_pack05"
+          wanted=[
+            "01_Dribble_01_ue5.fbx",
+            "02_Dribble_02_ue5.fbx",
+            "08_Side_Foot_Kick_ue5.fbx",
+            "09_Power_Kick_ue5.fbx",
+            "15_Goalkeeper_Save_01_ue5.fbx",
+            "18_Defending_01_ue5.fbx",
+            "19_Defending_02_ue5.fbx",
+          ]
+          with zipfile.ZipFile(archive) as z:
+              members={}
+              for name in z.namelist():
+                  base=name.rsplit("/",1)[-1]
+                  if base in wanted and not name.endswith("/"):
+                      members.setdefault(base,[]).append(name)
+              missing=[n for n in wanted if len(members.get(n,[])) != 1]
+              if missing:
+                  raise SystemExit("Missing or ambiguous FBX entries: "+", ".join(missing))
+              for base in wanted:
+                  data=z.read(members[base][0])
+                  if not data.startswith(b"Kaydara FBX Binary"):
+                      raise SystemExit("Not a binary FBX: "+base)
+                  with open(os.path.join(out,base),"wb") as f: f.write(data)
+                  print(base, len(data), hashlib.sha256(data).hexdigest())
+          PY
+
+      - name: Set up Godot 4.4.1
+        uses: chickensoft-games/setup-godot@v1
+        with:
+          version: 4.4.1
+          use-dotnet: false
+
+      - name: Import FBX files with Godot
+        working-directory: game
+        run: |
+          set -euo pipefail
+          godot --version
+          godot --headless --editor --path . --import
+
+      - name: Inspect imported skeletons and authored animations
+        working-directory: game
+        env:
+          REPORT_PATH: ${{ runner.temp }}/mocap-pack05-inspection.json
+        run: |
+          set -euo pipefail
+          mkdir -p scripts/ci
+          cat > scripts/ci/inspect_mocap_pack05.gd <<'GD'
+          extends SceneTree
+
+          func _initialize() -> void:
+              call_deferred("_run")
+
+          func _walk(node: Node, result: Dictionary) -> void:
+              if node is Skeleton3D:
+                  var bones: Array[String] = []
+                  for i in range(node.get_bone_count()):
+                      bones.append(node.get_bone_name(i))
+                  result["skeletons"].append({"node": str(node.get_path()), "bone_count": bones.size(), "bones": bones})
+              if node is AnimationPlayer:
+                  var clips: Array[String] = []
+                  for clip in node.get_animation_list():
+                      clips.append(clip)
+                  result["animation_players"].append({"node": str(node.get_path()), "clips": clips})
+              for child in node.get_children():
+                  _walk(child, result)
+
+          func _run() -> void:
+              var report := {"godot_version": Engine.get_version_info().string, "files": []}
+              var files := OS.get_cmdline_user_args()
+              for path in files:
+                  var entry := {"path": path, "loaded": false, "skeletons": [], "animation_players": [], "error": ""}
+                  var resource = ResourceLoader.load(path)
+                  if resource is PackedScene:
+                      var instance = resource.instantiate()
+                      if instance != null:
+                          root.add_child(instance)
+                          _walk(instance, entry)
+                          instance.queue_free()
+                          entry["loaded"] = true
+                      else:
+                          entry["error"] = "PackedScene instantiate returned null"
+                  else:
+                      entry["error"] = "Imported resource is not a PackedScene"
+                  report["files"].append(entry)
+              var output := FileAccess.open(OS.get_environment("REPORT_PATH"), FileAccess.WRITE)
+              if output == null:
+                  push_error("Cannot write inspection report")
+                  quit(2)
+                  return
+              output.store_string(JSON.stringify(report, "\t"))
+              output.close()
+              var failed := false
+              for entry in report["files"]:
+                  if not entry["loaded"] or entry["skeletons"].is_empty() or entry["animation_players"].is_empty():
+                      failed = true
+              print(JSON.stringify(report))
+              quit(1 if failed else 0)
+          GD
+          mapfile -t FBX_PATHS < <(find assets/_ci_mocap_pack05 -maxdepth 1 -name '*.fbx' -print | sort)
+          godot --headless --path . --script res://scripts/ci/inspect_mocap_pack05.gd -- "${FBX_PATHS[@]}"
+
+      - name: Upload inspection report only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mocap-pack05-inspection-report
+          path: ${{ runner.temp }}/mocap-pack05-inspection.json
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Remove private source materials
+        if: always()
+        working-directory: game
+        run: |
+          rm -rf assets/_ci_mocap_pack05 scripts/ci/inspect_mocap_pack05.gd
+          rm -f "${RUNNER_TEMP}/Tarkam-Soccer-Mocap-Evaluation.zip"
