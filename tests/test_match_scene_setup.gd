@@ -507,6 +507,16 @@ func _run_contract() -> void:
         game.free()
         quit(1)
         return
+    game.hud_buttons["PRESS"].button_down.emit()
+    game.ball_last_touch_home = not game.control_mode_home
+    game._refresh_control_mode(true)
+    if game.pressure_mode or game.sprint_button_down or game.sprinting:
+        push_error("TEST FAILED: possession change left a hidden hold control active")
+        game.free()
+        quit(1)
+        return
+    game.ball_last_touch_home = false
+    game._refresh_control_mode(true)
     var player_before_switch: CharacterBody3D = game.player
     game.hud_buttons["GANTI"].button_down.emit()
     if game.player == player_before_switch:
