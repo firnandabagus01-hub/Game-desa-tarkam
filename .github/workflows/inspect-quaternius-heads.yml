@@ -29,8 +29,49 @@ jobs:
             --output "$archive"
           echo "fdbf1804c90dfc1ea03e992bff7da2dfd1a79318e13270a660180f9308455f40  $archive" | sha256sum --check
           mkdir -p assets/_ci_quaternius
-          unzip -q "$archive" "Base Characters/Godot - UE/*" -d assets/_ci_quaternius
-          test -d "assets/_ci_quaternius/Base Characters/Godot - UE"
+          python3 - <<'PY'
+          import json, os, posixpath, zipfile
+          archive_path = os.path.join(os.environ["RUNNER_TEMP"], "Universal-Base-Characters-Standard.zip")
+          with zipfile.ZipFile(archive_path) as archive:
+              names = archive.namelist()
+              model_paths = [n for n in names if n.lower().endswith((".gltf", ".glb"))]
+              if not model_paths:
+                  raise SystemExit("No GLTF/GLB models found in the verified Standard archive")
+              directories = {posixpath.dirname(n) for n in model_paths}
+              required = set(model_paths)
+              for model_path in model_paths:
+                  if model_path.lower().endswith(".gltf"):
+                      try:
+                          doc = json.loads(archive.read(model_path))
+                      except Exception as error:
+                          raise SystemExit(f"Invalid glTF JSON {model_path}: {error}")
+                      for section in ("buffers", "images"):
+                          for item in doc.get(section, []):
+                              uri = item.get("uri", "")
+                              if uri and not uri.startswith("data:"):
+                                  required.add(posixpath.normpath(posixpath.join(posixpath.dirname(model_path), uri)))
+              # Keep each model's sibling resources (BIN files, textures, licenses)
+              # but do not unpack FBX/OBJ/BLEND copies of the same assets.
+              for name in names:
+                  if any(name.startswith(directory + "/") for directory in directories):
+                      if name.lower().endswith((".fbx", ".obj", ".blend", ".zip")):
+                          continue
+                      required.add(name)
+              missing = sorted(name for name in required if name not in names)
+              if missing:
+                  raise SystemExit("Missing glTF dependencies: " + ", ".join(missing))
+              for name in sorted(required):
+                  if name.endswith("/"):
+                      continue
+                  destination = os.path.join("assets/_ci_quaternius", *name.split("/"))
+                  os.makedirs(os.path.dirname(destination), exist_ok=True)
+                  with open(destination, "wb") as output:
+                      output.write(archive.read(name))
+              print("GLTF/GLB models:")
+              for name in model_paths:
+                  print(name)
+              print(f"Extracted {len(required)} source/dependency files from {len(model_paths)} model files.")
+          PY
           rm -f "$archive"
 
       - name: Install Godot 4.4.1
