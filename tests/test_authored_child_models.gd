@@ -67,6 +67,42 @@ func _run() -> void:
         })
         instance.free()
 
+    var base_path: String = "res://assets/characters/base_bodies/man-slim.glb"
+    var base_packed := ResourceLoader.load(base_path) as PackedScene
+    if base_packed == null:
+        push_error("AUTHORED HEAD SOURCE FAILED: could not load current man-slim body")
+        quit(1)
+        return
+    var base_instance := base_packed.instantiate()
+    var base_meshes: Array[MeshInstance3D] = []
+    var base_skeletons: Array[Skeleton3D] = []
+    var base_players: Array[AnimationPlayer] = []
+    _collect(base_instance, base_meshes, base_skeletons, base_players)
+    var base_mesh_report: Array[Dictionary] = []
+    for mesh_instance in base_meshes:
+        var materials: Array[String] = []
+        if mesh_instance.mesh != null:
+            for surface_index in range(mesh_instance.mesh.get_surface_count()):
+                var material := mesh_instance.mesh.surface_get_material(surface_index)
+                materials.append(material.resource_name if material != null else "none")
+        base_mesh_report.append({
+            "node": str(mesh_instance.get_path()),
+            "surface_count": mesh_instance.mesh.get_surface_count() if mesh_instance.mesh != null else 0,
+            "materials": materials,
+            "visible": mesh_instance.visible
+        })
+    report.append({
+        "file": "man-slim.glb",
+        "mesh_nodes": base_mesh_report,
+        "skeletons": base_skeletons.map(func(s: Skeleton3D) -> Dictionary:
+            var names: Array[String] = []
+            for bone_index in range(s.get_bone_count()):
+                names.append(s.get_bone_name(bone_index))
+            return {"name": s.name, "bone_count": s.get_bone_count(), "bone_names": names}
+        )
+    })
+    base_instance.free()
+
     var output := FileAccess.open("res://tests/authored_child_models_report.json", FileAccess.WRITE)
     if output == null:
         push_error("AUTHORED HEAD SOURCE FAILED: could not write report")
