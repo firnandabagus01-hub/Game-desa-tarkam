@@ -1029,7 +1029,7 @@ func set_locomotion(speed: float, requested_state: String = "") -> void:
     # The physics controller owns translation. Scale the in-place authored cycle
     # to measured speed so gait cadence does not drift away from foot travel.
     if rigged_animation_player != null and not rigged_animation_name.is_empty():
-        rigged_animation_player.speed_scale = clampf(safe_speed / reference_speed, 0.75, 1.35)
+        rigged_animation_player.speed_scale = clampf(safe_speed / reference_speed, 0.68, 1.68)
 
 func play_authored_action(action_name: String, duration: float) -> bool:
     if not rigged_model_active or rigged_animation_player == null:
@@ -1271,11 +1271,13 @@ func _process(delta: float) -> void:
             rigged_body.rotation = rigged_base_rotation
         _process_rigged_pose()
         return
-    walk_phase += delta * lerpf(0.0, 10.5, walk_amount)
-    var swing := sin(walk_phase) * walk_amount * 0.78
+    # Shorter, quicker child-like steps with restrained vertical travel.
+    # The actor controller owns world translation; this visual cycle only adds gait.
+    walk_phase += delta * lerpf(0.0, 12.2, walk_amount)
+    var swing := sin(walk_phase) * walk_amount * 0.56
     var counter_swing := cos(walk_phase) * walk_amount
-    var stride_lift := absf(cos(walk_phase)) * walk_amount * 0.045
-    position.y = stride_lift + sin(walk_phase * 2.0) * walk_amount * 0.012
+    var stride_lift := absf(cos(walk_phase)) * walk_amount * 0.026
+    position.y = stride_lift + sin(walk_phase * 2.0) * walk_amount * 0.006
     var fabric_flutter := (0.025 + motion_intensity * 0.075) * walk_amount
     for i in range(shirt_hem_flaps.size()):
         var side_phase := 1.0 if i == 0 else -1.0
@@ -1378,9 +1380,9 @@ func _process(delta: float) -> void:
         right_leg.rotation.x = -swing + right_action
         # Natural knee flexion: the trailing leg bends slightly during the recovery phase.
         if left_knee != null:
-            left_knee.rotation.x = maxf(0.0, -swing) * 0.62 + stride_lift * 5.0 + maxf(0.0, left_action) * 0.22
+            left_knee.rotation.x = maxf(0.0, -swing) * 0.78 + stride_lift * 4.0 + maxf(0.0, left_action) * 0.22
         if right_knee != null:
-            right_knee.rotation.x = maxf(0.0, swing) * 0.62 + stride_lift * 5.0 + maxf(0.0, right_action) * 0.22
+            right_knee.rotation.x = maxf(0.0, swing) * 0.78 + stride_lift * 4.0 + maxf(0.0, right_action) * 0.22
         left_arm.rotation.x = -swing * 0.82 - arm_action
         right_arm.rotation.x = swing * 0.82 + arm_action
         if left_elbow != null:
