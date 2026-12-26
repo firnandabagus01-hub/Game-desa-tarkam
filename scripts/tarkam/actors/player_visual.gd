@@ -40,6 +40,7 @@ var rigged_body: Node3D
 var rigged_animation_player: AnimationPlayer
 var rigged_model_active := false
 var rigged_animation_name := ""
+var rigged_action_paused_locomotion := false
 var rigged_base_position := Vector3.ZERO
 var rigged_base_rotation := Vector3.ZERO
 var rigged_idle_breathing := true
@@ -217,15 +218,18 @@ func _play_rigged_animation(candidates: PackedStringArray, fade := 0.16) -> void
     if selected.is_empty():
         return
     if selected == rigged_animation_name:
-        if not rigged_animation_player.is_playing():
+        if rigged_action_paused_locomotion or not rigged_animation_player.is_playing():
             rigged_animation_player.play(selected, fade)
+            rigged_action_paused_locomotion = false
         return
     rigged_animation_name = selected
     rigged_animation_player.play(selected, fade)
+    rigged_action_paused_locomotion = false
 
 func _hold_rigged_idle_pose() -> void:
     if not rigged_model_active or rigged_animation_player == null:
         return
+    rigged_action_paused_locomotion = false
 
     var idle_clip := _find_animation_name(PackedStringArray(["Idle"]))
     if not idle_clip.is_empty():
@@ -647,6 +651,7 @@ func set_action_pose(action_id: int, progress: float) -> void:
         # making the player look as if they are walking while striking the ball.
         if entering_action and rigged_animation_player != null and rigged_animation_player.is_playing():
             rigged_animation_player.pause()
+            rigged_action_paused_locomotion = true
     action_pose_id = action_id
     action_blend = clampf(progress, 0.0, 1.0)
     rigged_idle_breathing = action_id < 0 or action_blend <= 0.0
