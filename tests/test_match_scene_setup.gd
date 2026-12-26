@@ -68,7 +68,7 @@ func _run_contract() -> void:
         quit(1)
         return
 
-    var ball_shape := game.ball.get_node("CollisionShape3D").shape as SphereShape3D
+    var ball_shape := game.ball.get_node("BallCollision").shape as SphereShape3D
     if ball_shape == null or absf(ball_shape.radius - 0.11) > 0.001 or absf(game.ball.mass - 0.43) > 0.001 or not game.ball.continuous_cd:
         push_error("TEST FAILED: football size, mass or continuous collision configuration is incorrect")
         game.free()
