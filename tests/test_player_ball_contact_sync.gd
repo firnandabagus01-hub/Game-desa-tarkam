@@ -57,6 +57,8 @@ func _initialize() -> void:
     ball.sleeping = true
     if not _expect(controller._queue_ai_contact(ai_actor, Vector3(-5.0, 0.6, 0.0), ANIMATION_DRIVER.Motion.SHOOT, 0.62, 0.24, false), "AI shot contact must queue."):
         return
+    if not _expect(not controller._queue_ball_contact(Vector3(1.0, 0.0, 0.0), 0.18, "BLOCKED", ANIMATION_DRIVER.Motion.PASS), "Player and AI contacts must not overlap."):
+        return
     ai_driver._process(0.24)
     if not _expect(bool(controller.pending_ai_contacts[ai_actor.get_instance_id()].get("marker_fired", false)), "AI action marker must be received."):
         return
