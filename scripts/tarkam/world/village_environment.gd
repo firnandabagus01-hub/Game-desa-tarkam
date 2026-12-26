@@ -342,6 +342,12 @@ func _build_houses():
     _house(Vector3(28, 0, -28), Vector3(8, 4.8, 7))
     _house(Vector3(-25, 0, 29), Vector3(9, 4.6, 7))
     _house(Vector3(39, 0, -4), Vector3(6, 4.2, 6))
+    # Visible kampung frontage behind the far touchline.
+    _house(Vector3(-16.5, 0, -24.0), Vector3(6.5, 4.2, 6.0))
+    _house(Vector3(-16.5, 0, -11.5), Vector3(7.0, 4.6, 6.5))
+    _house(Vector3(-16.5, 0, 1.5), Vector3(6.0, 3.8, 6.0))
+    _house(Vector3(-16.5, 0, 14.0), Vector3(7.0, 4.4, 6.0))
+    _house(Vector3(-16.5, 0, 26.0), Vector3(6.5, 4.1, 6.0))
     _build_gang_fences()
 
 func _house(pos: Vector3, size: Vector3):
