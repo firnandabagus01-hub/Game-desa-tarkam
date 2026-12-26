@@ -219,7 +219,8 @@ Development continues on branch feat/player-motion-and-head-integration, based o
 - Successful extraction artifact: grab3d-original-head-candidates from workflow run 51992483968.
 - Front/back Workbench previews now confirm that all five high-threshold candidates visually preserve the original face and hair. The kid-in-snowsuit candidate also retains its hat and bulky collar, so it is not the first choice for an on-field kit.
 - Topology analysis still reports many disconnected components and boundary groups. The visual result is intact, but this is not a clean single-shell head mesh.
-- The original full models use 24-bone rigs and include built-in walk/run clips. They are a better candidate for a separate youth-player visual than a direct head swap into the 79-bone Quaternius rig. No head has been integrated yet; retain the current Quaternius visual until a dedicated 24-bone visual/retarget adapter is ready.
+- The original full models use 24-bone rigs and include built-in walk/run clips. `TarkamPlayerVisual` now has a 24-bone Grab3D target mapping and full-body variants; the main team setup assigns approved teen/child models to outfield AI players while preserving the original face/hair. The APK workflow stages these CC0 GLBs only for the build and removes the temporary source folder afterward.
+- The new retarget acceptance workflow is still pending. Grab3D clothing keeps its original colors for now; team-specific recoloring is not yet applied. The controlled player remains on the existing Quaternius model until the new target-rig path passes validation.
 
 ### Football animation packaging
 
