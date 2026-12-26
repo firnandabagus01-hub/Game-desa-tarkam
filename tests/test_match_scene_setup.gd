@@ -516,9 +516,13 @@ func _run_contract() -> void:
     # Send real viewport touch events to the HUD; do not emit button signals directly.
     # Keep the joystick held while a second finger presses SPRINT to verify true multitouch.
     var joystick_center: Vector2 = _viewport_center(game.joystick)
-    _send_touch(game.joystick.get_global_transform_with_canvas() * (game.joystick.size * 0.5 + Vector2(0, -game.joystick.radius)), 40, true)
+    var joystick_touch_point: Vector2 = game.joystick.get_global_transform_with_canvas() * (game.joystick.size * 0.5 + Vector2(0, -game.joystick.radius))
+    var joystick_local_point: Vector2 = game.joystick.get_global_transform_with_canvas().affine_inverse() * joystick_touch_point
+    var intercepted_button := game._get_hud_button_at(joystick_touch_point)
+    print("JOYSTICK TOUCH DIAGNOSTIC viewport=", joystick_touch_point, " local=", joystick_local_point, " size=", game.joystick.size, " radius=", game.joystick.radius, " filter=", game.joystick.mouse_filter, " visible=", game.joystick.is_visible_in_tree(), " intercepted=", intercepted_button)
+    _send_touch(joystick_touch_point, 40, true)
     if game.move_axis.y >= -0.99:
-        push_error("TEST FAILED: viewport touch did not move joystick upward")
+        push_error("TEST FAILED: viewport touch did not move joystick upward; finger=%d axis=%s viewport=%s local=%s intercepted=%s" % [game.joystick.finger_id, game.move_axis, joystick_touch_point, joystick_local_point, intercepted_button])
         game.free()
         quit(1)
         return
