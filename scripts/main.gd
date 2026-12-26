@@ -1019,6 +1019,11 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
                 if previous_distance <= best_distance + 1.15:
                     closest = previous_chaser
             break
+    # When the controlled home player already has the ball, nearby teammates
+    # should open passing lanes instead of crowding the same ball carrier.
+    var controlled_player_has_ball := chasing_team and ball_last_touch_home and is_instance_valid(player) and player.global_position.distance_to(ball.global_position) <= 1.15
+    if controlled_player_has_ball:
+        closest = null
     if is_instance_valid(closest):
         ai_chaser_ids[team_key] = closest.get_instance_id()
     else:
