@@ -85,7 +85,7 @@ jobs:
         run: |
           set -o pipefail
           godot --headless --path . --script tests/test_kinemiq_import.gd 2>&1 | tee /tmp/godot-kinemiq-import.log
-          if ! grep -F "PASS: KinemIQ mannequin and all six animation GLBs imported." /tmp/godot-kinemiq-import.log; then
+          if ! grep -F "PASS: KinemIQ mannequin, six clips, and bone-track topology imported." /tmp/godot-kinemiq-import.log; then
             exit 1
           fi
 
