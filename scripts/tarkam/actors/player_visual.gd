@@ -265,7 +265,7 @@ func _hold_rigged_idle_pose() -> void:
     rigged_animation_player.pause()
 
 func _load_gltf_scene(resource_path: String, require_skeleton := false,
-        require_animation_player := false) -> Node3D:
+        require_animation_player := false, require_skinned_mesh := false) -> Node3D:
     if not FileAccess.file_exists(resource_path):
         return null
     if ResourceLoader.exists(resource_path):
@@ -275,7 +275,8 @@ func _load_gltf_scene(resource_path: String, require_skeleton := false,
             if packed_instance != null:
                 var has_required_skeleton := not require_skeleton or _find_skeleton(packed_instance) != null
                 var has_required_player := not require_animation_player or _find_animation_player(packed_instance) != null
-                if has_required_skeleton and has_required_player:
+                var has_required_skin := not require_skinned_mesh or _has_skinned_mesh(packed_instance)
+                if has_required_skeleton and has_required_player and has_required_skin:
                     return packed_instance
                 packed_instance.free()
     # Some imported PackedScene cache variants omit the skeletal subtree.
@@ -293,6 +294,9 @@ func _load_gltf_scene(resource_path: String, require_skeleton := false,
     if require_animation_player and _find_animation_player(generated) == null:
         generated.free()
         return null
+    if require_skinned_mesh and not _has_skinned_mesh(generated):
+        generated.free()
+        return null
     return generated
 
 
@@ -302,7 +306,7 @@ func _load_rigged_body() -> bool:
         push_warning("TARKAM SORE: file GLB humanoid tidak ditemukan: " + model_path)
         return false
 
-    var instance := _load_gltf_scene(model_path, true)
+    var instance := _load_gltf_scene(model_path, true, false, true)
     if instance == null:
         push_warning("TARKAM SORE: GLB humanoid gagal dimuat: " + model_path)
         return false
@@ -533,6 +537,15 @@ func _get_kinemiq_animation_library(skeleton_path: NodePath,
 
     _kinemiq_animation_library_cache[cache_key] = library
     return library
+
+
+func _has_skinned_mesh(root: Node) -> bool:
+    var meshes: Array[MeshInstance3D] = []
+    _collect_rigged_meshes(root, meshes)
+    for mesh in meshes:
+        if mesh.skin != null:
+            return true
+    return false
 
 
 func _collect_rigged_meshes(node: Node, meshes: Array[MeshInstance3D]) -> void:
