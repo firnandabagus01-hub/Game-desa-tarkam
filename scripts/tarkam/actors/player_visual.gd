@@ -137,7 +137,10 @@ func _find_skeleton(root: Node) -> Skeleton3D:
     return null
 
 func _cache_rigged_skeleton() -> void:
-    rigged_skeleton = _find_skeleton(rigged_body) if is_instance_valid(rigged_body) else null
+    # Retarget setup reparents the target Skeleton3D beneath the source
+    # modifier; keep that live reference instead of searching only rigged_body.
+    if not (is_instance_valid(kinemiq_retarget_modifier) and is_instance_valid(rigged_skeleton)):
+        rigged_skeleton = _find_skeleton(rigged_body) if is_instance_valid(rigged_body) else null
     rigged_bone_indices.clear()
     rigged_rest_rotations.clear()
     if rigged_skeleton == null:
