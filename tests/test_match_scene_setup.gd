@@ -769,9 +769,11 @@ func _run_contract() -> void:
     # Verify defensive actions use the same touch path and affect the match.
     game.ball_last_touch_home = false
     game._refresh_control_mode(true)
-    var test_opponent: CharacterBody3D = game.away_team[0]["node"]
+    # Use an outfield opponent: the goalkeeper is not a valid tackle target
+    # for this field-player contact contract.
+    var test_opponent: CharacterBody3D = game.away_team[1]["node"]
     var opponent_home := test_opponent.global_position
-    test_opponent.global_position = game.player.global_position + Vector3(1.0, 0.0, 0.0)
+    test_opponent.global_position = game.player.global_position + Vector3(0.85, 0.0, 0.0)
     game.ball.global_position = game.player.global_position + Vector3(0.0, 0.2, 4.0)
     game.tackle_cooldown = 0.0
     var unreachable_tackles_before := int(game.match_stats.get("tackles", 0))
@@ -782,6 +784,15 @@ func _run_contract() -> void:
         quit(1)
         return
     game.ball.global_position = game.player.global_position + Vector3(0.0, 0.2, 0.8)
+    game.ball.freeze = true
+    game.ball.sleeping = false
+    game.ball_last_touch_home = false
+    game._refresh_control_mode(true)
+    if not game.hud_buttons["TEKEL"].visible:
+        push_error("TEST FAILED: TEKEL control was hidden while the match was in defensive mode")
+        game.free()
+        quit(1)
+        return
     var tackles_before := int(game.match_stats.get("tackles", 0))
     _tap_button("TEKEL", 66)
     if int(game.match_stats.get("tackles", 0)) != tackles_before + 1:
