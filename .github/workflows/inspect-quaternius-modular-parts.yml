@@ -20,15 +20,60 @@ jobs:
         with:
           ref: feat/authored-player-heads
 
-      - name: Download official free CC0 modular character packs
+      - name: Download and verify CC0 Quaternius character GLBs from public mirror
         run: |
           set -euo pipefail
-          python3 -m pip install --disable-pip-version-check gdown
-          mkdir -p assets/_ci_modular_characters/men assets/_ci_modular_characters/women
-          gdown --folder "https://drive.google.com/drive/folders/1USAAquX2JJWuA2m6zol0KUkFe3UkZ8zX" -O assets/_ci_modular_characters/men
-          gdown --folder --remaining-ok "https://drive.google.com/drive/folders/1720N9IGyQHXYvtvZJzazhxtTTlz-y2Vf" -O assets/_ci_modular_characters/women
-          find assets/_ci_modular_characters -type f | sort > tests/modular-character-file-list.txt
-          test -s "${RUNNER_TEMP}/modular-character-file-list.txt"
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, requests
+          from urllib.parse import quote
+          api = "https://huggingface.co/api/datasets/alby31/gta/tree/main?recursive=true"
+          response = requests.get(api, timeout=60)
+          response.raise_for_status()
+          entries = response.json()
+          glbs = [item["path"] for item in entries if item.get("type") == "file" and item["path"].lower().endswith(".glb")]
+          # Exclude unrelated vehicles; keep all character models from the Quaternius packs.
+          character_paths = [path for path in glbs if not any(token in pathlib.PurePosixPath(path).name.lower() for token in ("car", "motorcycle"))]
+          if len(character_paths) < 10:
+              raise SystemExit(f"Expected at least ten character GLBs, found {len(character_paths)}: {character_paths}")
+          out_dir = pathlib.Path("assets/_ci_modular_characters")
+          out_dir.mkdir(parents=True, exist_ok=True)
+          known_hashes = {
+              "casual character.glb": "fea7e71271203e7073f1a073fa1208de7402df276f87f80e149bf7589b5d46b4",
+              "swat.glb": "a835107bac833eb916c494e10997ae1709e85957ea6f6c59ace3c9a66f6d1fec",
+              "worker.glb": "9c28614f465b7dc105f908c20c22fc045f4b07caf8c5ef0e9f8049eceb6dd38d",
+          }
+          verified = set()
+          for path in character_paths:
+              name = pathlib.PurePosixPath(path).name
+              url = "https://huggingface.co/datasets/alby31/gta/resolve/main/" + quote(path, safe="/") + "?download=true"
+              asset = requests.get(url, stream=True, timeout=180)
+              asset.raise_for_status()
+              destination = out_dir / name
+              digest = hashlib.sha256()
+              first = b""
+              with destination.open("wb") as output:
+                  for chunk in asset.iter_content(chunk_size=1024 * 1024):
+                      if not chunk:
+                          continue
+                      if not first:
+                          first = chunk[:4]
+                      digest.update(chunk)
+                      output.write(chunk)
+              if first != b"glTF":
+                  raise SystemExit(f"Invalid GLB header for {name}")
+              actual = digest.hexdigest()
+              expected = known_hashes.get(name.lower())
+              if expected and actual != expected:
+                  raise SystemExit(f"Known Quaternius mirror hash mismatch for {name}: {actual}")
+              if expected:
+                  verified.add(name.lower())
+              print(f"{name}\t{destination.stat().st_size}\t{actual}")
+          if not set(known_hashes).issubset(verified):
+              raise SystemExit(f"Known CC0 source checksums were not all present: {verified}")
+          with open("tests/modular-character-file-list.txt", "w", encoding="utf-8") as report:
+              report.write("\n".join(character_paths))
+          print(f"Downloaded {len(character_paths)} Quaternius character GLBs; verified three against independent CC0 inventory.")
+          PY
 
       - name: Install Godot 4.4.1
         uses: chickensoft-games/setup-godot@v1
