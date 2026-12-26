@@ -732,7 +732,7 @@ func _save_existing_player(index: int, name_input: LineEdit, age_option: OptionB
         _set_status("Nama pemain tidak boleh kosong.")
         return
     var new_number := int(number_input.value)
-    var new_position := ["GK", "DF", "MF", "FW"][clampi(position_option.selected, 0, 3)]
+    var new_position: String = ["GK", "DF", "MF", "FW"][clampi(position_option.selected, 0, 3)]
     if _goalkeeper_count(index, new_position) > 1:
         _set_status("Tim tidak boleh memiliki lebih dari satu penjaga gawang.")
         return
@@ -767,7 +767,7 @@ func _add_player() -> void:
         if existing != null and existing.jersey_number == jersey:
             _set_status("Nomor punggung tersebut sudah digunakan.")
             return
-    var new_position := ["GK", "DF", "MF", "FW"][clampi(position_select.selected, 0, 3)]
+    var new_position: String = ["GK", "DF", "MF", "FW"][clampi(position_select.selected, 0, 3)]
     var resulting_goalkeepers := _goalkeeper_count() + (1 if new_position == "GK" else 0)
     if resulting_goalkeepers > 1:
         _set_status("Tim tidak boleh memiliki lebih dari satu penjaga gawang.")
