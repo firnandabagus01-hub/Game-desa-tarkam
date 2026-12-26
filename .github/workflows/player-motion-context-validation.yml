@@ -60,4 +60,4 @@ jobs:
         run: |
           set -o pipefail
           timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_player_ball_contact_sync.gd 2>&1 | tee /tmp/player-ball-contact.log
-          grep -F "PLAYER, AI, AND TACKLE CONTACT SYNC PASS" /tmp/player-ball-contact.log
+          grep -F "PLAYER, AI, TACKLE, AND KEEPER CONTACT SYNC PASS" /tmp/player-ball-contact.log
