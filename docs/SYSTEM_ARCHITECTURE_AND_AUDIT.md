@@ -48,7 +48,8 @@ Dokumen ini menjadi sumber acuan arsitektur dan pemeriksaan. Status tidak boleh 
 6. Reset kick-off/rematch/menu kini membersihkan status jatuh, skill aktif/cooldown, pose animasi, cooldown tekel/kiper/AI, dan kontak bola tertunda.
 7. Editor roster kini mewajibkan tepat satu kiper saat mulai laga, menolak nomor punggung ganda, mengizinkan perpindahan kiper bertahap, dan menempatkan profil GK di slot kiper meskipun urutan roster berubah.
 8. Penerapan skala visual umur yang berulang pada child GLB telah dikoreksi agar hanya root visual yang diskalakan.
-9. Aturan gol/lemparan ke dalam dipusatkan pada `match_geometry.gd`: bola harus seluruhnya melewati garis, berada di antara sisi dalam tiang, di bawah mistar, dan di atas tanah. Rel samping dipindah agar bola sempat melewati garis sebelum tertahan.
+9. Bola memakai ukuran diameter 22 cm dan massa 0,43 kg, material gesek/pantul ringan, serta continuous collision detection untuk mengurangi tembus frame pada tendangan cepat.
+10. Aturan gol/lemparan ke dalam dipusatkan pada `match_geometry.gd`: bola harus seluruhnya melewati garis, berada di antara sisi dalam tiang, di bawah mistar, dan di atas tanah. Rel samping dipindah agar bola sempat melewati garis sebelum tertahan.
 
 ## Bug/pekerjaan terbuka yang diketahui
 
