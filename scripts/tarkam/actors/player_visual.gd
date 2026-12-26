@@ -49,11 +49,11 @@ var rigged_skeleton: Skeleton3D
 var rigged_face_attachment: BoneAttachment3D
 var rigged_bone_indices: Dictionary = {}
 var rigged_rest_rotations: Dictionary = {}
+# Only the licensed man-slim body is currently present in the repository.
+# Keep the runtime on one consistent skinned model until the other variants
+# are actually added and validated; do not silently switch to procedural bodies.
 const RIGGED_BODY_FILES := [
-    "res://assets/characters/base_bodies/man-slim.glb",
-    "res://assets/characters/base_bodies/man-average.glb",
-    "res://assets/characters/base_bodies/man-heavy.glb",
-    "res://assets/characters/base_bodies/man-short.glb"
+    "res://assets/characters/base_bodies/man-slim.glb"
 ]
 
 func configure(age_group: int, tint: Color) -> void:
