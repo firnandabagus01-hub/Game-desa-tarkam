@@ -1422,7 +1422,7 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
             target = bite_target
         else:
             bot.set_meta("skill_bite_time", 0.0)
-        var direction = target - bot.global_position
+        var direction: Vector3 = target - bot.global_position
         direction.y = 0
         var ai_sprinting := bot == closest and bot.global_position.distance_to(ball.global_position) > 5.5
         var current_ai_velocity := Vector3(bot.velocity.x, 0.0, bot.velocity.z)
@@ -1434,7 +1434,7 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
             var ai_speed := (3.1 if is_home_team else 2.8) * opponent_scale
             if ai_sprinting:
                 ai_speed *= 1.22
-            var desired_ai_velocity := direction * ai_speed
+            var desired_ai_velocity: Vector3 = direction * ai_speed
             var ai_reversing := current_ai_velocity.length_squared() > 0.25 and current_ai_velocity.normalized().dot(direction) < -0.15
             var ai_acceleration := 10.5 if ai_sprinting else 12.5
             if ai_reversing:
