@@ -183,6 +183,25 @@ func _run_tests() -> void:
             quit(1)
             return
 
+    # Completed actions release their one-shot latch so the same clip can replay.
+    var replay_probe := AuthoredActionProbe.new()
+    driver.visual = replay_probe
+    driver.motion = ANIMATION_DRIVER.Motion.PASS
+    driver.action_time = 0.0
+    driver.action_duration = 0.1
+    driver._process(0.11)
+    driver.motion = ANIMATION_DRIVER.Motion.IDLE
+    driver._process(0.05)
+    driver.motion = ANIMATION_DRIVER.Motion.PASS
+    driver.action_time = 0.0
+    driver.action_duration = 1.0
+    driver._process(0.05)
+    if replay_probe.started_actions != ["Side_Foot_Kick", "Side_Foot_Kick"]:
+        push_error("TEST FAILED: authored pass clip could not replay after a completed action")
+        quit(1)
+        return
+    replay_probe.free()
+
     # If an authored soccer clip is absent on the active rig, never fake the
     # football action with procedural posing; preserve natural locomotion instead.
     var fallback_probe := AuthoredActionProbe.new()
