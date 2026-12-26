@@ -482,6 +482,84 @@ func _run_contract() -> void:
             quit(1)
             return
 
+    # Exercise the actual HUD signal wiring for hold controls and player switching.
+    game.hud_buttons["SPRINT"].button_down.emit()
+    if not game.sprint_button_down or not game.sprinting:
+        push_error("TEST FAILED: SPRINT button_down did not activate sprint")
+        game.free()
+        quit(1)
+        return
+    game.hud_buttons["SPRINT"].button_up.emit()
+    if game.sprint_button_down or game.sprinting:
+        push_error("TEST FAILED: SPRINT button_up did not release sprint")
+        game.free()
+        quit(1)
+        return
+    game.hud_buttons["PRESS"].button_down.emit()
+    if not game.pressure_mode or not game.sprinting:
+        push_error("TEST FAILED: PRESS button_down did not activate pressure")
+        game.free()
+        quit(1)
+        return
+    game.hud_buttons["PRESS"].button_up.emit()
+    if game.pressure_mode or game.sprinting:
+        push_error("TEST FAILED: PRESS button_up did not release pressure")
+        game.free()
+        quit(1)
+        return
+    var player_before_switch: CharacterBody3D = game.player
+    game.hud_buttons["GANTI"].button_down.emit()
+    if game.player == player_before_switch:
+        push_error("TEST FAILED: GANTI button did not switch the controlled player")
+        game.free()
+        quit(1)
+        return
+
+    # Touches on HUD controls must not be interpreted as camera-orbit gestures.
+    var pause_center: Vector2 = game.pause_button.get_global_rect().get_center()
+    var pause_touch := InputEventScreenTouch.new()
+    pause_touch.index = 31
+    pause_touch.pressed = true
+    pause_touch.position = pause_center
+    game._input(pause_touch)
+    if game.camera_dragging or game.camera_touch_index != -1:
+        push_error("TEST FAILED: PAUSE button touch was stolen by camera orbit")
+        game.free()
+        quit(1)
+        return
+    var switch_center: Vector2 = game.hud_buttons["GANTI"].get_global_rect().get_center()
+    var switch_touch := InputEventScreenTouch.new()
+    switch_touch.index = 32
+    switch_touch.pressed = true
+    switch_touch.position = switch_center
+    game._input(switch_touch)
+    if game.camera_dragging or game.camera_touch_index != -1:
+        push_error("TEST FAILED: GANTI button touch was stolen by camera orbit")
+        game.free()
+        quit(1)
+        return
+    var viewport_size: Vector2 = game.get_viewport().get_visible_rect().size
+    var open_camera_point := Vector2(viewport_size.x * 0.76, viewport_size.y * 0.30)
+    if game._is_hud_control_at(open_camera_point):
+        open_camera_point = Vector2(viewport_size.x * 0.58, viewport_size.y * 0.30)
+    var camera_touch := InputEventScreenTouch.new()
+    camera_touch.index = 33
+    camera_touch.pressed = true
+    camera_touch.position = open_camera_point
+    game._input(camera_touch)
+    if not game.camera_dragging or game.camera_touch_index != 33:
+        push_error("TEST FAILED: open camera area did not start camera orbit")
+        game.free()
+        quit(1)
+        return
+    camera_touch.pressed = false
+    game._input(camera_touch)
+    if game.camera_dragging or game.camera_touch_index != -1:
+        push_error("TEST FAILED: camera orbit touch release did not clear pointer ownership")
+        game.free()
+        quit(1)
+        return
+
     game.move_axis = Vector2(0.8, -0.6)
     game.sprinting = true
     game.pressure_mode = true
