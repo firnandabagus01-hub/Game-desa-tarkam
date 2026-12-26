@@ -464,28 +464,31 @@ func _check_runtime_humanoid_retarget() -> void:
         target_skeleton.force_update_all_bone_transforms()
 
         var changed_bones := 0
-        for profile_name in ["LeftUpperLeg", "RightUpperLeg", "LeftUpperArm", "RightUpperArm"]:
+        var changed_limbs := 0
+        for profile_name in target_mapping:
             if not target_indices.has(profile_name):
                 continue
             var target_index: int = target_indices[profile_name]
             var source_index: int = source_indices.get(profile_name, -1)
             var source_rotation := source_skeleton.get_bone_pose_rotation(source_index) if source_index >= 0 else Quaternion.IDENTITY
+            var source_rest := source_skeleton.get_bone_rest(source_index).basis.get_rotation_quaternion() if source_index >= 0 else Quaternion.IDENTITY
             var target_rotation := target_skeleton.get_bone_pose_rotation(target_index)
             var rest_rotation := target_skeleton.get_bone_rest(target_index).basis.get_rotation_quaternion()
-            print("RETARGET POSE ", filename, " ", profile_name,
-                " source=", source_rotation,
-                " target=", target_rotation,
-                " target_rest=", rest_rotation)
             var rest_delta := target_rotation.angle_to(rest_rotation)
-            print("RETARGET REST DELTA ", filename, " ", profile_name,
-                " radians=", rest_delta)
+            var source_delta := source_rotation.angle_to(source_rest)
+            print("RETARGET POSE ", filename, " ", profile_name,
+                " source_delta=", source_delta,
+                " target_delta=", rest_delta)
             if rest_delta > 0.015:
                 changed_bones += 1
-        if changed_bones < 2:
-            _fail("Retarget: pose target tidak berubah pada anggota gerak untuk " + filename)
+                if profile_name in ["LeftUpperLeg", "RightUpperLeg", "LeftUpperArm", "RightUpperArm",
+                        "LeftLowerLeg", "RightLowerLeg", "LeftLowerArm", "RightLowerArm"]:
+                    changed_limbs += 1
+        if changed_bones < 3 or changed_limbs < 2:
+            _fail("Retarget: pose target tidak berubah cukup pada tulang humanoid untuk " + filename)
         else:
             print("PASS: runtime RetargetModifier3D ", filename,
-                " -> ", changed_bones, " target limb bones changed.")
+                " -> ", changed_bones, " mapped bones and ", changed_limbs, " limb bones changed.")
         source_player.stop()
         source_player.remove_animation_library("retarget_runtime_test")
         clip_scene.free()
