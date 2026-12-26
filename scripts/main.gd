@@ -46,6 +46,7 @@ var keeper_save_cooldowns: Dictionary = {}
 var ai_kick_cooldowns: Dictionary = {}
 var ai_tackle_cooldowns: Dictionary = {}
 var pending_ai_contacts: Dictionary = {}
+var pending_player_tackle: Dictionary = {}
 var ai_chaser_ids: Dictionary = {}
 var ball_last_touch_home := true
 var home_attack_sign := -1.0
@@ -352,6 +353,10 @@ func _on_animation_action_contact(action: int, actor: CharacterBody3D) -> void:
     if pending_ball_contact_time > 0.0 and actor_id == pending_ball_contact_actor_id and action == pending_ball_contact_action:
         pending_ball_contact_marker_fired = true
         return
+    if not pending_player_tackle.is_empty():
+        if actor_id == int(pending_player_tackle.get("actor_id", 0)) and action == TarkamAnimationDriver.Motion.TACKLE:
+            pending_player_tackle["marker_fired"] = true
+            return
     if pending_ai_contacts.has(actor_id):
         var pending: Dictionary = pending_ai_contacts[actor_id]
         if int(pending.get("action", -1)) == action:
@@ -966,6 +971,82 @@ func _find_ball_carrier(max_player_distance: float, max_ball_distance: float) ->
             best_score = score
             target = actor
     return target
+
+func _queue_player_tackle_contact(
+        opponent: CharacterBody3D,
+        impulse: Vector3,
+        clear_direction: Vector3,
+        fall_duration: float,
+        sliding: bool
+    ) -> bool:
+    if not is_instance_valid(player) or not is_instance_valid(opponent) or not pending_player_tackle.is_empty():
+        return false
+    var action_duration := 0.72 if sliding else 0.55
+    var contact_time := 0.28 if sliding else 0.20
+    pending_player_tackle = {
+        "actor_id": player.get_instance_id(),
+        "opponent": opponent,
+        "impulse": impulse,
+        "clear_direction": clear_direction,
+        "fall_duration": fall_duration,
+        "sliding": sliding,
+        "time_left": contact_time + 0.08,
+        "marker_fired": false,
+    }
+    if is_instance_valid(player_animation):
+        player_animation.play_action(TarkamAnimationDriver.Motion.TACKLE, action_duration, contact_time)
+    else:
+        pending_player_tackle["marker_fired"] = true
+    return true
+
+
+func _apply_pending_player_tackle() -> void:
+    if pending_player_tackle.is_empty():
+        return
+    var pending := pending_player_tackle
+    pending_player_tackle.clear()
+    var opponent := pending.get("opponent") as CharacterBody3D
+    var fall_duration := float(pending.get("fall_duration", 0.68))
+    if is_instance_valid(opponent):
+        var opponent_impulse: Vector3 = pending.get("impulse", Vector3.ZERO)
+        opponent.velocity += opponent_impulse
+        opponent.set_meta("fall_time", fall_duration)
+        var opponent_animation := opponent.get_node_or_null("AnimationDriver")
+        if opponent_animation != null and opponent_animation.has_method("play_action"):
+            opponent_animation.play_action(TarkamAnimationDriver.Motion.FALL, fall_duration)
+
+    var ball_was_touched := false
+    var body_visual := player.get_node_or_null("BodyVisual") as TarkamPlayerVisual if is_instance_valid(player) else null
+    if body_visual != null and body_visual.has_method("get_foot_contact_positions") and is_instance_valid(ball):
+        var foot_contacts: Dictionary = body_visual.get_foot_contact_positions()
+        for foot_value in foot_contacts.values():
+            if foot_value is Vector3:
+                var foot_position: Vector3 = foot_value
+                if foot_position.distance_to(ball.global_position) <= 0.48:
+                    ball_was_touched = true
+                    break
+    if ball_was_touched and is_instance_valid(ball):
+        var clear_direction: Vector3 = pending.get("clear_direction", Vector3(0.0, 0.0, -1.0))
+        var sliding := bool(pending.get("sliding", false))
+        ball.apply_central_impulse(clear_direction * (3.2 if sliding else 2.3) + Vector3.UP * 0.28)
+        ball.sleeping = false
+        ball_last_touch_home = true
+    match_stats["tackles"] = int(match_stats.get("tackles", 0)) + 1
+    game_message = ("TEKEL BERHASIL" if not bool(pending.get("sliding", false)) else "SLIDE TACKLE BERHASIL") if ball_was_touched else "LAWAN TERGANGGU - BOLA BELUM TERSENTUH"
+
+
+func _resolve_pending_player_tackle(delta: float) -> void:
+    if pending_player_tackle.is_empty():
+        return
+    if bool(pending_player_tackle.get("marker_fired", false)):
+        _apply_pending_player_tackle()
+        return
+    var remaining := maxf(0.0, float(pending_player_tackle.get("time_left", 0.0)) - delta)
+    if remaining <= 0.0:
+        _apply_pending_player_tackle()
+    else:
+        pending_player_tackle["time_left"] = remaining
+
 
 func _on_tackle() -> void:
     _execute_tackle(false)
