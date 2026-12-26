@@ -59,7 +59,7 @@ func _try_dive():
     var side := signf(ball.global_position.x - goalkeeper.global_position.x)
     dive_direction = Vector3(side, 0.0, 0.0)
     if is_zero_approx(side):
-        dive_direction = Vector3(signf(ball.global_position.z - goalkeeper.global_position.z), 0.0, 0.0)
+        dive_direction = Vector3(0.0, 0.0, signf(ball.global_position.z - goalkeeper.global_position.z))
     dive_time_left = dive_duration
     goalkeeper.velocity.x = dive_direction.x * dive_speed
     goalkeeper.velocity.y = 2.0
