@@ -76,7 +76,7 @@ This document tracks code integration separately from final runtime verification
 - Performance, thermal behavior, memory use, and stable frame rate.
 - Ball collision, goal/restart edge cases, and AI behavior during a full match.
 - Generated village crowd ambience and match sound effects are integrated; original menu music remains future work.
-- Integrasi skeletal GLB masih tahap awal: baru satu base mesh generik yang tersedia. Material kostum per tim, tiga varian tubuh tambahan, klip Idle, animasi aksi sepak bola, dan retarget animasi tambahan belum selesai atau belum tervalidasi.
+- `man-slim.glb` remains the tracked base humanoid. Four approved Grab3D youth variants are staged only during CI/manual export and now pass the initial 24-bone mapping, skinned-mesh, and KinemIQ clip-playback checks. Their stricter target-bone motion check and Android visual review remain pending; team-color clothing materials and a full skeletal Idle clip are also still open.
 - **Riwayat build lama:** Android ARM64 debug APK version 0.1.3 (version code 4) pernah diekspor sebelum rangkaian perbaikan audit terbaru. Artefak lama itu bukan kandidat build terkini dan tidak boleh dipakai untuk menyatakan bug terbaru sudah selesai.
 
 ## Final verification policy
@@ -226,13 +226,13 @@ Development continues on branch feat/player-motion-and-head-integration, based o
 ### Football animation packaging
 
 - The seven previously approved Soccer Mocap Pack 05 clips remain sourced from the private intake repository and are not committed as a public standalone pack.
-- The manual-only Android export workflow now stages only the seven approved FBX clips in a temporary build directory using the read-only MOCAP_INTAKE_READ_TOKEN, then removes the private source archive and temporary files after export.
+- The manual-only Android export workflow stages the seven approved FBX clips in a temporary build directory using the read-only MOCAP_INTAKE_READ_TOKEN, plus the four approved CC0 youth GLBs. It removes the private source archive and temporary source folders after export.
 - This prepares the final package path but does not mean a new APK has been built. APK export remains deferred.
 
 ### Remaining work
 
-1. Finish the latest targeted CI run for the player and AI movement changes.
-2. Review the head-candidate topology and rendered previews; reject fragmented or unsafe cuts and retain the original face/hair mesh.
+1. Finish the strict target-skeleton pose-change acceptance for the representative teen-character rig. The earlier five-model run already passed bone mapping, skinned-mesh preservation, and KinemIQ clip playback.
+2. Head preview review is complete. The extracted head candidates have fragmented topology, so do not integrate a head-only cut; use the full original Grab3D models to preserve face and hair.
 3. Finish the remaining movement/action gaps: true planted-foot turns/strafe and backward locomotion, complete tackle recovery, and goalkeeper catch/parry/get-up. The new lateral footwork offsets are not full inverse-kinematics foot locking. The nine skills have distinct procedural pose arcs and physics-synchronized ball contact, but replacing them with dedicated football mocap remains open. Do not fake missing actions with generic combat poses.
 4. Validate the final packaged animations and character visuals on the target Android device. Headless CI does not establish foot planting, ball contact, visual quality, frame pacing, or device performance.
 
