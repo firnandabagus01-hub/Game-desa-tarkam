@@ -147,7 +147,7 @@ func _check_source_rig_conversion(source: Animation, filename: String) -> void:
         _fail("%s: track hasil konversi kurang dari 18 (%d)" % [
             filename, source_bone_tracks
         ])
-    converted.free()
+    # Animation is RefCounted; let reference counting release this resource.
 
 func _dump_skeleton_topology(skeletons: Array[Skeleton3D]) -> void:
     for skeleton in skeletons:
