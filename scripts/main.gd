@@ -658,11 +658,17 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
             if attack_direction.length_squared() > 0.01:
                 var kick_power := 5.2 if is_pass else (5.0 if chasing_team else 5.5)
                 ball.apply_central_impulse(attack_direction.normalized() * kick_power + Vector3.UP * (0.65 if is_pass else 1.0))
+                if bot_animation != null:
+                    bot_animation.play_action(TarkamAnimationDriver.Motion.PASS if is_pass else TarkamAnimationDriver.Motion.SHOOT, 0.42 if is_pass else 0.58)
                 ball_last_touch_home = chasing_team
                 ai_kick_cooldowns[bot_id] = 0.9
         var bot_visual = bot.get_node_or_null("BodyVisual")
-        if bot_visual != null and bot_visual.has_method("set_locomotion"):
-            bot_visual.set_locomotion(Vector2(bot.velocity.x, bot.velocity.z).length())
+        var bot_speed := Vector2(bot.velocity.x, bot.velocity.z).length()
+        var bot_animation := bot.get_node_or_null("AnimationDriver") as TarkamAnimationDriver
+        if bot_animation != null:
+            bot_animation.set_motion_from_speed(bot_speed, bot.global_position.distance_to(ball.global_position) < 1.7, bot_speed > 4.0)
+        elif bot_visual != null and bot_visual.has_method("set_locomotion"):
+            bot_visual.set_locomotion(bot_speed)
         if bot.get_meta("keeper", false):
             var keeper_id := bot.get_instance_id()
             var cooldown := maxf(0.0, float(keeper_save_cooldowns.get(keeper_id, 0.0)) - delta)
@@ -684,6 +690,7 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
                 ball.linear_velocity = clear_direction * 7.0 + Vector3.UP * 1.8
                 ball_last_touch_home = chasing_team
                 keeper_save_cooldowns[keeper_id] = 1.25
+                bot.set_meta("fall_time", 0.72)
                 if bot_visual != null:
                     bot_visual.rotation.z = dive_side * 0.62
                 var keeper_animation := bot.get_node_or_null("AnimationDriver")
@@ -1009,10 +1016,23 @@ func _physics_process(_delta):
     if direction.length() > 1:
         direction = direction.normalized()
 
-    var player_speed = 5.0 if not sprinting else 8.0
+    var ball_distance := player.global_position.distance_to(ball.global_position) if is_instance_valid(ball) else INF
+    var has_ball_control := ball_distance < 1.65
+    var player_speed := 5.2 if not sprinting else 8.0
+    if has_ball_control:
+        player_speed = 4.45 if not sprinting else 6.35
     var desired_velocity: Vector3 = direction * player_speed
-    player.velocity.x = move_toward(player.velocity.x, desired_velocity.x, 12.0 * _delta)
-    player.velocity.z = move_toward(player.velocity.z, desired_velocity.z, 12.0 * _delta)
+    var current_horizontal := Vector3(player.velocity.x, 0.0, player.velocity.z)
+    var has_input := direction.length_squared() > 0.0025
+    var reversing := has_input and current_horizontal.length_squared() > 0.25 and current_horizontal.normalized().dot(direction) < -0.15
+    var acceleration_rate := 11.5 if sprinting else 15.0
+    if not has_input:
+        acceleration_rate = 21.0
+    elif reversing:
+        acceleration_rate = 19.0
+    current_horizontal = current_horizontal.move_toward(desired_velocity, acceleration_rate * _delta)
+    player.velocity.x = current_horizontal.x
+    player.velocity.z = current_horizontal.z
     if player.is_on_floor():
         player.velocity.y = 0.0
     else:
@@ -1023,11 +1043,15 @@ func _physics_process(_delta):
         player.global_position.y = 0.02
     _update_dribble()
     var actual_speed := Vector2(player.velocity.x, player.velocity.z).length()
-    if actual_speed > 0.2:
-        var target_angle := atan2(-player.velocity.x, -player.velocity.z)
-        player.rotation.y = lerp_angle(player.rotation.y, target_angle, minf(_delta * 10.0, 1.0))
+    var facing_velocity := current_horizontal
+    if facing_velocity.length_squared() < 0.04 and has_input:
+        facing_velocity = direction
+    if facing_velocity.length_squared() > 0.04:
+        var target_angle := atan2(-facing_velocity.x, -facing_velocity.z)
+        var turn_rate := 7.2 if sprinting else 11.0
+        player.rotation.y = lerp_angle(player.rotation.y, target_angle, minf(_delta * turn_rate, 1.0))
     if is_instance_valid(player_animation):
-        player_animation.set_motion_from_speed(actual_speed, player.global_position.distance_to(ball.global_position) < 1.8, sprinting)
+        player_animation.set_motion_from_speed(actual_speed, has_ball_control, sprinting)
 
     move_ai(home_team, true, _delta)
     move_ai(away_team, false, _delta)
