@@ -30,7 +30,7 @@ func _run_test() -> void:
     drag.position = center + Vector2(joystick.radius, 0)
     joystick._gui_input(drag)
     assert(latest_axis[0].x > 0.99, "Dragging right must produce rightward input.")
-    assert(absf(latest_axis.y) < 0.01, "Horizontal drag must not retain vertical input.")
+    assert(absf(latest_axis[0].y) < 0.01, "Horizontal drag must not retain vertical input.")
 
     var release := InputEventScreenTouch.new()
     release.index = 7
