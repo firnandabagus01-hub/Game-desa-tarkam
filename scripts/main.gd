@@ -352,6 +352,11 @@ func make_hud():
     resume_button.custom_minimum_size.y = 56
     resume_button.pressed.connect(_resume_match)
     pause_layout.add_child(resume_button)
+    var pause_menu_button := Button.new()
+    pause_menu_button.text = "KEMBALI KE MENU UTAMA"
+    pause_menu_button.custom_minimum_size.y = 48
+    pause_menu_button.pressed.connect(_return_to_menu)
+    pause_layout.add_child(pause_menu_button)
 
     result_panel = PanelContainer.new()
     result_panel.position = Vector2(390, 170)
@@ -1418,9 +1423,20 @@ func _restart_match() -> void:
     _start_restart("KICK OFF", true, Vector3(0, 0.20, 0))
 
 func _return_to_menu() -> void:
-    result_panel.visible = false
     audio_manager.stop_ambience()
     set_physics_process(false)
+    match_flow.clock_running = false
+    match_flow.phase = TarkamMatchFlowController.Phase.PRE_MATCH
+    restart_countdown = 0.0
+    restart_type = ""
+    restart_taker = null
+    pending_ball_contact_time = 0.0
+    pending_ball_impulse = Vector3.ZERO
+    pending_ball_contact_label = ""
+    if is_instance_valid(ball):
+        ball.freeze = false
+        ball.linear_velocity = Vector3.ZERO
+        ball.angular_velocity = Vector3.ZERO
     # The default controlled player remains the fifth roster member
     # when returning to the menu; do not remove it from the lineup.
     player = default_player
@@ -1428,6 +1444,14 @@ func _return_to_menu() -> void:
     player_skills = player.get_node("SkillController") as TarkamSkillController
     move_axis = Vector2.ZERO
     _clear_control_holds()
+    camera_dragging = false
+    camera_touch_index = -1
+    if is_instance_valid(pause_panel):
+        pause_panel.visible = false
+    if is_instance_valid(result_panel):
+        result_panel.visible = false
+    if is_instance_valid(halftime_button):
+        halftime_button.visible = false
     var menu_manager = get_node_or_null("MenuLayer/MenuManager")
     if menu_manager != null:
         menu_manager.show_home()
