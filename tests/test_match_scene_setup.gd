@@ -30,6 +30,12 @@ func _send_drag(position: Vector2, finger: int) -> void:
 func _viewport_center(control: Control) -> Vector2:
     return control.get_global_transform_with_canvas() * (control.size * 0.5)
 
+func _tap_button(caption: String, finger: int) -> void:
+    var button: Control = active_game.hud_buttons[caption]
+    var center := _viewport_center(button)
+    _send_touch(center, finger, true)
+    _send_touch(center, finger, false)
+
 func _run_contract() -> void:
     create_timer(30.0).timeout.connect(_on_test_timeout)
     var game: Variant = MAIN_SCENE.instantiate()
@@ -630,6 +636,132 @@ func _run_contract() -> void:
         quit(1)
         return
     _send_touch(switch_center, 52, false)
+
+    # Verify each attack action through the same viewport/finger router used by Android.
+    game.ball_last_touch_home = true
+    game._refresh_control_mode(true)
+    game.pending_ball_contact_time = 0.0
+    game.pending_ball_impulse = Vector3.ZERO
+    game.pending_ball_contact_label = ""
+    game.ball.freeze = false
+    game.ball.linear_velocity = Vector3.ZERO
+    game.ball.angular_velocity = Vector3.ZERO
+    game.ball.global_position = game.player.global_position + Vector3(0, 0.2, 0.8)
+
+    var passes_before := int(game.match_stats.get("passes", 0))
+    _tap_button("UMPAN", 61)
+    if int(game.match_stats.get("passes", 0)) != passes_before + 1 or game.pending_ball_contact_label != "UMPAN":
+        push_error("TEST FAILED: UMPAN touch did not queue a pass")
+        game.free()
+        quit(1)
+        return
+    game.pending_ball_contact_time = 0.0
+    game.pending_ball_contact_impulse = Vector3.ZERO
+    game.pending_ball_contact_label = ""
+
+    var shots_before := int(game.match_stats.get("shots", 0))
+    _tap_button("TEMBAK", 62)
+    if int(game.match_stats.get("shots", 0)) != shots_before + 1 or game.pending_ball_contact_label != "TEMBAKAN":
+        push_error("TEST FAILED: TEMBAK touch did not queue a shot")
+        game.free()
+        quit(1)
+        return
+    game.pending_ball_contact_time = 0.0
+    game.pending_ball_impulse = Vector3.ZERO
+    game.pending_ball_contact_label = ""
+
+    passes_before = int(game.match_stats.get("passes", 0))
+    _tap_button("TEROBOS", 63)
+    if int(game.match_stats.get("passes", 0)) != passes_before + 1 or game.pending_ball_contact_label != "TEROBOSAN":
+        push_error("TEST FAILED: TEROBOS touch did not queue a through pass")
+        game.free()
+        quit(1)
+        return
+    game.pending_ball_contact_time = 0.0
+    game.pending_ball_impulse = Vector3.ZERO
+    game.pending_ball_contact_label = ""
+
+    var long_receiver: CharacterBody3D
+    var long_receiver_home := Vector3.ZERO
+    for entry in game.home_team:
+        var teammate: CharacterBody3D = entry["node"]
+        if teammate != game.player and not teammate.get_meta("keeper", false):
+            long_receiver = teammate
+            long_receiver_home = teammate.global_position
+            teammate.global_position = game.player.global_position + Vector3(0, 0, 8.0 * game.home_attack_sign)
+            break
+    if long_receiver == null:
+        push_error("TEST FAILED: no field teammate available for LAMBUNG action test")
+        game.free()
+        quit(1)
+        return
+    passes_before = int(game.match_stats.get("passes", 0))
+    _tap_button("LAMBUNG", 64)
+    if int(game.match_stats.get("passes", 0)) != passes_before + 1 or game.pending_ball_contact_label != "UMPAN LAMBUNG":
+        push_error("TEST FAILED: LAMBUNG touch did not queue a lofted pass")
+        game.free()
+        quit(1)
+        return
+    long_receiver.global_position = long_receiver_home
+    game.pending_ball_contact_time = 0.0
+    game.pending_ball_impulse = Vector3.ZERO
+    game.pending_ball_contact_label = ""
+
+    game.player_skills.active_skill = ""
+    game.player_skills.cooldown_time = 0.0
+    game.skill_select.select(0)
+    var skills_before := int(game.match_stats.get("skills", 0))
+    _tap_button("SKILL", 65)
+    if int(game.match_stats.get("skills", 0)) != skills_before + 1 or game.player_skills.active_skill.is_empty():
+        push_error("TEST FAILED: SKILL touch did not start the selected skill")
+        game.free()
+        quit(1)
+        return
+    game.player_skills.active_skill = ""
+    game.player_skills.cooldown_time = 0.0
+
+    # Verify defensive actions use the same touch path and affect the match.
+    game.ball_last_touch_home = false
+    game._refresh_control_mode(true)
+    var test_opponent: CharacterBody3D = game.away_team[0]["node"]
+    var opponent_home := test_opponent.global_position
+    test_opponent.global_position = game.player.global_position + Vector3(1.0, 0.0, 0.0)
+    game.ball.global_position = game.player.global_position + Vector3(0.0, 0.2, 0.8)
+    game.tackle_cooldown = 0.0
+    var tackles_before := int(game.match_stats.get("tackles", 0))
+    _tap_button("TEKEL", 66)
+    if int(game.match_stats.get("tackles", 0)) != tackles_before + 1:
+        push_error("TEST FAILED: TEKEL touch did not execute a tackle")
+        game.free()
+        quit(1)
+        return
+    game.tackle_cooldown = 0.0
+    game.ball_last_touch_home = false
+    game._refresh_control_mode(true)
+    tackles_before = int(game.match_stats.get("tackles", 0))
+    _tap_button("SLIDE", 67)
+    if int(game.match_stats.get("tackles", 0)) != tackles_before + 1:
+        push_error("TEST FAILED: SLIDE touch did not execute a sliding tackle")
+        game.free()
+        quit(1)
+        return
+    game.ball_last_touch_home = false
+    game._refresh_control_mode(true)
+    game.pending_ball_contact_time = 0.0
+    game.pending_ball_impulse = Vector3.ZERO
+    game.pending_ball_contact_label = ""
+    _tap_button("SAPU", 68)
+    if game.pending_ball_contact_time <= 0.0 or game.pending_ball_contact_label != "BOLA DISAPU JAUH":
+        push_error("TEST FAILED: SAPU touch did not queue a clearance")
+        game.free()
+        quit(1)
+        return
+    test_opponent.global_position = opponent_home
+    test_opponent.velocity = Vector3.ZERO
+    game.pending_ball_contact_time = 0.0
+    game.pending_ball_impulse = Vector3.ZERO
+    game.pending_ball_contact_label = ""
+
     var viewport_size: Vector2 = game.get_viewport().get_visible_rect().size
     var open_camera_point := Vector2(viewport_size.x * 0.76, viewport_size.y * 0.30)
     if game._is_hud_control_at(open_camera_point):
