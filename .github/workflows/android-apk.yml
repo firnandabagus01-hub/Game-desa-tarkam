@@ -8,6 +8,7 @@ on:
     paths:
       - "export_presets.cfg"
       - "project.godot"
+      - "assets/**"
       - "**/*.gd"
       - "**/*.tscn"
       - ".github/workflows/android-apk.yml"
@@ -17,6 +18,7 @@ on:
     paths:
       - "export_presets.cfg"
       - "project.godot"
+      - "assets/**"
       - "**/*.gd"
       - "**/*.tscn"
       - ".github/workflows/android-apk.yml"
