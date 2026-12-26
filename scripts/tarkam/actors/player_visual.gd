@@ -1,6 +1,8 @@
 extends Node3D
 class_name TarkamPlayerVisual
 
+const LATERAL_POSE_MODIFIER_SCRIPT = preload("res://scripts/tarkam/actors/lateral_pose_modifier.gd")
+
 var age_scale := 1.0
 var shirt_color := Color(0.08, 0.28, 0.92)
 var walk_phase := 0.0
@@ -65,6 +67,7 @@ var rigged_rest_rotations: Dictionary = {}
 var kinemiq_source_scene: Node3D
 var kinemiq_source_skeleton: Skeleton3D
 var kinemiq_retarget_modifier: RetargetModifier3D
+var lateral_pose_modifier: TarkamLateralPoseModifier
 
 static var _kinemiq_animation_library_cache: Dictionary = {}
 var pack05_source_scene: Node3D
@@ -615,6 +618,11 @@ func _setup_kinemiq_retarget() -> bool:
         _clear_kinemiq_retarget()
         return false
 
+    # Run after RetargetModifier3D so lateral offsets compose on the final target pose.
+    lateral_pose_modifier = LATERAL_POSE_MODIFIER_SCRIPT.new() as TarkamLateralPoseModifier
+    lateral_pose_modifier.name = "TarkamLateralFootwork"
+    kinemiq_source_skeleton.add_child(lateral_pose_modifier)
+    lateral_pose_modifier.configure(rigged_skeleton)
     return true
 
 
@@ -827,6 +835,7 @@ func _clear_kinemiq_retarget() -> void:
     kinemiq_source_scene = null
     kinemiq_source_skeleton = null
     kinemiq_retarget_modifier = null
+    lateral_pose_modifier = null
 
 
 func get_foot_contact_positions() -> Dictionary:
@@ -1142,6 +1151,12 @@ func _make_material(tint: Color) -> StandardMaterial3D:
     material.albedo_color = tint
     material.roughness = 0.82
     return material
+
+func _sync_lateral_pose_modifier() -> void:
+    if is_instance_valid(lateral_pose_modifier):
+        var locomotion_weight := walk_amount if action_pose_id < 0 else 0.0
+        lateral_pose_modifier.set_motion_context(movement_lateral, locomotion_weight)
+
 
 func set_movement_context(velocity: Vector3, facing: Vector3, sprinting: bool, has_ball: bool) -> void:
     var horizontal_velocity := Vector3(velocity.x, 0.0, velocity.z)
@@ -1545,16 +1560,6 @@ func _process_rigged_pose() -> void:
     # While locomotion is active, add a small lateral foot/arm set so side steps
     # do not look like a forward run with only the root rotated.
     if action_pose_id < 0:
-        if walk_amount <= 0.02:
-            return
-        var lateral_pose := movement_lateral * walk_amount
-        _set_rigged_bone_pose("LeftUpperLeg", Vector3.BACK, -lateral_pose * 0.12)
-        _set_rigged_bone_pose("RightUpperLeg", Vector3.BACK, lateral_pose * 0.12)
-        _set_rigged_bone_pose("LeftLowerLeg", Vector3.RIGHT, absf(lateral_pose) * 0.05)
-        _set_rigged_bone_pose("RightLowerLeg", Vector3.RIGHT, absf(lateral_pose) * 0.05)
-        _set_rigged_bone_pose("LeftUpperArm", Vector3.BACK, lateral_pose * 0.06)
-        _set_rigged_bone_pose("RightUpperArm", Vector3.BACK, -lateral_pose * 0.06)
-        _set_rigged_bone_pose("spine01", Vector3.UP, lateral_pose * 0.055)
         return
     if action_blend <= 0.0:
         return
@@ -1743,6 +1748,7 @@ func _process_rigged_pose() -> void:
     _set_rigged_bone_pose("spine01", Vector3.UP, torso_twist)
 
 func _process(delta: float) -> void:
+    _sync_lateral_pose_modifier()
     if rigged_model_active:
         if rigged_idle_breathing and rigged_animation_player != null and not rigged_animation_player.is_playing():
             # The source GLB has no Idle clip. Add restrained breathing and
