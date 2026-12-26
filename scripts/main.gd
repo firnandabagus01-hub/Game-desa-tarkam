@@ -346,10 +346,10 @@ func _connect_action_contact(animation: TarkamAnimationDriver, actor: CharacterB
 
 
 func _on_animation_action_contact(action: int, actor: CharacterBody3D) -> void:
-    if not is_instance_valid(actor) or pending_ball_contact_time <= 0.0:
+    if not is_instance_valid(actor):
         return
     var actor_id := actor.get_instance_id()
-    if actor_id == pending_ball_contact_actor_id and action == pending_ball_contact_action and pending_ball_contact_time > 0.0:
+    if pending_ball_contact_time > 0.0 and actor_id == pending_ball_contact_actor_id and action == pending_ball_contact_action:
         pending_ball_contact_marker_fired = true
         return
     if pending_ai_contacts.has(actor_id):
