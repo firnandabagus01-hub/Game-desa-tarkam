@@ -8,39 +8,52 @@ var knob := Vector2.ZERO
 var radius := 68.0
 var deadzone := 0.12
 
-func _ready():
+func _ready() -> void:
     custom_minimum_size = Vector2(180, 180)
-    radius = minf(size.x, size.y) * 0.40
     mouse_filter = Control.MOUSE_FILTER_STOP
     focus_mode = Control.FOCUS_NONE
+    resized.connect(_sync_geometry)
+    _sync_geometry()
+
+func _sync_geometry() -> void:
+    # The HUD changes joystick size between portrait and landscape layouts.
+    # Keep the active radius in sync instead of retaining the _ready() value.
+    radius = maxf(1.0, minf(size.x, size.y) * 0.40)
+    if knob.length() > radius:
+        knob = knob.normalized() * radius
     queue_redraw()
 
-func _gui_input(event):
-    # Touch/mouse event positions are viewport-relative; convert them to this
-    # joystick Control's local space before measuring from its center.
-    var local_event: InputEvent = make_input_local(event)
-    if local_event is InputEventScreenTouch:
-        if local_event.pressed and finger_id == -1:
-            finger_id = local_event.index
-            update_axis(local_event.position)
-        elif not local_event.pressed and local_event.index == finger_id:
+func _gui_input(event: InputEvent) -> void:
+    # Control._gui_input supplies pointer positions in this Control's local
+    # coordinate space. make_input_local() here would transform them twice.
+    if event is InputEventScreenTouch:
+        if event.pressed and finger_id == -1:
+            finger_id = event.index
+            update_axis(event.position)
+            accept_event()
+        elif not event.pressed and event.index == finger_id:
             finger_id = -1
             reset_axis()
-    elif local_event is InputEventScreenDrag and local_event.index == finger_id:
-        update_axis(local_event.position)
-    elif local_event is InputEventMouseButton and local_event.button_index == MOUSE_BUTTON_LEFT:
-        if local_event.pressed:
+            accept_event()
+    elif event is InputEventScreenDrag and event.index == finger_id:
+        update_axis(event.position)
+        accept_event()
+    elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+        if event.pressed and finger_id == -1:
             finger_id = 0
-            update_axis(local_event.position)
-        else:
+            update_axis(event.position)
+            accept_event()
+        elif not event.pressed and finger_id == 0:
             finger_id = -1
             reset_axis()
-    elif local_event is InputEventMouseMotion and finger_id == 0:
-        update_axis(local_event.position)
+            accept_event()
+    elif event is InputEventMouseMotion and finger_id == 0:
+        update_axis(event.position)
+        accept_event()
 
-func update_axis(pos: Vector2):
-    var center = size * 0.5
-    var offset = pos - center
+func update_axis(pos: Vector2) -> void:
+    var center := size * 0.5
+    var offset := pos - center
     if offset.length() > radius:
         offset = offset.normalized() * radius
     knob = offset
@@ -54,20 +67,20 @@ func update_axis(pos: Vector2):
     moved.emit(axis)
     queue_redraw()
 
-func reset_axis():
+func reset_axis() -> void:
     axis = Vector2.ZERO
     knob = Vector2.ZERO
     moved.emit(axis)
     queue_redraw()
 
-func _draw():
-    var center = size * 0.5
-    draw_circle(center, radius + 8, Color(0.05, 0.05, 0.05, 0.35))
+func _draw() -> void:
+    var center := size * 0.5
+    draw_circle(center, radius + 8.0, Color(0.05, 0.05, 0.05, 0.35))
     draw_circle(center, radius, Color(0.8, 0.85, 0.8, 0.22))
-    draw_circle(center + knob, 34, Color(0.95, 0.95, 0.95, 0.75))
-    draw_arc(center, radius, 0, TAU, 48, Color.WHITE, 2.0)
+    draw_circle(center + knob, 34.0, Color(0.95, 0.95, 0.95, 0.75))
+    draw_arc(center, radius, 0.0, TAU, 48, Color.WHITE, 2.0)
 
 func cancel_touch() -> void:
-    # Called on pause/focus loss when Android may not deliver a matching release.
+    # Android may not deliver a matching release after pause/focus loss.
     finger_id = -1
     reset_axis()
