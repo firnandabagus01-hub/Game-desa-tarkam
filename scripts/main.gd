@@ -1832,6 +1832,7 @@ func _reset_team_runtime_state() -> void:
     keeper_save_cooldowns.clear()
     ai_chaser_ids.clear()
     pending_ai_contacts.clear()
+    pending_player_tackle.clear()
     tackle_cooldown = 0.0
     header_cooldown = 0.0
     pending_ball_contact_time = 0.0
@@ -1841,6 +1842,7 @@ func _reset_team_runtime_state() -> void:
     pending_ball_contact_action = TarkamAnimationDriver.Motion.PASS
     pending_ball_contact_marker_fired = false
     pending_ai_contacts.clear()
+    pending_player_tackle.clear()
     dribble_touch_time = 0.0
     shot_charge_active = false
     shot_charge_time = 0.0
@@ -1872,6 +1874,7 @@ func _start_restart(kind: String, awarded_home: bool, location: Vector3) -> void
     pending_ball_contact_action = TarkamAnimationDriver.Motion.PASS
     pending_ball_contact_marker_fired = false
     pending_ai_contacts.clear()
+    pending_player_tackle.clear()
     restart_type = kind
     restart_team_home = awarded_home
     restart_countdown = 2.6
@@ -2313,6 +2316,7 @@ func _physics_process(_delta):
     if player.is_on_floor() and player.global_position.y < 0.02:
         player.global_position.y = 0.02
     _resolve_ball_contact(_delta)
+    _resolve_pending_player_tackle(_delta)
     _resolve_pending_ai_contacts(_delta)
     _update_dribble(_delta)
     _try_player_header()
