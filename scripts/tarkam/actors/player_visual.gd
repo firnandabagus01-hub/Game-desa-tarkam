@@ -17,6 +17,7 @@ var right_elbow: Node3D
 var action_pose_id := -1
 var action_blend := 0.0
 var skill_variant := 0
+var rigged_action_base_poses: Dictionary = {}
 var torso: MeshInstance3D
 var shorts: MeshInstance3D
 var secondary_color := Color("#25354a")
@@ -616,11 +617,24 @@ func set_motion_intensity(value: float) -> void:
     motion_intensity = clampf(value, 0.0, 1.0)
 
 func set_action_pose(action_id: int, progress: float) -> void:
+    if action_id != action_pose_id:
+        _restore_rigged_action_base_pose()
+        rigged_action_base_poses.clear()
+        if action_id >= 0 and rigged_skeleton != null:
+            for bone_name in rigged_bone_indices.keys():
+                var bone_index: int = int(rigged_bone_indices[bone_name])
+                rigged_action_base_poses[bone_index] = rigged_skeleton.get_bone_pose_rotation(bone_index)
     action_pose_id = action_id
     action_blend = clampf(progress, 0.0, 1.0)
     rigged_idle_breathing = action_id < 0 or action_blend <= 0.0
     # The supplied GLB pack has no football action clips. Keep its real
     # locomotion animation and layer football-specific bone poses procedurally.
+
+func _restore_rigged_action_base_pose() -> void:
+    if rigged_skeleton == null:
+        return
+    for bone_index in rigged_action_base_poses.keys():
+        rigged_skeleton.set_bone_pose_rotation(int(bone_index), rigged_action_base_poses[bone_index])
 
 func set_skill_pose(variant: int, progress: float) -> void:
     skill_variant = clampi(variant, 0, 8)
@@ -633,8 +647,10 @@ func _set_rigged_bone_pose(fragment: String, axis: Vector3, angle: float) -> voi
     for bone_name in rigged_bone_indices.keys():
         if str(bone_name).ends_with(wanted) or str(bone_name) == wanted:
             var bone_index: int = int(rigged_bone_indices[bone_name])
-            var animated_pose: Quaternion = rigged_skeleton.get_bone_pose_rotation(bone_index)
-            rigged_skeleton.set_bone_pose_rotation(bone_index, animated_pose * Quaternion(axis.normalized(), angle))
+            var base_pose: Quaternion = rigged_skeleton.get_bone_pose_rotation(bone_index)
+            if rigged_action_base_poses.has(bone_index):
+                base_pose = rigged_action_base_poses[bone_index]
+            rigged_skeleton.set_bone_pose_rotation(bone_index, base_pose * Quaternion(axis.normalized(), angle))
             return
 
 func _phase_pulse(progress: float, start: float, finish: float) -> float:
