@@ -912,6 +912,7 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
             if bot.is_on_floor():
                 bot.velocity.y = 0.0
             bot.move_and_slide()
+            _clamp_actor_to_pitch(bot)
             if fall_time <= 0.0:
                 var recovery_animation := bot.get_node_or_null("AnimationDriver")
                 if recovery_animation != null and recovery_animation.has_method("play_action"):
@@ -1017,6 +1018,7 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
         else:
             bot.velocity.y = maxf(bot.velocity.y - 24.0 * delta, -18.0)
         bot.move_and_slide()
+        _clamp_actor_to_pitch(bot)
         if bot.is_on_floor() and bot.global_position.y < 0.02:
             bot.global_position.y = 0.02
         var bot_id := bot.get_instance_id()
@@ -1028,7 +1030,7 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
         var facing_ball := -bot.global_transform.basis.z
         var to_ball := ball.global_position - bot.global_position
         to_ball.y = 0.0
-        var can_challenge: bool = not bot.get_meta("keeper", false) and tackle_timer <= 0.0 and tackle_distance < 1.22 and ball.global_position.y < 1.15 and ball.linear_velocity.length() < 5.8 and to_ball.length_squared() > 0.01 and facing_ball.dot(to_ball.normalized()) > -0.15
+        var can_challenge: bool = not bot.get_meta("keeper", false) and ball_last_touch_home != chasing_team and tackle_timer <= 0.0 and tackle_distance < 1.0 and ball.global_position.y < 0.60 and ball.linear_velocity.length() < 3.6 and to_ball.length_squared() > 0.01 and facing_ball.dot(to_ball.normalized()) > 0.20
         if can_challenge:
             var clearance_direction := Vector3(0, 0, -1.0 if chasing_team else 1.0)
             var side_pressure := signf(bot.global_position.x - ball.global_position.x) * 0.18
@@ -1468,6 +1470,23 @@ func _try_player_header() -> void:
     if is_instance_valid(player_animation):
         player_animation.play_action(TarkamAnimationDriver.Motion.HEADER, 0.58)
 
+func _clamp_actor_to_pitch(actor: CharacterBody3D) -> void:
+    if not is_instance_valid(actor):
+        return
+    var position := actor.global_position
+    var clamped_x := clampf(position.x, -11.55, 11.55)
+    var clamped_z := clampf(position.z, -20.55, 20.55)
+    if not is_equal_approx(position.x, clamped_x):
+        actor.velocity.x = 0.0
+    if not is_equal_approx(position.z, clamped_z):
+        actor.velocity.z = 0.0
+    position.x = clamped_x
+    position.z = clamped_z
+    if position.y < -0.5:
+        position.y = 0.08
+        actor.velocity.y = 0.0
+    actor.global_position = position
+
 func _physics_process(_delta):
     if not is_instance_valid(player) or restart_countdown > 0.0:
         return
@@ -1497,6 +1516,7 @@ func _physics_process(_delta):
     else:
         player.velocity.y = maxf(player.velocity.y - 24.0 * _delta, -18.0)
     player.move_and_slide()
+    _clamp_actor_to_pitch(player)
     # Keep the root grounded; only deliberate skill/action poses may lift the visual slightly.
     if player.is_on_floor() and player.global_position.y < 0.02:
         player.global_position.y = 0.02
