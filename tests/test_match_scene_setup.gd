@@ -19,7 +19,7 @@ func _send_touch(position: Vector2, finger: int, pressed: bool) -> void:
     event.index = finger
     event.pressed = pressed
     event.position = position
-    active_game._input(event)
+    root.push_input(event, true)
 
 func _send_drag(position: Vector2, finger: int) -> void:
     var event := InputEventScreenDrag.new()
