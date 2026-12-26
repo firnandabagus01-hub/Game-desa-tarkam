@@ -1,0 +1,52 @@
+name: Render Quaternius Authored Head Preview
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/render-quaternius-head-preview.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout authored head integration
+        uses: actions/checkout@v4
+        with:
+          ref: feat/authored-player-heads
+
+      - name: Install Godot 4.4.1
+        uses: chickensoft-games/setup-godot@v1
+        with:
+          version: 4.4.1
+          use-dotnet: false
+          include-templates: false
+
+      - name: Prepare software OpenGL display
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libgl1-mesa-dri
+
+      - name: Import actual player and head meshes
+        run: |
+          set -o pipefail
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --rendering-driver opengl3 --rendering-method gl_compatibility --audio-driver Dummy --editor --path . --import 2>&1 | tee "${RUNNER_TEMP}/head-preview-import.log"
+          if grep -E "SCRIPT ERROR:|ERROR: Failed to load script" "${RUNNER_TEMP}/head-preview-import.log"; then exit 1; fi
+
+      - name: Render 10 actual face and hairstyle variants
+        run: |
+          set -o pipefail
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --rendering-driver opengl3 --rendering-method gl_compatibility --audio-driver Dummy --path . --script tools/render_quaternius_heads.gd 2>&1 | tee "${RUNNER_TEMP}/head-preview.log"
+          grep -F "QUATERNIUS HEAD PREVIEW PASS: 10 authored face and hair meshes rendered to res://tools/quaternius_heads_contact_sheet.png" "${RUNNER_TEMP}/head-preview.log"
+
+      - name: Upload rendered head contact sheet
+        uses: actions/upload-artifact@v4
+        with:
+          name: quaternius-authored-head-contact-sheet
+          path: tools/quaternius_heads_contact_sheet.png
+          if-no-files-found: error
