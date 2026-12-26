@@ -185,12 +185,12 @@ func _run_contract() -> void:
         quit(1)
         return
     for entry in game.home_team:
-        var home_actor: CharacterBody3D = entry["node"]
-        if home_actor != ai_kicker:
-            home_actor.global_position = Vector3(10.0, 0.08, 10.0)
+        var other_home_actor: CharacterBody3D = entry["node"]
+        if other_home_actor != ai_kicker:
+            other_home_actor.global_position = Vector3(10.0, 0.08, 10.0)
     for entry in game.away_team:
-        var away_actor: CharacterBody3D = entry["node"]
-        away_actor.global_position = Vector3(-10.0, 0.08, 10.0)
+        var other_away_actor: CharacterBody3D = entry["node"]
+        other_away_actor.global_position = Vector3(-10.0, 0.08, 10.0)
     game.player.global_position = Vector3(10.0, 0.08, 10.0)
     game.ball.global_position = Vector3(0.0, 0.20, 0.0)
     game.ball.linear_velocity = Vector3.ZERO
