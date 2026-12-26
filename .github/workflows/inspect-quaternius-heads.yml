@@ -1,0 +1,64 @@
+name: Inspect Quaternius Authored Player Heads
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/inspect-quaternius-heads.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout combined character integration branch
+        uses: actions/checkout@v4
+        with:
+          ref: feat/authored-player-heads
+
+      - name: Download free CC0 Standard pack and verify checksum
+        run: |
+          set -euo pipefail
+          archive="${RUNNER_TEMP}/Universal-Base-Characters-Standard.zip"
+          curl --fail --location --retry 3 --silent --show-error \
+            "https://github.com/WaviestSun/atelier-packs/releases/download/packs-2/Universal-Base-Characters-Standard.zip" \
+            --output "$archive"
+          echo "fdbf1804c90dfc1ea03e992bff7da2dfd1a79318e13270a660180f9308455f40  $archive" | sha256sum --check
+          mkdir -p assets/_ci_quaternius
+          unzip -q "$archive" "Base Characters/Godot - UE/*" -d assets/_ci_quaternius
+          test -d "assets/_ci_quaternius/Base Characters/Godot - UE"
+          rm -f "$archive"
+
+      - name: Install Godot 4.4.1
+        uses: chickensoft-games/setup-godot@v1
+        with:
+          version: 4.4.1
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import authored rigged character and hair meshes
+        run: |
+          set -o pipefail
+          godot --headless --audio-driver Dummy --editor --path . --import 2>&1 | tee "${RUNNER_TEMP}/quaternius-import.log"
+          if grep -E "SCRIPT ERROR:|ERROR: Failed to load script" "${RUNNER_TEMP}/quaternius-import.log"; then exit 1; fi
+
+      - name: Inspect real meshes, rigs, materials and animations
+        run: |
+          set -o pipefail
+          godot --headless --audio-driver Dummy --path . --script tests/test_quaternius_characters.gd 2>&1 | tee "${RUNNER_TEMP}/quaternius-test.log"
+          grep -F "QUATERNIUS CHARACTER PASS: all selected authored GLTF character and hair assets imported in Godot 4.4.1." "${RUNNER_TEMP}/quaternius-test.log"
+
+      - name: Upload source inspection report
+        uses: actions/upload-artifact@v4
+        with:
+          name: quaternius-authored-character-report
+          path: tests/quaternius_character_report.json
+          if-no-files-found: error
+
+      - name: Remove temporary source pack
+        if: always()
+        run: rm -rf assets/_ci_quaternius
