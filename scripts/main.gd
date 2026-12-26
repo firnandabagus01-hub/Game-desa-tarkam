@@ -1752,7 +1752,8 @@ func _clamp_actor_to_pitch(actor: CharacterBody3D) -> void:
         actor.velocity.z = 0.0
     position.x = clamped_x
     position.z = clamped_z
-    if position.y < -0.5:
+    # This game has no jump mechanic; recover immediately if a player drops below the pitch.
+    if position.y < 0.08:
         position.y = 0.08
         actor.velocity.y = 0.0
     actor.global_position = position
