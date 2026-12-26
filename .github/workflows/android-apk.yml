@@ -1,14 +1,9 @@
 name: TARKAM SORE Android APK
 
+# APK export is deliberately manual-only. Keep implementation pushes focused on
+# source changes and regression validation; export after the project is complete.
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - "export_presets.cfg"
-      - "project.godot"
-      - ".github/workflows/android-apk.yml"
 
 permissions:
   contents: read

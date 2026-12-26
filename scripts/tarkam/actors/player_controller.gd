@@ -7,6 +7,7 @@ class_name TarkamPlayerController
 @export var walk_speed: float = 4.5
 @export var sprint_speed: float = 7.5
 @export var acceleration: float = 18.0
+@export var gravity: float = 24.0
 @export var player_name: String = "Pemain"
 
 var move_axis := Vector2.ZERO
@@ -28,6 +29,10 @@ func _ready() -> void:
 
     visual = TarkamPlayerVisual.new()
     visual.configure(age_group, shirt_color)
+    if profile != null:
+        visual.set_appearance(age_group, shirt_color, Color("#263445"), int(profile.skin_tone), int(profile.hair_style), 0)
+    else:
+        visual.set_appearance(age_group, shirt_color)
     add_child(visual)
 
 func set_move_axis(value: Vector2) -> void:
@@ -43,6 +48,11 @@ func _physics_process(delta: float) -> void:
 
     velocity.x = move_toward(velocity.x, desired.x, acceleration * delta)
     velocity.z = move_toward(velocity.z, desired.z, acceleration * delta)
+    if is_on_floor():
+        if velocity.y < 0.0:
+            velocity.y = 0.0
+    else:
+        velocity.y = maxf(velocity.y - gravity * delta, -18.0)
 
     move_and_slide()
 

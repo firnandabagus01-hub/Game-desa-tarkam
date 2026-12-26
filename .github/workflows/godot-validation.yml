@@ -1,11 +1,22 @@
 name: Godot Project Validation
 
 on:
-  push:
+  pull_request:
     branches:
       - main
     paths:
       - "project.godot"
+      - "assets/**"
+      - "**/*.gd"
+      - "**/*.tscn"
+      - ".github/workflows/godot-validation.yml"
+  push:
+    branches:
+      - main
+      - feat/realistic-player-textures-animation
+    paths:
+      - "project.godot"
+      - "assets/**"
       - "**/*.gd"
       - "**/*.tscn"
       - ".github/workflows/godot-validation.yml"
@@ -26,11 +37,19 @@ jobs:
           use-dotnet: false
           include-templates: false
 
+      - name: Prepare software display for GLB import
+        shell: bash
+        run: |
+          if ! command -v xvfb-run >/dev/null 2>&1 || ! dpkg -s libgl1-mesa-dri >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y xvfb libgl1-mesa-dri
+          fi
+
       - name: Import project and parse scripts
         shell: bash
         run: |
           set -o pipefail
-          godot --headless --editor --path . --quit 2>&1 | tee /tmp/godot-import.log
+          godot --headless --audio-driver Dummy --xr-mode off --verbose --editor --path . --quit 2>&1 | tee /tmp/godot-import.log
           if grep -E "SCRIPT ERROR:|ERROR: Failed to load script" /tmp/godot-import.log; then
             exit 1
           fi
@@ -39,7 +58,74 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          godot --headless --path . --quit-after 120 2>&1 | tee /tmp/godot-runtime.log
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --rendering-driver opengl3 --rendering-method gl_compatibility --audio-driver Dummy --xr-mode off --path . --quit-after 120 2>&1 | tee /tmp/godot-runtime.log
           if grep -E "SCRIPT ERROR:|ERROR: Failed to load script" /tmp/godot-runtime.log; then
+            exit 1
+          fi
+
+      - name: Run save manager regression tests
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script tests/test_save_manager.gd 2>&1 | tee /tmp/godot-tests.log
+          if ! grep -F "PASS: named team saves are isolated" /tmp/godot-tests.log; then
+            exit 1
+          fi
+
+      - name: Run player animation regression tests
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script tests/test_player_animation.gd 2>&1 | tee /tmp/godot-animation-tests.log
+          if ! grep -F "PASS: action poses restore base bones; kick curves and full leg-chain articulation are valid; animation and skill states reset" /tmp/godot-animation-tests.log; then
+            exit 1
+          fi
+
+      - name: Run KinemIQ GLB import regression tests
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script tests/test_kinemiq_import.gd 2>&1 | tee /tmp/godot-kinemiq-import.log
+          if grep -E "SCRIPT ERROR:|ERROR:|Attempted to free a RefCounted object" /tmp/godot-kinemiq-import.log; then
+            echo "KinemIQ regression emitted a runtime/script error."
+            exit 1
+          fi
+          if ! grep -F "PASS: KinemIQ mannequin, six clips, and bone-track topology imported." /tmp/godot-kinemiq-import.log; then
+            exit 1
+          fi
+
+      - name: Run match flow lifecycle regression tests
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script tests/test_match_flow.gd 2>&1 | tee /tmp/godot-match-flow-tests.log
+          if ! grep -F "PASS: match flow start, pause/resume, halftime and full-time transitions." /tmp/godot-match-flow-tests.log; then
+            exit 1
+          fi
+
+      - name: Run match scene setup regression tests
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --verbose --path . --script tests/test_match_scene_setup.gd 2>&1 | tee /tmp/godot-match-scene-tests.log
+          if ! grep -F "PASS: roster, physics, dribble touch lane, AI, rules/restarts, HUD, Android lifecycle, halftime, rematch and menu." /tmp/godot-match-scene-tests.log; then
+            exit 1
+          fi
+
+      - name: Run match geometry regression tests
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script tests/test_match_geometry.gd 2>&1 | tee /tmp/godot-match-geometry-tests.log
+          if ! grep -F "PASS: whole-ball goal, post/crossbar clearance and touchline geometry." /tmp/godot-match-geometry-tests.log; then
+            exit 1
+          fi
+
+      - name: Run virtual joystick input regression tests
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script tests/test_virtual_joystick.gd 2>&1 | tee /tmp/godot-joystick-tests.log
+          if ! grep -F "PASS: virtual joystick converts viewport touch coordinates" /tmp/godot-joystick-tests.log; then
             exit 1
           fi

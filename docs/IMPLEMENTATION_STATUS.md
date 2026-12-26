@@ -13,7 +13,7 @@ This document tracks code integration separately from final runtime verification
 
 ### Match
 - Five-a-side setup: one goalkeeper and four outfield players per team, with three selectable team formations.
-- Smoothed third-person camera dynamically widens its follow distance and shifts focus toward the ball during long passes or clearances.
+- Smoothed third-person camera follows the selected player at a tightened 10.5 m baseline, with a small bounded focus lead toward the ball; zoom/orbit remains user-adjustable.
 - Virtual joystick, sprint, pass, shoot, tackle, skill action, and player switching.
 - Android game is configured for landscape play; main menu navigation typography, match HUD, and touch controls still adapt to viewport dimensions.
 - Ball rigid-body physics and close-control dribbling force.
@@ -21,7 +21,7 @@ This document tracks code integration separately from final runtime verification
 - Match clock, two halves, halftime continuation, pause/resume, winner/draw/loss result screen with personal shots/passes/tackles/skills statistics, and rematch.
 
 ### Players and animation
-- Procedural low-poly humanoid model with head, hair, facial details, torso, arms, legs, shorts, and boots.
+- Jalur karakter GLB humanoid berskeleton sudah diintegrasikan dan diprioritaskan jika file tersedia; satu model yang saat ini terlacak adalah `man-slim.glb` (24 joint, klip Walk/Run, tanpa Idle). Fallback procedural low-poly tetap tersedia.
 - Child, teen, and adult height scaling.
 - Four selectable skin tones and three hairstyle silhouettes are saved per player and applied to the procedural head, face, arms, hands, and legs.
 - Name and jersey metadata from the saved roster.
@@ -71,14 +71,130 @@ This document tracks code integration separately from final runtime verification
 ## Not yet verified
 
 - Runtime launch and touch interaction on the target Infinix Android device.
-- Visual review of the new skin tone and hairstyle choices on the target Android device.
+- Visual review of the rigged GLB, detail wajah tambahan, warna kostum, skin tone, dan hairstyle pada target Android device.
 - Actual touch layout across the device's aspect ratio and safe areas (responsive layout is implemented but still needs device review).
 - Performance, thermal behavior, memory use, and stable frame rate.
 - Ball collision, goal/restart edge cases, and AI behavior during a full match.
 - Generated village crowd ambience and match sound effects are integrated; original menu music remains future work.
-- A production skeletal rig and motion-captured animation set are not yet integrated; current movement is procedural.
-- Android ARM64 debug APK version 0.1.3 (version code 4) exported successfully with the original app icon. APK signature verification and package metadata validation passed; package ID is `com.palapa.tarkamsore`.
+- Integrasi skeletal GLB masih tahap awal: baru satu base mesh generik yang tersedia. Material kostum per tim, tiga varian tubuh tambahan, klip Idle, animasi aksi sepak bola, dan retarget animasi tambahan belum selesai atau belum tervalidasi.
+- **Riwayat build lama:** Android ARM64 debug APK version 0.1.3 (version code 4) pernah diekspor sebelum rangkaian perbaikan audit terbaru. Artefak lama itu bukan kandidat build terkini dan tidak boleh dipakai untuk menyatakan bug terbaru sudah selesai.
 
 ## Final verification policy
 
-Do not mark the game complete based only on source changes or a successful GitHub commit. Godot 4.4.1 import, script parsing, and headless main-scene runtime have passed on the latest gameplay revision (GitHub Actions run 68). Android ARM64 APK version 0.1.3 has been exported and signature-verified. Final completion still requires installing it and reviewing touch controls, visuals, performance, and a full match on the target Android device.
+Do not mark the game complete based only on source changes or a successful GitHub commit. Godot headless validation on commit `1019d82` passed import/parse, scene setup, geometry, roster, HUD, lifecycle, joystick, and fall-recovery contracts. No APK has been generated from this current audit series; Android export remains manual and intentionally deferred. Final completion still requires an on-device review of touch controls, visuals, performance, and a full match.
+
+
+## Audit temuan 2026-12-26
+
+- Dokumentasi README sebelumnya salah menyebut loader sebagai rig 65-bone dengan klip Idle/Walk/Run; aset GLB yang benar-benar terlacak memiliki 24 joint dan hanya Walk/Run. README sudah dikoreksi agar tidak melebih-lebihkan kemampuan.
+- README sebelumnya memuat karakter literal `\\n` sehingga bagian panduan aset tampil sebagai satu baris panjang; struktur Markdown sudah diperbaiki.
+- Status implementasi karakter pada dokumen ini diperbarui agar membedakan satu GLB yang tersedia dari varian dan animasi yang belum selesai.
+- CI yang sukses hanya membuktikan import, parse skrip, headless launch, dan ekspor APK debug; bukan pengujian visual, kontrol sentuh, atau performa perangkat.
+
+- Shader atlas sekarang memakai mask warna/luminansi untuk mewarnai kain abu-abu tingkat terang-menengah dengan warna tim dan area kulit hangat dengan skin tone roster. Rambut cokelat dan celana gelap dibiarkan memakai tekstur sumber. Ini pendekatan heuristik berbasis atlas, bukan pemisahan material fisik; hasil visual akhir tetap menunggu pemeriksaan pada perangkat Android.
+- Bentuk daun pohon pada ilustrasi menu diperbaiki dengan offset tegak lurus agar poligon tidak saling menyilang dan gagal ditriangulasi.
+
+
+## Perbaikan jalur animasi AI — 2026-12-26
+
+- Audit menemukan bahwa AI mengirim kecepatan langsung ke `BodyVisual`, tetapi `AnimationDriver` pada aktor yang sama kemudian menimpa nilai itu menggunakan kecepatan internal yang tidak pernah diperbarui (tetap nol). Akibatnya pemain AI dapat kembali ke pose diam setelah aksi selesai meskipun masih bergerak.
+- Jalur AI kini mengirim kecepatan, status dekat bola, dan status sprint ke `AnimationDriver.set_motion_from_speed()`, sehingga locomotion dan animasi aksi memakai satu pengendali yang konsisten.
+- Perubahan ini memperbaiki integrasi state animasi di kode aktif; hasil visual tetap perlu diverifikasi melalui runtime dan perangkat Android.
+
+
+## Idle humanoid sementara — 2026-12-26
+
+- GLB dasar yang aktif tetap hanya menyediakan klip `Walk` dan `Run`; belum ada klip skeletal `Idle` asli.
+- Saat kecepatan nol, visual kini mempertahankan frame netral dan menambahkan gerak napas serta sway akar model yang sangat halus. Gerak ini hanya pada visual, bukan root fisika pemain, dan dihentikan saat pose aksi aktif.
+- Ini adalah idle prosedural ringan, bukan pengganti animasi Idle skeletal penuh. Kesesuaian pose, kaki yang tetap menapak, dan performa harus tetap diperiksa pada runtime Android.
+
+
+## Fase animasi oper dan tembak — 2026-12-26
+
+- Pose oper dan tembak GLB kini memakai kurva waktu terpisah untuk ancang-ancang, ayunan/kontak, dan follow-through, bukan satu pulsa simetris.
+- Kaki tumpu diberi offset kecil selama fase serang untuk membantu membedakan peran kaki tumpu dan kaki penendang. Ini belum merupakan foot IK atau deteksi kontak bola berbasis animasi.
+- Besar sudut dan hasil visual tetap perlu ditinjau di perangkat Android; validasi headless hanya memeriksa integritas skrip dan runtime dasar.
+
+
+## Stabilitas pose tulang saat aksi — 2026-12-26
+
+- Pose aksi humanoid sekarang menyimpan rotasi dasar tulang saat aksi dimulai, menerapkan offset dari pose dasar tersebut, lalu memulihkan pose dasar saat aksi selesai.
+- Perubahan mencegah offset rotasi tendangan/aksi terakumulasi dari frame ke frame ketika klip GLB sedang dijeda pada pose Idle.
+- Tetap perlu pemeriksaan visual Android; validasi headless tidak dapat menilai kontak kaki-bola atau kualitas pose.
+
+
+## Regression test animasi humanoid — 2026-12-26
+
+- Ditambahkan tes otomatis untuk memastikan rotasi tulang kembali ke pose dasar setelah aksi berakhir dan kurva fase tendangan memiliki titik awal/akhir nol serta puncak yang benar.
+- Workflow Godot menjalankan tes ini setelah tes SaveManager. Hasil tes pada commit baru menunggu CI.
+
+
+## Sinkronisasi kontak bola dan tendangan — 2026-12-26
+
+- Puncak pose kontak kaki pada animasi umpan dan tembakan kini diposisikan sesuai rasio waktu tunda impuls bola terhadap durasi aksi (umpan sekitar 0,43; tembakan sekitar 0,40).
+- Kurva kontak memakai fase naik dan follow-through terpisah agar posisi kontak tidak terlambat dari pelepasan impuls.
+- Tes regresi memeriksa kedua puncak kontak tersebut. Ini validasi matematis kurva, bukan bukti visual tendangan di perangkat Android.
+
+
+## Perbaikan pencocokan nama tulang — 2026-12-26
+
+- Tes regresi awal menemukan bahwa nama tulang GLB yang memakai huruf kapital tidak cocok dengan fragmen nama tulang aksi yang dinormalisasi ke huruf kecil.
+- Pencocokan nama tulang kini menormalisasi kedua sisi (huruf kecil, spasi, dan garis bawah) sebelum membandingkan. Ini memperbaiki jalur penerapan pose aksi dan mencegah tes bone-pose lolos palsu.
+- Build Godot sebelumnya gagal pada tes animasi, bukan pada impor atau parsing proyek; perbaikan ini sedang divalidasi ulang di CI.
+
+
+## Validasi CI animasi dan APK — 2026-12-26
+
+- Godot headless validation berhasil pada PR merge commit yang memuat perbaikan pencocokan tulang dan tes regresi animasi. Log mengonfirmasi tes pose tulang dan kurva tendangan lulus.
+- Android ARM64 debug APK berhasil diekspor dan tanda tangan debug diverifikasi dengan skema APK v1, v2, dan v3.
+- Artefak CI: `TARKAM-SORE-Android-ARM64-debug`, APK `com.palapa.tarkamsore`, versionName `0.1.3`, versionCode `4`. Ini build debug, bukan rilis produksi.
+- Artefak berasal dari workflow PR #1 (merge commit yang diuji), bukan hasil uji visual perangkat. Instalasi dan pengamatan di HP masih menjadi validasi manual berikutnya.
+
+
+## Audit sistem menyeluruh — 2026-12-26
+
+- Peta 22 sistem game dan kontrak penerimaannya: `docs/SYSTEM_ARCHITECTURE_AND_AUDIT.md`.
+- Pertandingan aktif memakai `main.gd` + `MatchFlowController`; modul `MatchManager` dan `MatchRules` terpisah belum menjadi sumber kebenaran runtime. Dokumentasi lama yang menyebut arena belum terpasang sudah dikoreksi.
+- Memperbaiki posisi pemain kelima yang sebelumnya ditimpa spawn tetap sehingga formasi tersimpan tidak dihormati saat mulai pertandingan.
+- Babak kedua kini menukar sisi dan arah serang. Tembakan, operan, clearance, AI, kiper, restart, dan penentuan gol mengikuti arah serang aktif.
+- Menambahkan reset state pemain, skill, animasi, fall/recover, cooldown AI/kiper/tekel, dan kontak bola tertunda saat kick-off, rematch, serta kembali ke menu.
+- Validasi roster sekarang memastikan 5 pemain, nomor punggung unik, dan tepat satu kiper; posisi GK dipetakan ke slot penjaga gawang meski urutan roster diubah. Peran DF/MF/FW juga memengaruhi kedalaman dukungan dan jarak marking AI.
+- Menambahkan tombol kembali ke menu dari panel pause dan membersihkan timer/bola/panel ketika keluar dari pertandingan.
+- Kamera mengikuti pemain terpilih dengan lead bola terbatas; tabrakan bola dengan layer pemain diaktifkan.
+- Bola disesuaikan ke diameter 22 cm/massa 0,43 kg, diberi gesekan dan pantulan ringan serta continuous collision detection. Last-touch sekarang juga diperbarui dari kontak fisik bola dengan pemain, bukan hanya dari tendangan.
+- Shader atlas humanoid sekarang mewarnai kain, kulit, dan tint rambut yang terdeteksi; geometri/model rambut GLB tetap belum memiliki varian bentuk.
+- Workflow ekspor Android sekarang manual saja selama fase perbaikan bug. Perubahan kode tidak otomatis membangun APK.
+- Tes headless mencakup save manager, animasi dan reset state skill, match flow, joystick, import proyek, dan peluncuran scene. Tes ini tidak menggantikan pengujian sentuhan, visual, FPS, suhu, atau black-screen pada perangkat Android.
+
+- Godot Validation pada commit `0537746` berhasil: import/parse, peluncuran scene, SaveManager, animasi/skill reset, match flow, setup roster/keeper, formasi, last-touch, AI chaser spacing/kick/pass, HUD, Android pause/back, transisi/tutor, geometri gol, pemulihan pemain, dan joystick lulus.
+
+- Menambahkan halaman **CARA BERMAIN** pada menu utama yang menjelaskan joystick/kamera, serang, bertahan, sprint, aturan, dan jeda.
+
+- Menambahkan overlay transisi persiapan pertandingan dengan spinner dan fade sebelum kick-off. Ini transisi visual; arena masih dibuat saat startup, bukan proses loading aset asinkron.
+
+- Menangani lifecycle Android: kehilangan fokus/app pause membersihkan joystick, sprint/press dan gesture kamera lalu menjeda laga; tombol Back/ESC menjeda atau melanjutkan pertandingan.
+
+- AI tidak lagi mengirim rekan home mengejar bola yang sedang dikuasai pemain terkendali pada jarak dekat; rekan lain kembali ke jalur dukungan. Tes scene membuktikan suppression tersebut dan satu chaser home saat bertahan.
+
+- Tes AI tambahan memastikan satu chaser defensif, rekan tidak mengejar bola ketika pemain terkendali sudah dekat dengan bola, dan AI chaser dapat menendang bola ketika memiliki ruang.
+
+- Perbaikan AI tambahan: filter penerima umpan tidak lagi menolak pemain yang berdiri tepat di tinggi permukaan lapangan karena selisih floating-point. Tes deterministik kini memverifikasi tendangan, tembakan, dan umpan ke rekan di depan saat ada tekanan lawan.
+
+- Tes scene tambahan memastikan tombol pergantian pemain memilih rekan outfield valid dan tidak memilih kiper.
+
+
+- Validasi Godot run `51904203804` (#315) berhasil pada 26 Desember 2026; seluruh langkah CI lulus, termasuk pergantian pemain, skenario save kiper home/away, AI, match flow, geometri, HUD, dan joystick.
+- Kebocoran `AudioStreamWAV`/`AudioStreamPlaybackWAV` telah hilang setelah audio sintetis dinonaktifkan khusus pada DisplayServer `headless` dan stream dihentikan/dilepas saat AudioManager keluar dari tree. Audio tetap aktif pada runtime normal Android/desktop.
+- Impor `man-slim.glb` kini diverifikasi melalui Xvfb + software OpenGL Compatibility; error `texture_2d_get` dari dummy renderer tidak muncul lagi. CI masih mencatat error inisialisasi `VK_KHR_surface` dari backend Vulkan yang tidak tersedia di runner, sementara renderer OpenGL berhasil aktif dan impor selesai. Ini diagnostik lingkungan CI, bukan kegagalan parse/import GLB.
+- Uji visual pada GPU/perangkat Android tetap belum dilakukan; lolosnya impor software OpenGL tidak membuktikan kualitas tekstur, material, atau performa pada Infinix.
+
+- Tes deterministik tambahan memicu tembakan ke kedua gawang, memverifikasi kiper mengalihkan bola menjauh dari gawang dan memperbarui last-touch ke tim yang benar. Penyelamatan masih prosedural melalui perubahan kecepatan bola, bukan tangkapan/defleksi berbasis kontak fisik.
+
+
+## Isolasi animasi tendangan dan artikulasi kaki — 2026-12-26
+
+- Saat aksi sepak bola dimulai, klip locomotion GLB Walk/Run kini dijeda pada frame berjalan terakhir agar gerakan langkah tidak terus berulang di bawah pose tendangan.
+- Saat aksi selesai, AnimationDriver kembali mengirim status locomotion; klip berjalan dilanjutkan sesuai kecepatan pemain.
+- Pose oper/tembak kini juga mengartikulasikan rantai kaki lengkap pada model yang tersedia: paha, lutut (LeftLeg/RightLeg), pergelangan (LeftFoot/RightFoot), dan jari kaki kanan (RightToeBase). Kaki tumpu mendapat fleksi ringan.
+- Tes regresi memeriksa artikulasi seluruh rantai kaki saat kontak tembakan dan pemulihan pose dasar setelah aksi. Ini membuktikan jalur matematis tulang, bukan penilaian visual atau orientasi anatomi final pada Android.
+- Sudut sumbu tulang GLB masih harus ditinjau melalui tampilan runtime Android; perubahan ini memakai sumbu lokal X yang sama dengan pose paha yang sudah ada.
