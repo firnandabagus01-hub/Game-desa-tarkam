@@ -939,6 +939,7 @@ func _apply_quaternius_head_variant(variant_index: int) -> bool:
     target_head.mesh = source_head.mesh
     target_head.skin = remapped_skin
     target_head.skeleton = target_head.get_path_to(rigged_skeleton)
+    target_head.transform = source_head.transform
     target_head.visible = true
     target_head.material_override = source_head.material_override
     for surface in range(target_head.mesh.get_surface_count()):
