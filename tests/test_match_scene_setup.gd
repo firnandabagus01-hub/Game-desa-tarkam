@@ -656,7 +656,7 @@ func _run_contract() -> void:
         quit(1)
         return
     game.pending_ball_contact_time = 0.0
-    game.pending_ball_contact_impulse = Vector3.ZERO
+    game.pending_ball_impulse = Vector3.ZERO
     game.pending_ball_contact_label = ""
 
     var shots_before := int(game.match_stats.get("shots", 0))
