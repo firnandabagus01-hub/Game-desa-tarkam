@@ -971,9 +971,18 @@ func _play_pack05_action(action_name: String, duration: float, loop_action := fa
                 _dispose_pack05_source()
                 return false
         _strip_pack05_source_meshes(pack05_source_scene)
+        # HeadFace is retained hidden so its authored blend-shape tracks resolve.
+        # Detach its Skin before renaming Manny bones, then remap bind names and
+        # indices just as the KinemIQ source/target rigs do.
+        var pack05_skin_bindings := _detach_kinemiq_skin_binds(pack05_source_scene)
         for profile_bone in PACK05_SOURCE_MAPPING:
             var source_index := pack05_source_skeleton.find_bone(str(PACK05_SOURCE_MAPPING[profile_bone]))
             pack05_source_skeleton.set_bone_name(source_index, str(profile_bone))
+        _restore_kinemiq_skin_binds(
+            pack05_skin_bindings,
+            pack05_source_skeleton,
+            PACK05_SOURCE_MAPPING
+        )
         _rename_pack05_animation_tracks(pack05_source_player)
         pack05_source_player.root_node = pack05_source_player.get_path_to(pack05_source_scene)
         pack05_retarget_modifier = RetargetModifier3D.new()
