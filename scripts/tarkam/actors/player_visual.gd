@@ -701,7 +701,6 @@ func _apply_rigged_appearance() -> void:
         # The skinned body mesh moves with its Skeleton3D under the retarget
         # modifier, so apply team/skin materials to that live subtree.
         _apply_rigged_materials_recursive(rigged_skeleton, hair_tint)
-        _ensure_barefoot_attachments()
     else:
         _apply_rigged_materials_recursive(rigged_body, hair_tint)
         _hide_named_footwear(rigged_body)
@@ -726,42 +725,6 @@ func _find_foot_bone(side: String) -> String:
         if candidate.ends_with(wanted):
             return rigged_skeleton.get_bone_name(bone_index)
     return ""
-
-func _ensure_barefoot_attachments() -> void:
-    if rigged_skeleton == null:
-        return
-    var skin_material := StandardMaterial3D.new()
-    skin_material.albedo_color = skin_color
-    skin_material.roughness = 0.88
-    for side in ["Left", "Right"]:
-        var foot_bone := _find_foot_bone(side)
-        if foot_bone.is_empty():
-            push_warning("TARKAM SORE: tulang telapak %s tidak ditemukan; kaki GLB asli dipertahankan." % side)
-            continue
-        var attachment_name: String = "TarkamBare" + str(side) + "Foot"
-        var attachment := rigged_skeleton.get_node_or_null(attachment_name) as BoneAttachment3D
-        if attachment == null:
-            attachment = BoneAttachment3D.new()
-            attachment.name = attachment_name
-            attachment.bone_name = foot_bone
-            rigged_skeleton.add_child(attachment)
-        else:
-            attachment.bone_name = foot_bone
-        var foot := attachment.get_node_or_null("BareFoot") as MeshInstance3D
-        if foot == null:
-            foot = MeshInstance3D.new()
-            foot.name = "BareFoot"
-            var foot_mesh := SphereMesh.new()
-            foot_mesh.radius = 0.105
-            foot_mesh.height = 0.095
-            foot.mesh = foot_mesh
-            foot.scale = Vector3(0.78, 0.62, 1.55)
-            foot.position = Vector3(0.0, -0.015, 0.075)
-            attachment.add_child(foot)
-        foot.material_override = skin_material
-        for part in attachment.get_children():
-            if part is MeshInstance3D:
-                part.material_override = skin_material
 
 func _apply_rigged_materials_recursive(node: Node, _hair_tint: Color) -> void:
     if node is MeshInstance3D:
