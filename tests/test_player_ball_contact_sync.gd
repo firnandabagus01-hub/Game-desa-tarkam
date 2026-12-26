@@ -37,6 +37,7 @@ func _initialize() -> void:
     var ai_actor := CharacterBody3D.new()
     root.add_child(ai_actor)
     var ai_driver = ANIMATION_DRIVER.new()
+    ai_driver.name = "AnimationDriver"
     ai_actor.add_child(ai_driver)
     controller._connect_action_contact(ai_driver, ai_actor)
 
