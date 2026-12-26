@@ -384,7 +384,6 @@ func _check_runtime_humanoid_retarget() -> void:
     modifier.set_rotation_enabled(true)
     modifier.set_scale_enabled(false)
     source_skeleton.add_child(modifier)
-    modifier.add_child(target_skeleton)
     target_scene.remove_child(target_skeleton)
     modifier.add_child(target_skeleton)
 
