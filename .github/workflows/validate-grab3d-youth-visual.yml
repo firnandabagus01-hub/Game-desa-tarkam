@@ -55,7 +55,7 @@ jobs:
           godot --headless --audio-driver Dummy --editor --path . --import --quit 2>&1 | tee "${RUNNER_TEMP}/grab3d-youth-import.log"
           if grep -E "SCRIPT ERROR:|ERROR: Failed to load script" "${RUNNER_TEMP}/grab3d-youth-import.log"; then exit 1; fi
 
-      - name: Validate 24-bone target and KinemIQ retarget for every youth model
+      - name: Validate representative 24-bone youth target and KinemIQ pose transfer
         run: |
           set -o pipefail
           timeout 120s godot --headless --audio-driver Dummy --path . --script tests/test_grab3d_youth_visual.gd 2>&1 | tee "${RUNNER_TEMP}/grab3d-youth-visual.log"
