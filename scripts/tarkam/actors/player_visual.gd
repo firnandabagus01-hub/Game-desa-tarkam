@@ -449,11 +449,23 @@ func _setup_kinemiq_retarget() -> bool:
     for mesh in meshes:
         if mesh.skin == null:
             continue
-        mesh.skeleton = mesh.get_path_to(rigged_skeleton)
-        if mesh.get_node_or_null(mesh.skeleton) == rigged_skeleton:
+        var target_node_path: NodePath = mesh.get_path_to(rigged_skeleton)
+        mesh.skeleton = target_node_path
+        var resolved_skeleton := mesh.get_node_or_null(target_node_path)
+        print("TARKAM RETARGET BIND mesh=", mesh.get_path(),
+            " path=", target_node_path,
+            " resolved=", resolved_skeleton.get_path() if resolved_skeleton != null else "<null>",
+            " expected=", rigged_skeleton.get_path())
+        if resolved_skeleton == rigged_skeleton:
             rebound_mesh_count += 1
     if rebound_mesh_count == 0:
-        push_warning("TARKAM SORE: mesh target tidak berhasil dihubungkan ke skeleton retarget.")
+        push_warning("TARKAM SORE: mesh target tidak berhasil dihubungkan ke skeleton retarget; target skeleton dipulihkan.")
+        modifier.remove_child(rigged_skeleton)
+        target_parent.add_child(rigged_skeleton)
+        rigged_skeleton.global_transform = target_global_transform
+        for mesh in meshes:
+            if mesh.skin != null:
+                mesh.skeleton = mesh.get_path_to(rigged_skeleton)
         _clear_kinemiq_retarget()
         return false
 
