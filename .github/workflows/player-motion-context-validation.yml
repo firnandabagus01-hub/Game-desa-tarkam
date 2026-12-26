@@ -61,3 +61,10 @@ jobs:
           set -o pipefail
           timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_player_ball_contact_sync.gd 2>&1 | tee /tmp/player-ball-contact.log
           grep -F "PLAYER, AI, TACKLE, AND KEEPER CONTACT SYNC PASS" /tmp/player-ball-contact.log
+
+      - name: Test all nine football skills have distinct body poses
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_skill_pose_variants.gd 2>&1 | tee /tmp/skill-pose-variants.log
+          grep -F "NINE FOOTBALL SKILL POSES PASS" /tmp/skill-pose-variants.log
