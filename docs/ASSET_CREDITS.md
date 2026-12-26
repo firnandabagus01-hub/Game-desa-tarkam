@@ -25,4 +25,11 @@ For every imported asset, record:
 - Import test in Godot 4.4.1.
 - Skeleton/animation compatibility and Android performance result.
 
-## Current integration status\n\n- `scripts/tarkam/actors/player_visual.gd` now prefers the four skinned GLB base-body files when present and falls back to the old procedural figure only when the files are absent.\n- `scripts/tarkam/actors/animation_driver.gd` now sends movement speed to the visual and avoids interrupting action states with locomotion clips.\n- Run `bash tools/fetch_free_assets.sh` from the project root to fetch the referenced free GLBs and the optional Vinish animation archive. The animation archive is not yet retargeted; only clips embedded in each body GLB are currently selected automatically.\n- Do not consider the model milestone accepted until the GLBs are imported in Godot and inspected in the running Android game.\n\nA source page description is not a substitute for checking the downloaded archive. If a file requires payment, account upgrade, paid credits, or a trial that converts to billing, reject it.
+## Current integration status
+
+- `scripts/tarkam/actors/player_visual.gd` now prefers the four skinned GLB base-body files when present and falls back to the old procedural figure only when the files are absent.
+- `scripts/tarkam/actors/animation_driver.gd` now sends movement speed to the visual and avoids interrupting action states with locomotion clips.
+- Run `bash tools/fetch_free_assets.sh` from the project root to fetch the referenced free GLBs and the optional Vinish animation archive. The animation archive is not yet retargeted; only clips embedded in each body GLB are currently selected automatically.
+- Do not consider the model milestone accepted until the GLBs are imported in Godot and inspected in the running Android game.
+
+A source page description is not a substitute for checking the downloaded archive. If a file requires payment, account upgrade, paid credits, or a trial that converts to billing, reject it.
