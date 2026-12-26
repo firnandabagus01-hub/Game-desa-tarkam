@@ -12,7 +12,7 @@ Dokumen ini menjadi sumber acuan arsitektur dan pemeriksaan. Status tidak boleh 
 - `TarkamMatchManager`, `TarkamMatchRules`, `TarkamAIController`, `TarkamPlayerController`, `TarkamBallController`, dan `TarkamTeamFactory` adalah modul tambahan yang belum menjadi sumber otoritatif bagi pertandingan aktif. Jangan menganggap perilakunya otomatis memengaruhi pertandingan.
 - Banyak sistem aktif masih terpusat dalam `main.gd` (sekitar 73 KB pada audit ini). Ini meningkatkan risiko state ganda dan regresi; pemisahan modul dilakukan bertahap, bukan dengan mengganti prototipe yang sudah berjalan.
 
-## Peta 21 sistem dan status bukti
+## Peta 22 sistem dan status bukti
 
 | # | Sistem | Kontrak perilaku yang wajib | Implementasi aktif yang ditemukan | Status audit |
 |---:|---|---|---|---|
@@ -36,7 +36,8 @@ Dokumen ini menjadi sumber acuan arsitektur dan pemeriksaan. Status tidak boleh 
 | 18 | Pause/hasil/rematch | Pause menghentikan input/fisika/jam; resume pulihkan state; rematch reset semua state. | Panel pause/hasil, kembali ke menu, rematch, dan Android focus/back handler. | Jalur pause/resume dan lifecycle diuji headless; alur hasil/rematch perlu skenario integrasi tambahan. |
 | 19 | Android/performa | Landscape, safe-area, kontrol responsif, FPS/memori stabil. | Godot Compatibility renderer; orientation landscape; app focus loss dan Back ditangani. | Setting landscape/lifecycle diuji headless; CI tidak membuktikan start, safe-area, sentuhan, FPS, panas, atau black screen di perangkat. |
 | 20 | Tutorial/cara bermain | Menjelaskan joystick, tombol aksi, pergantian pemain, skill, aturan dan tujuan laga. | `show_tutorial()` kini menjelaskan joystick, kamera, aksi serang/bertahan, sprint, aturan, dan jeda. | Terintegrasi; keterbacaan dan layout perlu uji Android. |
-| 21 | Pengujian/regresi | Setiap kontrak punya tes yang gagal bila perilaku rusak. | Godot headless + SaveManager, animasi/skill reset, joystick, match flow, geometry, roster/formation, possession, AI chaser spacing/kick, HUD, tutorial, dan match transition. | Cakupan masih perlu diperluas untuk AI marking/support metrics, rules last-touch/restart, dan visual Android. |
+| 21 | Pengaturan | Volume, durasi babak, dan tingkat kesulitan dapat diatur sebelum laga. | `show_settings()`, `AudioManager`, `MatchConfig`. | Pengaturan dasar terintegrasi; opsi grafis, sensitivitas, dan pemetaan ulang tombol belum tersedia. |
+| 22 | Pengujian/regresi | Setiap kontrak punya tes yang gagal bila perilaku rusak. | Godot headless + SaveManager, animasi/skill reset, joystick, match flow, geometry, roster/formation, possession, AI chaser/kick, HUD, tutorial, dan match transition. | Cakupan masih perlu diperluas untuk AI marking/support metrics, rules last-touch/restart, dan visual Android. |
 
 ## Perbaikan audit langsung
 
