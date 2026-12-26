@@ -1,6 +1,7 @@
 extends SceneTree
 
 const PLAYER_VISUAL = preload("res://scripts/tarkam/actors/player_visual.gd")
+const ANIMATION_DRIVER = preload("res://scripts/tarkam/actors/animation_driver.gd")
 
 func _initialize() -> void:
     call_deferred("_run_tests")
@@ -56,7 +57,18 @@ func _run_tests() -> void:
         quit(1)
         return
 
+    var driver: Variant = ANIMATION_DRIVER.new()
+    driver.motion = ANIMATION_DRIVER.Motion.SHOOT
+    driver.action_time = 0.4
+    driver.movement_speed = 5.0
+    driver.reset_motion()
+    if driver.motion != ANIMATION_DRIVER.Motion.IDLE or driver.action_time != 0.0 or driver.movement_speed != 0.0:
+        push_error("TEST FAILED: match reset did not clear animation action state")
+        quit(1)
+        return
+    driver.free()
+
     visual.free()
     skeleton.free()
-    print("PASS: action leg/spine poses restore their base rotations; phased kick curve is bounded.")
+    print("PASS: action poses restore base bones; kick curves are bounded; animation state resets.")
     quit(0)
