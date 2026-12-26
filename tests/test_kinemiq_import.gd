@@ -533,7 +533,7 @@ func _check_production_player_visual_retarget() -> void:
     await process_frame
 
     if not visual.rigged_model_active:
-        _fail("Production visual: man-slim rigged body tidak aktif")
+        _fail("Production visual: Quaternius authored player body tidak aktif")
         visual.queue_free()
         return
     if not visual.rigged_ground_aligned:
@@ -590,12 +590,15 @@ func _check_production_player_visual_retarget() -> void:
                     if mesh.skin.get_bind_name(bind_index) != visual.rigged_skeleton.get_bone_name(target_bone_index):
                         _fail("Production visual: target Skin bind name tidak cocok dengan target skeleton: " + mesh.name)
         if mesh.mesh != null and mesh.mesh.get_surface_count() > 0:
-            if mesh.get_surface_override_material(0) is ShaderMaterial:
+            var surface_override := mesh.get_surface_override_material(0)
+            if surface_override is ShaderMaterial and surface_override.get_meta("tarkam_atlas_recolor", false):
+                recolored_meshes += 1
+            elif surface_override is StandardMaterial3D and surface_override.get_meta("tarkam_team_recolor", false):
                 recolored_meshes += 1
     if bound_meshes == 0:
         _fail("Production visual: mesh pemain tidak terikat ke target skeleton retarget")
     if recolored_meshes == 0:
-        _fail("Production visual: material jersey/atlas tidak diterapkan pada mesh yang sudah diretarget")
+        _fail("Production visual: material tim/jersey tidak diterapkan pada mesh yang sudah diretarget")
 
     var player := visual.rigged_animation_player
     if player == null:
