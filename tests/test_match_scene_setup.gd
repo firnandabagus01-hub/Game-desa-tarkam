@@ -144,8 +144,8 @@ func _run_contract() -> void:
             return
     for i in range(defending_buttons.size()):
         for j in range(i + 1, defending_buttons.size()):
-            var first_rect: Rect2 = game.hud_buttons[defending_buttons[i]].get_global_rect()
-            var second_rect: Rect2 = game.hud_buttons[defending_buttons[j]].get_global_rect()
+            var defense_first_rect: Rect2 = game.hud_buttons[defending_buttons[i]].get_global_rect()
+            var defense_second_rect: Rect2 = game.hud_buttons[defending_buttons[j]].get_global_rect()
             if first_rect.intersects(second_rect):
                 push_error("TEST FAILED: defending action buttons overlap")
                 game.free()
