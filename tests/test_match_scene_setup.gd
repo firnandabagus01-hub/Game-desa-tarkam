@@ -63,6 +63,35 @@ func _run_contract() -> void:
     await process_frame
     await process_frame
 
+    # Every live roster member must use the production CC0 retarget path,
+    # not just the isolated player-visual regression fixture.
+    var retargeted_player_count := 0
+    for roster in [game.home_team, game.away_team]:
+        for roster_entry in roster:
+            var roster_actor: CharacterBody3D = roster_entry["node"]
+            var body_visual := roster_actor.get_node_or_null("BodyVisual") as TarkamPlayerVisual
+            if body_visual == null or not body_visual.rigged_model_active:
+                push_error("TEST FAILED: roster actor has no active rigged BodyVisual")
+                game.free()
+                quit(1)
+                return
+            if not is_instance_valid(body_visual.kinemiq_retarget_modifier) or not is_instance_valid(body_visual.rigged_skeleton):
+                push_error("TEST FAILED: roster actor is missing KinemIQ RetargetModifier3D")
+                game.free()
+                quit(1)
+                return
+            if body_visual.rigged_skeleton.get_parent() != body_visual.kinemiq_retarget_modifier:
+                push_error("TEST FAILED: roster target skeleton is not attached to its retarget modifier")
+                game.free()
+                quit(1)
+                return
+            retargeted_player_count += 1
+    if retargeted_player_count != game.home_team.size() + game.away_team.size():
+        push_error("TEST FAILED: not all match roster players use the retarget runtime")
+        game.free()
+        quit(1)
+        return
+
     var goalkeeper_index := -1
     var goalkeeper_count := 0
     for i in range(game.home_team.size()):
