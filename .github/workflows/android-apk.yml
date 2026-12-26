@@ -1,9 +1,12 @@
 name: TARKAM SORE Android APK
 
-# APK export is intentionally manual during the gameplay bug-fix phase.
-# Do not spend CI time packaging APKs for every source change.
+# Keep manual exports available, and export the feature branch so Android can
+# validate the current integrated build without waiting for a separate manual dispatch.
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feat/realistic-player-textures-animation
 
 permissions:
   contents: read
