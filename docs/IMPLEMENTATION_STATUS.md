@@ -167,3 +167,5 @@ Do not mark the game complete based only on source changes or a successful GitHu
 - Tes headless mencakup save manager, animasi dan reset state skill, match flow, joystick, import proyek, dan peluncuran scene. Tes ini tidak menggantikan pengujian sentuhan, visual, FPS, suhu, atau black-screen pada perangkat Android.
 
 - Godot Validation terakhir untuk source roster/AI pada commit `e498c45` berhasil: import/parse, headless scene, SaveManager, animasi + reset skill, match flow, dan joystick lulus. Tidak ada APK yang dibangun oleh perubahan ini.
+
+- Menambahkan halaman **CARA BERMAIN** pada menu utama yang menjelaskan joystick/kamera, serang, bertahan, sprint, aturan, dan jeda.
