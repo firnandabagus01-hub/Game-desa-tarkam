@@ -646,6 +646,24 @@ func _clear_kinemiq_retarget() -> void:
     kinemiq_retarget_modifier = null
 
 
+func get_foot_contact_positions() -> Dictionary:
+    # Return live world-space toe positions after the animation pose is evaluated.
+    # Fall back to ankle/foot bones for rigs without authored toe joints.
+    if not is_instance_valid(rigged_skeleton):
+        return {}
+    rigged_skeleton.force_update_all_bone_transforms()
+    var contacts: Dictionary = {}
+    var skeleton_transform := rigged_skeleton.global_transform
+    for side in ["Left", "Right"]:
+        var bone_index := rigged_skeleton.find_bone(side + "ToeBase")
+        if bone_index < 0:
+            bone_index = rigged_skeleton.find_bone(side + "Foot")
+        if bone_index < 0:
+            continue
+        var bone_pose := rigged_skeleton.get_bone_global_pose(bone_index)
+        contacts[side.to_lower()] = skeleton_transform * bone_pose.origin
+    return contacts
+
 func _find_head_bone() -> String:
     if not is_instance_valid(rigged_skeleton):
         return ""
