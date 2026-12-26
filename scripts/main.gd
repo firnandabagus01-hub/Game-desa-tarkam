@@ -234,6 +234,8 @@ func _connect_skill_signals(skills: TarkamSkillController) -> void:
     skills.skill_failed.connect(_on_skill_failed)
 
 func _on_skill_started(skill_id: String) -> void:
+    # A validated skill starts only within ball-control range; treat it as home possession.
+    ball_last_touch_home = true
     var skill := SKILL_CATALOG_SCRIPT.find_skill(skill_id)
     game_message = "SKILL: %s" % str(skill.get("name", skill_id))
 
@@ -672,6 +674,7 @@ func _update_dribble(delta: float) -> void:
         var tap_strength := clampf(delta_to_ball.length() * 1.35, 0.7, 2.0)
         ball.apply_central_impulse(delta_to_ball.normalized() * tap_strength)
         ball.sleeping = false
+        ball_last_touch_home = true
     dribble_touch_time = lerpf(0.24, 0.15, clampf(speed / 8.0, 0.0, 1.0))
 
 func _find_ball_carrier(max_player_distance: float, max_ball_distance: float) -> CharacterBody3D:
