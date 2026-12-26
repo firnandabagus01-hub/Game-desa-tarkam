@@ -42,14 +42,14 @@ func _run_variants() -> void:
             if not _expect(visual.rigged_skeleton.find_bone(bone_name) >= 0, "Body variant %d is missing humanoid bone %s." % [body_variant, bone_name]):
                 return
 
-        var mesh_instance_count := 0
-        for mesh_node in visual.rigged_body.find_children("*", "", true, false):
-            if mesh_node is MeshInstance3D:
-                var mesh_instance := mesh_node as MeshInstance3D
-                if mesh_instance.mesh != null:
-                    mesh_instance_count += 1
-                    print("GRAB3D MESH ", body_variant, " / ", mesh_instance.name, " / skin=", mesh_instance.skin, " / skeleton=", mesh_instance.skeleton)
-        if not _expect(mesh_instance_count > 0, "Body variant %d must retain its original visible body/face geometry." % body_variant):
+        var imported_meshes: Array[MeshInstance3D] = []
+        visual._collect_rigged_meshes(visual.rigged_body, imported_meshes)
+        var skinned_mesh_count := 0
+        for mesh_instance in imported_meshes:
+            if mesh_instance.mesh != null and mesh_instance.skin != null:
+                skinned_mesh_count += 1
+                print("GRAB3D SKINNED MESH ", body_variant, " / ", mesh_instance.name, " / skeleton=", mesh_instance.skeleton)
+        if not _expect(skinned_mesh_count > 0, "Body variant %d must retain its original skinned body/face geometry." % body_variant):
             return
         if not _expect(visual.current_head_variant_path.is_empty(), "Grab3D original face/hair must not be replaced by a Quaternius head."):
             return
