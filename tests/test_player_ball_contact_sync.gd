@@ -55,7 +55,7 @@ func _initialize() -> void:
     controller._connect_action_contact(ai_driver, ai_actor)
 
     ball.sleeping = true
-    if not _expect(controller._queue_ai_contact(ai_actor, Vector3(-5.0, 0.6, 0.0), ANIMATION_DRIVER.Motion.SHOOT, 0.62, 0.24, false), "AI shot contact must queue."):
+    if not _expect(controller._queue_ai_contact(ai_actor, ai_driver, Vector3(-5.0, 0.6, 0.0), ANIMATION_DRIVER.Motion.SHOOT, 0.62, 0.24, false), "AI shot contact must queue."):
         return
     if not _expect(not controller._queue_ball_contact(Vector3(1.0, 0.0, 0.0), 0.18, "BLOCKED", ANIMATION_DRIVER.Motion.PASS), "Player and AI contacts must not overlap."):
         return
@@ -69,7 +69,7 @@ func _initialize() -> void:
         return
 
     ball.sleeping = true
-    if not _expect(controller._queue_ai_contact(ai_actor, Vector3(2.0, 0.3, 0.0), ANIMATION_DRIVER.Motion.TACKLE, 0.42, 0.16, true), "AI tackle contact must queue."):
+    if not _expect(controller._queue_ai_contact(ai_actor, ai_driver, Vector3(2.0, 0.3, 0.0), ANIMATION_DRIVER.Motion.TACKLE, 0.42, 0.16, true), "AI tackle contact must queue."):
         return
     ai_driver._process(0.16)
     controller._resolve_pending_ai_contacts(0.016)
