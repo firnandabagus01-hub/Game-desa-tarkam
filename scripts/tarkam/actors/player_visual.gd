@@ -288,6 +288,7 @@ func _load_rigged_body() -> bool:
                 parse_error, model_path
             ])
             return false
+    rigged_body = instance
     rigged_body.name = "RiggedHumanoid"
     rigged_body.set_meta("source_path", model_path)
     # Base bodies face +Z; rotate the imported model to match the initial first-half home attack direction.
