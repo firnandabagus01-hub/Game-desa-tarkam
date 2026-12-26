@@ -87,7 +87,7 @@ func _run_test() -> void:
     center = joystick.size * 0.5
     global_center = joystick.global_position + center
     touch.position = global_center + Vector2(0, -joystick.radius)
-    root.push_input(touch)
+    root.push_input(touch, true)
     if latest_axis[0].y >= -0.99:
         _fail("joystick did not accept a new owner after release and resize")
         return
