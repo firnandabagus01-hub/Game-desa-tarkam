@@ -430,8 +430,8 @@ func _kinemiq_source_mapping() -> Dictionary:
 func _kinemiq_target_mapping() -> Dictionary:
     if rigged_grab3d_body:
         return {
-            "Hips": "Hips", "Spine": "Spine", "Chest": "Spine1",
-            "UpperChest": "Spine2", "Neck": "Neck", "Head": "Head",
+            "Hips": "Hips", "Spine": "Spine", "Chest": "Spine01",
+            "UpperChest": "Spine02", "Neck": "neck", "Head": "Head",
             "LeftShoulder": "LeftShoulder", "LeftUpperArm": "LeftArm",
             "LeftLowerArm": "LeftForeArm", "LeftHand": "LeftHand",
             "RightShoulder": "RightShoulder", "RightUpperArm": "RightArm",
