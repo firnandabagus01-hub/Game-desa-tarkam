@@ -265,7 +265,7 @@ func _load_rigged_body() -> bool:
     rigged_body = instance as Node3D
     rigged_body.name = "RiggedHumanoid"
     rigged_body.set_meta("source_path", model_path)
-    # Vinish base bodies face +Z; the match uses -Z as the home attack direction.
+    # Base bodies face +Z; rotate the imported model to match the initial first-half home attack direction.
     rigged_body.rotation.y = PI
     rigged_base_position = rigged_body.position
     rigged_base_rotation = rigged_body.rotation
@@ -348,8 +348,7 @@ void fragment() {
         * smoothstep(0.24, 0.34, luminance)
         * (1.0 - smoothstep(0.82, 0.93, luminance));
     vec3 shaded_skin_color = skin_tone_color.rgb * (0.55 + luminance * 0.85);
-    vec3 skin_adjusted = mix(atlas_rgb, shaded_skin_color, skin_mask);
-
+    
     // Warm dark-brown atlas islands are hair; neutral dark shorts remain intact.
     float hair_mask = smoothstep(0.06, 0.14, saturation)
         * smoothstep(0.015, 0.065, warm_bias)
