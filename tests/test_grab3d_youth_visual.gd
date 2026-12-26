@@ -50,7 +50,7 @@ func _run_variants() -> void:
 
         visual.set_locomotion(4.2, "run")
         await process_frame
-        if not _expect(visual.rigged_animation_player != null and visual.rigged_animation_player.is_playing(), "Body variant %d must play KinemIQ locomotion after retarget." % body_variant):
+        if not _expect(visual.rigged_animation_player != null and visual.rigged_animation_player.is_playing() and not visual.rigged_animation_name.is_empty(), "Body variant %d must play KinemIQ locomotion after retarget." % body_variant):
             return
         print("GRAB3D BODY VARIANT PASS: ", body_variant, " / ", visual.rigged_body.get_meta("source_path"))
         visual.queue_free()
