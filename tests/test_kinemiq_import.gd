@@ -12,6 +12,7 @@ const CLIPS := [
 
 var failures := 0
 var mannequin_bone_names: Dictionary = {}
+var retarget_pose_snapshot: Dictionary = {}
 
 func _initialize() -> void:
     call_deferred("_run")
@@ -384,6 +385,9 @@ func _check_runtime_humanoid_retarget() -> void:
     modifier.set_rotation_enabled(true)
     modifier.set_scale_enabled(false)
     source_skeleton.add_child(modifier)
+    modifier.modification_processed.connect(
+        _capture_retarget_pose.bind(target_skeleton, target_indices, target_mapping)
+    )
     var target_skeleton_parent := target_skeleton.get_parent()
     if target_skeleton_parent == null:
         _fail("Retarget: target Skeleton3D tidak memiliki parent untuk dilepas")
@@ -457,6 +461,7 @@ func _check_runtime_humanoid_retarget() -> void:
 
         source_skeleton.reset_bone_poses()
         target_skeleton.reset_bone_poses()
+        retarget_pose_snapshot.clear()
         source_player.play("retarget_runtime_test/retarget_test")
         source_player.advance(minf(0.24, converted.length * 0.35))
         await process_frame
@@ -472,9 +477,7 @@ func _check_runtime_humanoid_retarget() -> void:
             var source_index: int = source_indices.get(profile_name, -1)
             var source_rotation := source_skeleton.get_bone_pose_rotation(source_index) if source_index >= 0 else Quaternion.IDENTITY
             var source_rest := source_skeleton.get_bone_rest(source_index).basis.get_rotation_quaternion() if source_index >= 0 else Quaternion.IDENTITY
-            var target_rotation := target_skeleton.get_bone_pose_rotation(target_index)
-            var rest_rotation := target_skeleton.get_bone_rest(target_index).basis.get_rotation_quaternion()
-            var rest_delta := target_rotation.angle_to(rest_rotation)
+            var rest_delta: float = retarget_pose_snapshot.get(profile_name, 0.0)
             var source_delta := source_rotation.angle_to(source_rest)
             print("RETARGET POSE ", filename, " ", profile_name,
                 " source_delta=", source_delta,
@@ -489,12 +492,28 @@ func _check_runtime_humanoid_retarget() -> void:
         else:
             print("PASS: runtime RetargetModifier3D ", filename,
                 " -> ", changed_bones, " mapped bones and ", changed_limbs, " limb bones changed.")
+        if retarget_pose_snapshot.is_empty():
+            _fail("Retarget: modifier_processed tidak menghasilkan snapshot untuk " + filename)
         source_player.stop()
         source_player.remove_animation_library("retarget_runtime_test")
         clip_scene.free()
 
     target_scene.free()
     source_scene.free()
+
+
+func _capture_retarget_pose(skeleton: Skeleton3D, indices: Dictionary,
+        mapping: Dictionary) -> void:
+    # SkeletonModifier3D applies retargeting temporarily during its update.
+    # Godot documents that the modified pose must be read from
+    # modification_processed, not later in the frame.
+    for profile_name in mapping:
+        if not indices.has(profile_name):
+            continue
+        var bone_index: int = indices[profile_name]
+        var pose_rotation := skeleton.get_bone_pose_rotation(bone_index)
+        var rest_rotation := skeleton.get_bone_rest(bone_index).basis.get_rotation_quaternion()
+        retarget_pose_snapshot[profile_name] = pose_rotation.angle_to(rest_rotation)
 
 
 func _dump_skeleton_topology(skeletons: Array[Skeleton3D]) -> void:
