@@ -557,6 +557,13 @@ func _run_contract() -> void:
             game.free()
             quit(1)
             return
+    var upward_drag: Vector2 = game.joystick.get_global_transform_with_canvas() * (game.joystick.size * 0.5 + Vector2(0, -game.joystick.radius))
+    _send_drag(upward_drag, 40)
+    if game.move_axis.y >= -0.99:
+        push_error("TEST FAILED: joystick did not return to upward direction before multitouch test")
+        game.free()
+        quit(1)
+        return
     var sprint_center: Vector2 = _viewport_center(game.hud_buttons["SPRINT"])
     var sprint_hit: String = game._get_hud_button_at(sprint_center)
     _send_touch(sprint_center, 41, true)
