@@ -326,6 +326,9 @@ func _check_runtime_humanoid_retarget() -> void:
     if source_scene == null:
         _fail("Retarget: mannequin source scene null")
         return
+    # This test exercises skeleton retargeting only. Production separately
+    # verifies the two retained face meshes and their remapped Skin binds.
+    _remove_source_meshes(source_scene)
     root.add_child(source_scene)
 
     var source_players: Array[AnimationPlayer] = []
@@ -665,6 +668,15 @@ func _check_production_player_visual_retarget() -> void:
         print("PASS: football action pose dapat membekukan dan melanjutkan retarget locomotion.")
     visual.queue_free()
     await process_frame
+
+
+func _remove_source_meshes(node: Node) -> void:
+    for child in node.get_children():
+        if child is MeshInstance3D:
+            node.remove_child(child)
+            child.free()
+        else:
+            _remove_source_meshes(child)
 
 
 func _collect_target_meshes_except(node: Node, excluded: Node,
