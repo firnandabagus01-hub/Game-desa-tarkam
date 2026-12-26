@@ -66,6 +66,8 @@ Dokumen ini menjadi sumber acuan arsitektur dan pemeriksaan. Status tidak boleh 
 - Geometri bola dan kepemilikan restart kini diuji pada kedua garis gawang serta garis samping; timing restart dan skenario pantulan/last-touch berulang dalam pertandingan panjang masih perlu diuji.
 - Tidak ada bukti runtime Android untuk keluhan layar hitam/jatuh, kualitas latar, orientasi saat start, FPS, atau panas.
 
+- CI Godot run `51889191867` (#305) lulus seluruh langkah termasuk tes pergantian pemain; namun log headless masih mencatat `ERROR: Parameter "t" is null.` saat impor GLB dan `WARNING: ObjectDB instances leaked at exit` setelah tes scene. Workflow belum memperlakukan dua diagnostik ini sebagai kegagalan, sehingga keduanya tetap menjadi temuan audit terbuka.
+
 ## Urutan penyelesaian
 
 1. Kunci kontrak arsitektur dan hilangkan spawn/flow/state yang saling menimpa.
