@@ -42,7 +42,7 @@ func _run_variants() -> void:
         var head_mesh := visual._find_head_mesh(visual.rigged_body) as MeshInstance3D
         if not _expect(head_mesh != null and head_mesh.mesh != null and head_mesh.skin != null, "Body variant %d must keep its original skinned head mesh." % body_variant):
             return
-        if not _expect(visual.current_head_variant_path.is_empty(), "Grab3D original face/hair must not be replaced by a Quaternius head.")
+        if not _expect(visual.current_head_variant_path.is_empty(), "Grab3D original face/hair must not be replaced by a Quaternius head."):
             return
 
         visual.set_locomotion(4.2, "run")
