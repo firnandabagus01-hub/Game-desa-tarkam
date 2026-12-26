@@ -171,3 +171,5 @@ Do not mark the game complete based only on source changes or a successful GitHu
 - Menambahkan halaman **CARA BERMAIN** pada menu utama yang menjelaskan joystick/kamera, serang, bertahan, sprint, aturan, dan jeda.
 
 - Menambahkan overlay transisi persiapan pertandingan dengan spinner dan fade sebelum kick-off. Ini transisi visual; arena masih dibuat saat startup, bukan proses loading aset asinkron.
+
+- Menangani lifecycle Android: kehilangan fokus/app pause membersihkan joystick, sprint/press dan gesture kamera lalu menjeda laga; tombol Back/ESC menjeda atau melanjutkan pertandingan.
