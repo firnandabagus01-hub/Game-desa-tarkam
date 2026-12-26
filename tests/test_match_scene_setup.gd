@@ -468,6 +468,25 @@ func _run_contract() -> void:
         game.free()
         quit(1)
         return
+    game.restart_countdown = 0.0
+    game._finish_restart()
+    game.match_flow.elapsed_seconds = float(game.match_flow.half_duration_minutes) * 60.0
+    game.match_flow._process(0.01)
+    if game.match_flow.phase != MATCH_FLOW.Phase.HALF_TIME:
+        push_error("TEST FAILED: rematch did not reach halftime")
+        game.free()
+        quit(1)
+        return
+    game.match_flow.begin_second_half()
+    game.restart_countdown = 0.0
+    game._finish_restart()
+    game.match_flow.elapsed_seconds = float(game.match_flow.half_duration_minutes) * 120.0
+    game.match_flow._process(0.01)
+    if game.match_flow.phase != MATCH_FLOW.Phase.FULL_TIME or not game.result_panel.visible:
+        push_error("TEST FAILED: full-time did not open the result panel")
+        game.free()
+        quit(1)
+        return
 
     game._return_to_menu()
     if not menu_manager.visible or game.is_physics_processing() or game.match_flow.phase != MATCH_FLOW.Phase.PRE_MATCH or game.move_axis != Vector2.ZERO:
