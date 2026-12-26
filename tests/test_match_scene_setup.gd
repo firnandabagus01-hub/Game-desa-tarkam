@@ -201,6 +201,27 @@ func _run_contract() -> void:
             quit(1)
             return
 
+    game.move_axis = Vector2(0.8, -0.6)
+    game.sprinting = true
+    game.pressure_mode = true
+    game.camera_dragging = true
+    game.camera_touch_index = 2
+    game._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+    if game.match_flow.phase != game.match_flow.Phase.PAUSED or game.move_axis != Vector2.ZERO or game.sprinting or game.pressure_mode or game.camera_dragging or game.camera_touch_index != -1:
+        push_error("TEST FAILED: Android focus loss did not pause and clear held inputs")
+        game.free()
+        quit(1)
+        return
+    var back_event := InputEventAction.new()
+    back_event.action = "ui_cancel"
+    back_event.pressed = true
+    game._unhandled_key_input(back_event)
+    if game.match_flow.phase != game.match_flow.Phase.FIRST_HALF:
+        push_error("TEST FAILED: Back key did not resume a paused match")
+        game.free()
+        quit(1)
+        return
+
     var first_half_home_z: float = goalkeeper_entry["home"].z
     game._switch_ends_for_second_half()
     if game.home_attack_sign != 1.0 or absf(goalkeeper_entry["home"].z + first_half_home_z) > 0.01:
@@ -217,5 +238,5 @@ func _run_contract() -> void:
         return
 
     game.free()
-    print("PASS: roster, pitch recovery, football physics, landscape, HUD, possession and halftime swap.")
+    print("PASS: roster, pitch/ball physics, HUD, Android pause/back, possession and halftime swap.")
     quit(0)
