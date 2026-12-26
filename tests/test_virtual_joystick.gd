@@ -17,13 +17,15 @@ func _run_test() -> void:
         latest_axis[0] = value
     )
 
-    # _gui_input coordinates are local to the Control, not viewport-global.
+    # Feed viewport-global events through the real GUI dispatcher. Godot must
+    # convert them to Control-local coordinates exactly once before _gui_input.
     var center := joystick.size * 0.5
+    var global_center := joystick.global_position + center
     var touch := InputEventScreenTouch.new()
     touch.index = 7
     touch.pressed = true
-    touch.position = center + Vector2(0, -joystick.radius)
-    joystick._gui_input(touch)
+    touch.position = global_center + Vector2(0, -joystick.radius)
+    root.push_input(touch)
     assert(latest_axis[0].y < -0.99 and absf(latest_axis[0].x) < 0.01,
         "Touch above the joystick center must produce upward input.")
 
@@ -35,8 +37,8 @@ func _run_test() -> void:
     for direction in directions:
         var drag := InputEventScreenDrag.new()
         drag.index = 7
-        drag.position = center + direction * joystick.radius
-        joystick._gui_input(drag)
+        drag.position = global_center + direction * joystick.radius
+        root.push_input(drag)
         assert(latest_axis[0].dot(direction) > 0.99,
             "Joystick must preserve each cardinal and diagonal direction: %s got %s" % [direction, latest_axis[0]])
 
@@ -44,23 +46,23 @@ func _run_test() -> void:
     var second_touch := InputEventScreenTouch.new()
     second_touch.index = 8
     second_touch.pressed = true
-    second_touch.position = center + Vector2(0, joystick.radius)
-    joystick._gui_input(second_touch)
+    second_touch.position = global_center + Vector2(0, joystick.radius)
+    root.push_input(second_touch)
     assert(latest_axis[0].x > 0.70 and latest_axis[0].y > 0.70,
         "A second finger must not hijack the active joystick pointer.")
     var second_release := InputEventScreenTouch.new()
     second_release.index = 8
     second_release.pressed = false
     second_release.position = second_touch.position
-    joystick._gui_input(second_release)
+    root.push_input(second_release)
     assert(latest_axis[0].x > 0.70 and latest_axis[0].y > 0.70,
         "Releasing a non-owner finger must not reset the joystick.")
 
     var release := InputEventScreenTouch.new()
     release.index = 7
     release.pressed = false
-    release.position = center + Vector2(joystick.radius, 0)
-    joystick._gui_input(release)
+    release.position = global_center + Vector2(joystick.radius, 0)
+    root.push_input(release)
     assert(latest_axis[0] == Vector2.ZERO, "Releasing the active finger must reset the joystick.")
 
     joystick.size = Vector2(150, 150)
@@ -69,8 +71,9 @@ func _run_test() -> void:
         "Joystick movement radius must update when the HUD resizes the control.")
 
     center = joystick.size * 0.5
-    touch.position = center + Vector2(0, -joystick.radius)
-    joystick._gui_input(touch)
+    global_center = joystick.global_position + center
+    touch.position = global_center + Vector2(0, -joystick.radius)
+    root.push_input(touch)
     assert(latest_axis[0].y < -0.99, "Joystick should accept a new owner after release and resize.")
     joystick.cancel_touch()
     assert(joystick.finger_id == -1 and latest_axis[0] == Vector2.ZERO,
