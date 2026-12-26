@@ -1424,19 +1424,29 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
             bot.set_meta("skill_bite_time", 0.0)
         var direction = target - bot.global_position
         direction.y = 0
+        var ai_sprinting := bot == closest and bot.global_position.distance_to(ball.global_position) > 5.5
+        var current_ai_velocity := Vector3(bot.velocity.x, 0.0, bot.velocity.z)
         if direction.length() > 0.8:
             direction = direction.normalized()
             var opponent_scale := 1.0
             if not is_home_team and match_config != null:
                 opponent_scale = [0.88, 1.0, 1.18][clampi(match_config.difficulty - 1, 0, 2)]
             var ai_speed := (3.1 if is_home_team else 2.8) * opponent_scale
-            bot.velocity.x = move_toward(bot.velocity.x, direction.x * ai_speed, 9.0 * delta)
-            bot.velocity.z = move_toward(bot.velocity.z, direction.z * ai_speed, 9.0 * delta)
+            if ai_sprinting:
+                ai_speed *= 1.22
+            var desired_ai_velocity := direction * ai_speed
+            var ai_reversing := current_ai_velocity.length_squared() > 0.25 and current_ai_velocity.normalized().dot(direction) < -0.15
+            var ai_acceleration := 10.5 if ai_sprinting else 12.5
+            if ai_reversing:
+                ai_acceleration = 17.0
+            current_ai_velocity = current_ai_velocity.move_toward(desired_ai_velocity, ai_acceleration * delta)
         else:
-            bot.velocity.x = move_toward(bot.velocity.x, 0.0, 9.0 * delta)
-            bot.velocity.z = move_toward(bot.velocity.z, 0.0, 9.0 * delta)
-        if Vector2(bot.velocity.x, bot.velocity.z).length() > 0.2:
-            bot.rotation.y = lerp_angle(bot.rotation.y, atan2(-bot.velocity.x, -bot.velocity.z), minf(delta * 8.0, 1.0))
+            current_ai_velocity = current_ai_velocity.move_toward(Vector3.ZERO, 18.0 * delta)
+        bot.velocity.x = current_ai_velocity.x
+        bot.velocity.z = current_ai_velocity.z
+        if current_ai_velocity.length_squared() > 0.04:
+            var ai_turn_rate := 7.5 if ai_sprinting else 9.5
+            bot.rotation.y = lerp_angle(bot.rotation.y, atan2(-current_ai_velocity.x, -current_ai_velocity.z), minf(delta * ai_turn_rate, 1.0))
         if bot.is_on_floor():
             bot.velocity.y = 0.0
         else:
@@ -1523,7 +1533,7 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
         if locomotion_animation != null:
             var bot_speed := Vector2(bot.velocity.x, bot.velocity.z).length()
             var bot_has_ball := bot.global_position.distance_to(ball.global_position) < 1.8
-            locomotion_animation.set_motion_from_speed(bot_speed, bot_has_ball, false)
+            locomotion_animation.set_motion_from_speed(bot_speed, bot_has_ball, ai_sprinting)
         var bot_visual = bot.get_node_or_null("BodyVisual")
         if bot.get_meta("keeper", false):
             var keeper_id := bot.get_instance_id()
