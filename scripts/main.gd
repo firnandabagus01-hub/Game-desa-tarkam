@@ -78,6 +78,7 @@ var pending_ball_contact_label := ""
 var dribble_touch_time := 0.0
 var shot_charge_active := false
 var shot_charge_time := 0.0
+var shot_release_handled := false
 const SHOT_CHARGE_MAX := 1.15
 var transition_layer: CanvasLayer
 var transition_overlay: ColorRect
@@ -502,6 +503,9 @@ func make_hud():
     # Contextual football controls: round action pads swap with possession.
     add_button(layer, "UMPAN", Vector2.ZERO, Vector2(88, 88), _on_pass)
     add_button(layer, "TEMBAK", Vector2.ZERO, Vector2(96, 96), _on_shoot_charge_down, _on_shoot_charge_up)
+    # Keep keyboard/mouse and automated UI activation compatible with hold-to-charge.
+    # On Android the raw touch router still owns down/up and does not emit this click fallback.
+    hud_buttons["TEMBAK"].pressed.connect(_on_shoot_button_pressed)
     add_button(layer, "TEROBOS", Vector2.ZERO, Vector2(82, 82), _on_through_pass)
     add_button(layer, "SKILL", Vector2.ZERO, Vector2(78, 78), _on_skill_pressed)
     add_button(layer, "LAMBUNG", Vector2.ZERO, Vector2(72, 72), _on_lofted_pass)
@@ -810,6 +814,21 @@ func _on_shoot_charge_up() -> void:
     if is_instance_valid(player_animation):
         player_animation.play_action(TarkamAnimationDriver.Motion.SHOOT, lerpf(0.46, 0.72, charge))
     shot_charge_time = 0.0
+    shot_release_handled = true
+
+func _on_shoot_button_pressed() -> void:
+    # Button.pressed is emitted after button_up for a normal click. Consume that
+    # paired signal so one tap never fires twice; synthesize a short tap only
+    # when a caller activates the button without a down/up pair (desktop tests).
+    if shot_release_handled:
+        shot_release_handled = false
+        return
+    if shot_charge_active:
+        return
+    shot_charge_active = true
+    shot_charge_time = 0.35
+    _on_shoot_charge_up()
+
 func _update_dribble(delta: float) -> void:
     if not is_instance_valid(player) or not is_instance_valid(ball):
         return
