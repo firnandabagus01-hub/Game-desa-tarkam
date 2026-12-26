@@ -41,6 +41,9 @@ var jersey_number_back: Label3D
 var jersey_number_value := 0
 var jersey_front_attachment: BoneAttachment3D
 var jersey_back_attachment: BoneAttachment3D
+var team_badge_front: MeshInstance3D
+var team_badge_back: MeshInstance3D
+var team_badge_material: StandardMaterial3D
 
 # Production path: imported skinned humanoid GLB; face and hair variants must be authored mesh assets.
 var rigged_body: Node3D
@@ -137,6 +140,7 @@ func _ensure_jersey_number_labels() -> void:
     if not is_instance_valid(rigged_skeleton):
         return
     if is_instance_valid(jersey_number_front) and is_instance_valid(jersey_number_back):
+        _ensure_grab3d_team_badges()
         return
     var attachment_bone := "UpperChest"
     if rigged_skeleton.find_bone(attachment_bone) < 0:
@@ -153,6 +157,7 @@ func _ensure_jersey_number_labels() -> void:
     jersey_back_attachment.name = "JerseyNumberBackAttachment"
     jersey_back_attachment.bone_name = attachment_bone
     rigged_skeleton.add_child(jersey_back_attachment)
+    _ensure_grab3d_team_badges()
 
     jersey_number_front = Label3D.new()
     jersey_number_front.name = "JerseyNumberFront"
@@ -160,7 +165,7 @@ func _ensure_jersey_number_labels() -> void:
     jersey_number_front.pixel_size = 0.0024
     jersey_number_front.outline_size = 8
     jersey_number_front.modulate = Color("#fff3d7")
-    jersey_number_front.position = Vector3(0.0, 0.02, -0.20)
+    jersey_number_front.position = Vector3(0.0, 0.02, -0.21 if rigged_grab3d_body else -0.20)
     jersey_front_attachment.add_child(jersey_number_front)
 
     jersey_number_back = Label3D.new()
@@ -169,13 +174,42 @@ func _ensure_jersey_number_labels() -> void:
     jersey_number_back.pixel_size = 0.0024
     jersey_number_back.outline_size = 8
     jersey_number_back.modulate = Color("#fff3d7")
-    jersey_number_back.position = Vector3(0.0, 0.02, 0.20)
+    jersey_number_back.position = Vector3(0.0, 0.02, 0.21 if rigged_grab3d_body else 0.20)
     jersey_number_back.rotation.y = PI
     jersey_back_attachment.add_child(jersey_number_back)
 
     if jersey_number_value > 0:
         jersey_number_front.text = str(jersey_number_value)
         jersey_number_back.text = str(jersey_number_value)
+
+
+func _ensure_grab3d_team_badges() -> void:
+    if not rigged_grab3d_body or not is_instance_valid(jersey_front_attachment) or not is_instance_valid(jersey_back_attachment):
+        return
+    if not is_instance_valid(team_badge_material):
+        team_badge_material = StandardMaterial3D.new()
+        team_badge_material.roughness = 0.88
+        team_badge_material.metallic = 0.0
+    team_badge_material.albedo_color = shirt_color
+    if not is_instance_valid(team_badge_front):
+        var front_mesh := BoxMesh.new()
+        front_mesh.size = Vector3(0.17, 0.11, 0.012)
+        team_badge_front = MeshInstance3D.new()
+        team_badge_front.name = "TeamColorBadgeFront"
+        team_badge_front.mesh = front_mesh
+        team_badge_front.material_override = team_badge_material
+        team_badge_front.position = Vector3(0.0, 0.02, -0.195)
+        jersey_front_attachment.add_child(team_badge_front)
+    if not is_instance_valid(team_badge_back):
+        var back_mesh := BoxMesh.new()
+        back_mesh.size = Vector3(0.17, 0.11, 0.012)
+        team_badge_back = MeshInstance3D.new()
+        team_badge_back.name = "TeamColorBadgeBack"
+        team_badge_back.mesh = back_mesh
+        team_badge_back.material_override = team_badge_material
+        team_badge_back.position = Vector3(0.0, 0.02, 0.195)
+        team_badge_back.rotation.y = PI
+        jersey_back_attachment.add_child(team_badge_back)
 
 
 func configure(age_group: int, tint: Color) -> void:
@@ -191,6 +225,7 @@ func set_appearance(age_group: int, tint: Color, secondary_tint: Color = Color("
     rigged_grab3d_body = body_variant_index >= GRAB3D_BODY_START_INDEX
     if rigged_grab3d_body:
         age_scale = 1.0
+    _ensure_grab3d_team_badges()
     face_variant_index = maxi(0, face_variant)
     skin_color = [Color("#d9a47d"), Color("#b97c56"), Color("#986044"), Color("#704832")][skin_tone_index]
     hair_style_index = clampi(hair_style, 0, 2)
@@ -205,6 +240,9 @@ func set_appearance(age_group: int, tint: Color, secondary_tint: Color = Color("
             jersey_number_back = null
             jersey_front_attachment = null
             jersey_back_attachment = null
+            team_badge_front = null
+            team_badge_back = null
+            team_badge_material = null
             rigged_model_active = false
             rigged_animation_player = null
             rigged_skeleton = null
