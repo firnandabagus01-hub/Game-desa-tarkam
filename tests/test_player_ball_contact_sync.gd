@@ -85,7 +85,18 @@ func _initialize() -> void:
         return
     ai_driver._process(0.28)
     controller._resolve_pending_ai_contacts(0.016)
-    if not _expect(controller.pending_ai_contacts.is_empty() and controller.ball_last_touch_home, "Goalkeeper save contact must resolve at its action marker."):
+    if not _expect(controller.pending_ai_contacts.is_empty() and controller.ball_last_touch_home, "Goalkeeper dive save contact must resolve at its action marker."):
+        return
+
+    if not _expect(controller._queue_ai_contact(ai_actor, ai_driver, Vector3(0.0, 2.5, -1.0), ANIMATION_DRIVER.Motion.KEEPER_CATCH, 0.82, 0.30, true), "Goalkeeper catch action contact must queue."):
+        return
+    if not _expect(ai_driver.motion == ANIMATION_DRIVER.Motion.KEEPER_CATCH and is_equal_approx(ai_driver.action_contact_time, 0.30), "Goalkeeper catch must use its action-timeline contact marker."):
+        return
+    ai_driver._process(0.30)
+    if not _expect(bool(controller.pending_ai_contacts[ai_actor.get_instance_id()].get("marker_fired", false)), "Goalkeeper catch marker must be received."):
+        return
+    controller._resolve_pending_ai_contacts(0.016)
+    if not _expect(controller.pending_ai_contacts.is_empty() and controller.ball_last_touch_home, "Goalkeeper catch contact must resolve once on the physics tick."):
         return
 
     var opponent := CharacterBody3D.new()
@@ -109,5 +120,5 @@ func _initialize() -> void:
     ai_actor.free()
     opponent.free()
     ball.free()
-    print("PLAYER, AI, TACKLE, AND KEEPER CONTACT SYNC PASS")
+    print("PLAYER, AI, TACKLE, KEEPER DIVE AND CATCH CONTACT SYNC PASS")
     quit(0)
