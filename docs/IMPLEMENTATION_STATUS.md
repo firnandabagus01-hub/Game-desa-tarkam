@@ -91,5 +91,5 @@ Do not mark the game complete based only on source changes or a successful GitHu
 - Status implementasi karakter pada dokumen ini diperbarui agar membedakan satu GLB yang tersedia dari varian dan animasi yang belum selesai.
 - CI yang sukses hanya membuktikan import, parse skrip, headless launch, dan ekspor APK debug; bukan pengujian visual, kontrol sentuh, atau performa perangkat.
 
-- Shader pewarnaan atlas kostum sekarang mencoba mewarnai area kain netral abu-abu tingkat terang-menengah saja; area kulit hangat, rambut cokelat, dan celana gelap dipertahankan melalui mask warna/luminansi. Ini adalah pendekatan awal berbasis atlas, bukan pemisahan material fisik; hasil visual akhir tetap menunggu pemeriksaan pada perangkat Android.
+- Shader atlas sekarang memakai mask warna/luminansi untuk mewarnai kain abu-abu tingkat terang-menengah dengan warna tim dan area kulit hangat dengan skin tone roster. Rambut cokelat dan celana gelap dibiarkan memakai tekstur sumber. Ini pendekatan heuristik berbasis atlas, bukan pemisahan material fisik; hasil visual akhir tetap menunggu pemeriksaan pada perangkat Android.
 - Bentuk daun pohon pada ilustrasi menu diperbaiki dengan offset tegak lurus agar poligon tidak saling menyilang dan gagal ditriangulasi.
