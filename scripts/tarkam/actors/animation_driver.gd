@@ -111,12 +111,13 @@ func _process(delta: float):
                     visual.call("set_action_pose", -1, 0.0)
                 else:
                     visual.call("set_action_pose", int(motion), action_progress)
+            elif motion == Motion.SKILL and visual.has_method("set_skill_pose"):
+                authored_action_motion = Motion.IDLE
+                authored_action_started = false
+                visual.call("set_skill_pose", skill_variant, action_progress)
             else:
                 authored_action_motion = Motion.IDLE
                 authored_action_started = false
-            if motion == Motion.SKILL and visual.has_method("set_skill_pose"):
-                visual.call("set_skill_pose", skill_variant, action_progress)
-            else:
                 visual.call("set_action_pose", int(motion) if action_progress > 0.0 else -1, action_progress)
 
 func _locomotion_state_name() -> String:
