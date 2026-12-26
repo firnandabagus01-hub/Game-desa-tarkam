@@ -1018,7 +1018,7 @@ func _queue_player_tackle_contact(
 func _apply_pending_player_tackle() -> void:
     if pending_player_tackle.is_empty():
         return
-    var pending := pending_player_tackle
+    var pending: Dictionary = pending_player_tackle.duplicate(true)
     pending_player_tackle.clear()
     var tackle_actor := pending.get("actor") as CharacterBody3D
     var opponent := pending.get("opponent") as CharacterBody3D
