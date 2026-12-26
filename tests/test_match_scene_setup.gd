@@ -148,6 +148,10 @@ func _run_contract() -> void:
 
     game._layout_hud()
     print("TRACE: ball and formation checks passed")
+    # Let the kickoff setup finish so the live AI physics path is enabled.
+    game.restart_countdown = 0.0
+    game._finish_restart()
+    game.ball.freeze = true
     # A controlled player with the ball should make teammates spread out;
     # when possession is lost, one home AI should take the defensive chase.
     game.ball_last_touch_home = true
