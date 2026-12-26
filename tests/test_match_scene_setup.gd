@@ -32,6 +32,7 @@ func _run_contract() -> void:
         var profile: Variant = PLAYER_PROFILE.new()
         profile.player_name = "Test Player %d" % (i + 1)
         profile.jersey_number = i + 1
+        profile.age_group = PLAYER_PROFILE.AgeGroup.ADULT
         profile.position_name = "DF"
         team.players.append(profile)
     team.players[4].position_name = "GK"
