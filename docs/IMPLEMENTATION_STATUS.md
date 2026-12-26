@@ -166,7 +166,7 @@ Do not mark the game complete based only on source changes or a successful GitHu
 - Workflow ekspor Android sekarang manual saja selama fase perbaikan bug. Perubahan kode tidak otomatis membangun APK.
 - Tes headless mencakup save manager, animasi dan reset state skill, match flow, joystick, import proyek, dan peluncuran scene. Tes ini tidak menggantikan pengujian sentuhan, visual, FPS, suhu, atau black-screen pada perangkat Android.
 
-- Godot Validation pada commit `8be2a2e` berhasil: import/parse, peluncuran scene, SaveManager, animasi/skill reset, match flow, setup roster/keeper, formasi, last-touch, HUD, Android pause/back, transisi/tutor, geometri gol, dan joystick lulus. Perubahan lanjutan untuk pemulihan pemain di bawah lapangan sedang divalidasi.
+- Godot Validation pada commit `8be2a2e` berhasil: import/parse, peluncuran scene, SaveManager, animasi/skill reset, match flow, setup roster/keeper, formasi, last-touch, HUD, Android pause/back, transisi/tutor, geometri gol, dan joystick lulus. Tes pemulihan pemain di bawah lapangan juga lulus pada commit `1019d82`.
 
 - Menambahkan halaman **CARA BERMAIN** pada menu utama yang menjelaskan joystick/kamera, serang, bertahan, sprint, aturan, dan jeda.
 
