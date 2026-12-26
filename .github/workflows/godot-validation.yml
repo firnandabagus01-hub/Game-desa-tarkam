@@ -71,3 +71,12 @@ jobs:
           if ! grep -F "PASS: action leg/spine poses restore their base rotations" /tmp/godot-animation-tests.log; then
             exit 1
           fi
+
+      - name: Run virtual joystick input regression tests
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script tests/test_virtual_joystick.gd 2>&1 | tee /tmp/godot-joystick-tests.log
+          if ! grep -F "PASS: virtual joystick converts viewport touch coordinates" /tmp/godot-joystick-tests.log; then
+            exit 1
+          fi
