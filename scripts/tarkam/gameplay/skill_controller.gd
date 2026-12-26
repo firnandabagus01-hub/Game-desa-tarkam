@@ -22,15 +22,28 @@ var remaining_time := 0.0
 var elapsed_time := 0.0
 var cooldown_time := 0.0
 var ball_action_applied := false
+var ball_action_contact_fired := false
+var ball_action_ready := false
+var pending_ball_skill_id := ""
 var actor: Node3D
 var ball: Node3D
 var animation_driver: Node
 var opponents: Array[Node3D] = []
 
+const ANIMATION_DRIVER_SCRIPT := preload("res://scripts/tarkam/actors/animation_driver.gd")
+
 func configure(player: Node3D, ball_node: Node3D, animation: Node = null) -> void:
     actor = player
     ball = ball_node
     animation_driver = animation
+    if is_instance_valid(animation_driver) and animation_driver.has_signal("action_contact"):
+        var callback := Callable(self, "_on_animation_action_contact")
+        if not animation_driver.is_connected("action_contact", callback):
+            animation_driver.connect("action_contact", callback)
+
+func _on_animation_action_contact(action: int) -> void:
+    if action == ANIMATION_DRIVER_SCRIPT.Motion.SKILL and not active_skill.is_empty():
+        ball_action_contact_fired = true
 
 func set_opponents(values: Array[Node3D]) -> void:
     opponents = values.duplicate()
@@ -104,6 +117,9 @@ func request_skill(skill_id: String) -> bool:
     remaining_time = float(SKILLS[skill_id]["duration"])
     elapsed_time = 0.0
     ball_action_applied = false
+    ball_action_contact_fired = false
+    ball_action_ready = false
+    pending_ball_skill_id = ""
     cooldown_time = float(SKILLS[skill_id]["cooldown"])
     if is_instance_valid(animation_driver):
         if animation_driver.has_method("play_skill"):
@@ -218,17 +234,26 @@ func _process(delta: float) -> void:
     elapsed_time += delta
     remaining_time -= delta
     var duration := float(SKILLS[active_skill]["duration"])
-    # Contact happens during the action, not on the input frame. This keeps
-    # the visual kick/flick and the actual ball response in the same moment.
-    if not ball_action_applied and elapsed_time >= duration * 0.42:
-        _apply_skill_ball_action(active_skill)
-        ball_action_applied = true
+    # Prefer the animation driver's one-shot contact marker. The duration
+    # threshold remains a safe fallback if an authored driver is unavailable.
+    if not ball_action_applied and not ball_action_ready and (ball_action_contact_fired or elapsed_time >= duration * 0.42):
+        ball_action_ready = true
+        pending_ball_skill_id = active_skill
     if remaining_time <= 0.0:
         var completed := active_skill
-        if not ball_action_applied:
-            _apply_skill_ball_action(completed)
+        if not ball_action_applied and not ball_action_ready:
+            ball_action_ready = true
+            pending_ball_skill_id = completed
         active_skill = ""
         skill_finished.emit(completed)
+
+func _physics_process(_delta: float) -> void:
+    if not ball_action_ready or ball_action_applied or pending_ball_skill_id.is_empty():
+        return
+    _apply_skill_ball_action(pending_ball_skill_id)
+    ball_action_applied = true
+    ball_action_ready = false
+    pending_ball_skill_id = ""
 
 func reset_state() -> void:
     active_skill = ""
@@ -236,6 +261,9 @@ func reset_state() -> void:
     elapsed_time = 0.0
     cooldown_time = 0.0
     ball_action_applied = false
+    ball_action_contact_fired = false
+    ball_action_ready = false
+    pending_ball_skill_id = ""
     opponents.clear()
 
 func get_skill_list() -> Array:
