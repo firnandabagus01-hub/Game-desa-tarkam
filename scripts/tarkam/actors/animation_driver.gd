@@ -17,6 +17,8 @@ var movement_speed := 0.0
 var action_time := 0.0
 var action_duration := 0.35
 var action_motion: Motion = Motion.IDLE
+var authored_action_motion: Motion = Motion.IDLE
+var authored_action_started := false
 var skill_variant := 0
 
 func _ready():
@@ -53,6 +55,8 @@ func reset_motion() -> void:
     movement_speed = 0.0
     action_time = 0.0
     action_duration = 0.35
+    authored_action_motion = Motion.IDLE
+    authored_action_started = false
     blend_amount = 0.0
     if is_instance_valid(visual):
         if visual.has_method("set_action_pose"):
@@ -92,17 +96,25 @@ func _process(delta: float):
         if visual.has_method("set_action_pose"):
             var action_progress := clampf(action_time / action_duration, 0.0, 1.0) if motion in [Motion.PASS, Motion.SHOOT, Motion.TACKLE, Motion.SKILL, Motion.FALL, Motion.RECOVER, Motion.HEADER, Motion.KEEPER_CATCH, Motion.KEEPER_DIVE, Motion.SOMERSAULT] else 0.0
             if motion in [Motion.FALL, Motion.RECOVER] and visual.has_method("play_authored_action"):
-                var authored_action_started := bool(visual.call(
-                    "play_authored_action",
-                    "Fall" if motion == Motion.FALL else "GetUp",
-                    action_duration
-                ))
+                # Start each authored recovery clip once on state entry. Calling
+                # play_authored_action every frame can restart a clip after it
+                # reaches its end but before the gameplay action window expires.
+                if authored_action_motion != motion:
+                    authored_action_motion = motion
+                    authored_action_started = bool(visual.call(
+                        "play_authored_action",
+                        "Fall" if motion == Motion.FALL else "GetUp",
+                        action_duration
+                    ))
                 if authored_action_started:
                     # Authored clips drive the skeleton; do not layer procedural fall/recover offsets.
                     visual.call("set_action_pose", -1, 0.0)
                 else:
                     visual.call("set_action_pose", int(motion), action_progress)
-            elif motion == Motion.SKILL and visual.has_method("set_skill_pose"):
+            else:
+                authored_action_motion = Motion.IDLE
+                authored_action_started = false
+            if motion == Motion.SKILL and visual.has_method("set_skill_pose"):
                 visual.call("set_skill_pose", skill_variant, action_progress)
             else:
                 visual.call("set_action_pose", int(motion) if action_progress > 0.0 else -1, action_progress)
