@@ -46,6 +46,8 @@ var rigged_base_rotation := Vector3.ZERO
 var rigged_idle_breathing := true
 var rigged_idle_phase := 0.0
 var rigged_skeleton: Skeleton3D
+var rigged_hair_attachment: BoneAttachment3D
+var rigged_hair_style_root: Node3D
 var rigged_bone_indices: Dictionary = {}
 var rigged_rest_rotations: Dictionary = {}
 var kinemiq_source_scene: Node3D
@@ -528,6 +530,51 @@ func _clear_kinemiq_retarget() -> void:
     kinemiq_retarget_modifier = null
 
 
+func _ensure_rigged_hair_style() -> void:
+    if not is_instance_valid(rigged_skeleton):
+        return
+    if not is_instance_valid(rigged_hair_attachment):
+        rigged_hair_attachment = BoneAttachment3D.new()
+        rigged_hair_attachment.name = "TarkamHairAttachment"
+        rigged_hair_attachment.bone_name = "Head"
+        rigged_skeleton.add_child(rigged_hair_attachment)
+    if is_instance_valid(rigged_hair_style_root):
+        rigged_hair_style_root.queue_free()
+    rigged_hair_style_root = Node3D.new()
+    rigged_hair_style_root.name = "DistinctHairStyle"
+    rigged_hair_attachment.add_child(rigged_hair_style_root)
+    var hair_material := StandardMaterial3D.new()
+    hair_material.albedo_color = [Color("#17110f"), Color("#29201b"), Color("#100f0e")][hair_style_index]
+    hair_material.roughness = 0.92
+    var cap := MeshInstance3D.new()
+    var cap_mesh := SphereMesh.new()
+    cap_mesh.radius = 0.135
+    cap_mesh.height = [0.105, 0.145, 0.125][hair_style_index]
+    cap.mesh = cap_mesh
+    cap.position = Vector3(0.0, 0.085, 0.0)
+    cap.material_override = hair_material
+    rigged_hair_style_root.add_child(cap)
+    if hair_style_index == 1:
+        var fringe := MeshInstance3D.new()
+        var fringe_mesh := SphereMesh.new()
+        fringe_mesh.radius = 0.105
+        fringe_mesh.height = 0.075
+        fringe.mesh = fringe_mesh
+        fringe.scale = Vector3(1.0, 0.75, 0.72)
+        fringe.position = Vector3(0.025, 0.055, 0.105)
+        fringe.material_override = hair_material
+        rigged_hair_style_root.add_child(fringe)
+    elif hair_style_index == 2:
+        for curl_index in range(5):
+            var curl := MeshInstance3D.new()
+            var curl_mesh := SphereMesh.new()
+            curl_mesh.radius = 0.052
+            curl_mesh.height = 0.075
+            curl.mesh = curl_mesh
+            var angle := TAU * float(curl_index) / 5.0
+            curl.position = Vector3(cos(angle) * 0.085, 0.125, sin(angle) * 0.075)
+            curl.material_override = hair_material
+            rigged_hair_style_root.add_child(curl)
 func _apply_rigged_appearance() -> void:
     if not rigged_model_active or not is_instance_valid(rigged_body):
         return
@@ -536,6 +583,7 @@ func _apply_rigged_appearance() -> void:
         # The skinned body mesh moves with its Skeleton3D under the retarget
         # modifier, so apply team/skin materials to that live subtree.
         _apply_rigged_materials_recursive(rigged_skeleton, hair_tint)
+        _ensure_rigged_hair_style()
     else:
         _apply_rigged_materials_recursive(rigged_body, hair_tint)
 
