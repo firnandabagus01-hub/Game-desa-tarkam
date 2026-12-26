@@ -81,6 +81,15 @@ jobs:
             exit 1
           fi
 
+      - name: Run match geometry regression tests
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script tests/test_match_geometry.gd 2>&1 | tee /tmp/godot-match-geometry-tests.log
+          if ! grep -F "PASS: whole-ball goal, post/crossbar clearance and touchline geometry." /tmp/godot-match-geometry-tests.log; then
+            exit 1
+          fi
+
       - name: Run virtual joystick input regression tests
         shell: bash
         run: |
