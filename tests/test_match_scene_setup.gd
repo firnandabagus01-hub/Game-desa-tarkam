@@ -536,7 +536,6 @@ func _run_contract() -> void:
     var joystick_center: Vector2 = _viewport_center(game.joystick)
     var joystick_touch_point: Vector2 = game.joystick.get_global_transform_with_canvas() * (game.joystick.size * 0.5 + Vector2(0, -game.joystick.radius))
     var joystick_hit: bool = game._control_contains_viewport_point(game.joystick, joystick_touch_point)
-    print("JOYSTICK ROUTER CHECK: hit=", joystick_hit, " active=", game.match_controls_enabled, " visible=", game.joystick.is_visible_in_tree(), " size=", game.joystick.size, " point=", joystick_touch_point)
     _send_touch(joystick_touch_point, 40, true)
     if game.move_axis.y >= -0.99:
         push_error("TEST FAILED: main touch router did not move joystick upward; finger=%d axis=%s viewport=%s hit=%s" % [game.joystick.finger_id, game.move_axis, joystick_touch_point, joystick_hit])
@@ -570,7 +569,6 @@ func _run_contract() -> void:
     var press_center: Vector2 = _viewport_center(game.hud_buttons["PRESS"])
     var press_hit: String = game._get_hud_button_at(press_center)
     _send_touch(press_center, 42, true)
-    print("HUD MULTITOUCH DIAGNOSTIC sprint_hit=", sprint_hit, " press_hit=", press_hit, " owners=", game.hud_touch_owners, " counts=", game.hud_button_touch_counts, " sprint=", game.sprint_button_down, " pressure=", game.pressure_mode, " moving=", game.move_axis)
     if not game.sprint_button_down or not game.pressure_mode or not game.sprinting or game.move_axis.y >= -0.99:
         push_error("TEST FAILED: joystick, SPRINT and PRESS did not stay active across three touch pointers; hits=%s/%s owners=%s states=%s/%s/%s axis=%s" % [sprint_hit, press_hit, game.hud_touch_owners, game.sprint_button_down, game.pressure_mode, game.sprinting, game.move_axis])
         game.free()
