@@ -1435,13 +1435,15 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
             if ai_sprinting:
                 ai_speed *= 1.22
             var desired_ai_velocity: Vector3 = direction * ai_speed
-            var ai_reversing := current_ai_velocity.length_squared() > 0.25 and current_ai_velocity.normalized().dot(direction) < -0.15
-            var ai_acceleration := 10.5 if ai_sprinting else 12.5
-            if ai_reversing:
-                ai_acceleration = 17.0
-            current_ai_velocity = current_ai_velocity.move_toward(desired_ai_velocity, ai_acceleration * delta)
+            current_ai_velocity = _accelerate_horizontal(
+                current_ai_velocity, desired_ai_velocity, delta,
+                12.5, 10.5, 18.0, 17.0, ai_sprinting
+            )
         else:
-            current_ai_velocity = current_ai_velocity.move_toward(Vector3.ZERO, 18.0 * delta)
+            current_ai_velocity = _accelerate_horizontal(
+                current_ai_velocity, Vector3.ZERO, delta,
+                12.5, 10.5, 18.0, 17.0, false
+            )
         bot.velocity.x = current_ai_velocity.x
         bot.velocity.z = current_ai_velocity.z
         if current_ai_velocity.length_squared() > 0.04:
@@ -2072,6 +2074,26 @@ func _clamp_actor_to_pitch(actor: CharacterBody3D) -> void:
         actor.velocity.y = 0.0
     actor.global_position = position
 
+func _accelerate_horizontal(
+        current: Vector3,
+        desired: Vector3,
+        delta: float,
+        normal_acceleration: float,
+        sprint_acceleration: float,
+        braking_rate: float,
+        reversing_rate: float,
+        sprint_active: bool = false
+    ) -> Vector3:
+    var has_input := desired.length_squared() > 0.0025
+    var reversing := has_input and current.length_squared() > 0.25 and current.normalized().dot(desired.normalized()) < -0.15
+    var rate := sprint_acceleration if sprint_active else normal_acceleration
+    if not has_input:
+        rate = braking_rate
+    elif reversing:
+        rate = reversing_rate
+    return current.move_toward(desired, rate * delta)
+
+
 func _physics_process(_delta):
     if not is_instance_valid(player) or restart_countdown > 0.0:
         return
@@ -2100,13 +2122,10 @@ func _physics_process(_delta):
     var desired_velocity: Vector3 = direction * player_speed
     var current_horizontal := Vector3(player.velocity.x, 0.0, player.velocity.z)
     var has_input := direction.length_squared() > 0.0025
-    var reversing := has_input and current_horizontal.length_squared() > 0.25 and current_horizontal.normalized().dot(direction) < -0.15
-    var acceleration_rate := 11.5 if sprinting else 15.0
-    if not has_input:
-        acceleration_rate = 21.0
-    elif reversing:
-        acceleration_rate = 19.0
-    current_horizontal = current_horizontal.move_toward(desired_velocity, acceleration_rate * _delta)
+    current_horizontal = _accelerate_horizontal(
+        current_horizontal, desired_velocity, _delta,
+        15.0, 11.5, 21.0, 19.0, sprinting
+    )
     player.velocity.x = current_horizontal.x
     player.velocity.z = current_horizontal.z
     if player.is_on_floor():
