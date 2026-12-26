@@ -933,7 +933,9 @@ func _run_contract() -> void:
     game.ball.angular_velocity = Vector3.ZERO
     game.dribble_touch_time = 0.0
     game.ball.global_position = game.player.global_position + Vector3(0.0, 0.2, -0.85)
+    print("DRIBBLE DEBUG: player_velocity=", game.player.velocity, " ball_velocity=", game.ball.linear_velocity, " freeze=", game.ball.freeze, " freeze_mode=", game.ball.freeze_mode, " sleeping=", game.ball.sleeping, " mass=", game.ball.mass, " offset=", game.ball.global_position - game.player.global_position, " skill=", game.player_skills.active_skill, " pending=", game.pending_ball_contact_time, " cooldown=", game.dribble_touch_time)
     game._update_dribble(0.016)
+    print("DRIBBLE DEBUG AFTER: ball_velocity=", game.ball.linear_velocity, " freeze=", game.ball.freeze, " sleeping=", game.ball.sleeping)
     if game.ball.linear_velocity.z >= -0.01 or absf(game.ball.linear_velocity.x) > 0.01:
         push_error("TEST FAILED: forward dribble did not produce a forward-only foot tap")
         game.free()
