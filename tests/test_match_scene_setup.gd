@@ -421,7 +421,18 @@ func _run_contract() -> void:
     for button_name in game.hud_buttons:
         var button: Button = game.hud_buttons[button_name]
         if button.get_signal_connection_list("button_down").is_empty():
-            push_error("TEST FAILED: action button has no press handler: " + str(button_name))
+            push_error("TEST FAILED: action button has no desktop press handler: " + str(button_name))
+            game.free()
+            quit(1)
+            return
+        if not game.hud_touch_buttons.has(button_name):
+            push_error("TEST FAILED: gameplay button has no native multitouch target: " + str(button_name))
+            game.free()
+            quit(1)
+            return
+        var touch_button: TouchScreenButton = game.hud_touch_buttons[button_name]
+        if touch_button.shape == null or touch_button.get_signal_connection_list("pressed").is_empty():
+            push_error("TEST FAILED: gameplay touch target has no shape or press callback: " + str(button_name))
             game.free()
             quit(1)
             return
