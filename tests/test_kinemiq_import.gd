@@ -91,7 +91,8 @@ func _check_gltf(filename: String, require_skeleton: bool) -> void:
 
     if require_skeleton:
         _dump_skeleton_topology(skeletons)
-        _dump_scene_hierarchy(instance, "MANNEQUIN", 2)
+        _dump_scene_hierarchy(instance, "MANNEQUIN", 8)
+        _dump_animation_track_samples(players)
         var max_bones := 0
         for skeleton in skeletons:
             max_bones = maxi(max_bones, skeleton.get_bone_count())
@@ -121,7 +122,7 @@ func _check_gltf(filename: String, require_skeleton: bool) -> void:
 
 func _dump_skeleton_topology(skeletons: Array[Skeleton3D]) -> void:
     for skeleton in skeletons:
-        print("SKELETON PATH: ", skeleton.get_path())
+        print("SKELETON NODE: ", skeleton.name, " parent=", skeleton.get_parent().name if skeleton.get_parent() != null else "<none>")
         for bone_index in range(skeleton.get_bone_count()):
             var parent_index := skeleton.get_bone_parent(bone_index)
             var rest := skeleton.get_bone_rest(bone_index)
