@@ -31,9 +31,6 @@ class MotionProbe:
 
 
 func _initialize() -> void:
-    call_deferred("_run")
-
-func _run() -> void:
     var actor := CharacterBody3D.new()
     root.add_child(actor)
     actor.velocity = Vector3(3.5, 0.0, 0.0)
@@ -47,7 +44,7 @@ func _run() -> void:
     assert(driver.motion == ANIMATION_DRIVER.Motion.DRIBBLE, "Ball-carry movement must select dribble even when sprint is held.")
     assert(driver.movement_sprinting and driver.movement_has_ball, "Movement intent must preserve sprint and possession context.")
 
-    await process_frame
+    driver._process(0.016)
     assert(probe.locomotion_state == "dribble", "Authored dribble loop must receive the selected movement state.")
     assert(is_equal_approx(probe.locomotion_speed, 3.5), "Animation driver must pass measured speed to the visual.")
     assert(probe.context_sprinting and probe.context_has_ball, "Visual must receive sprint and ball-carry context.")
@@ -60,7 +57,7 @@ func _run() -> void:
 
     driver.play_action(ANIMATION_DRIVER.Motion.SHOOT, 0.08)
     assert(driver.motion == ANIMATION_DRIVER.Motion.SHOOT, "Football action must temporarily override locomotion.")
-    await create_timer(0.14).timeout
+    driver._process(0.09)
     assert(driver.motion == ANIMATION_DRIVER.Motion.IDLE, "Completed football action must release its animation lock.")
 
     visual.free()
