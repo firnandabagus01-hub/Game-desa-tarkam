@@ -6,7 +6,9 @@ const SOURCES := [
     "indian-boy-character.glb",
     "young-boy-character.glb",
     "teenage-boy-character.glb",
-    "teenage-girl-character.glb"
+    "teenage-girl-character.glb",
+    "teenage-boy-head.glb",
+    "teenage-girl-head.glb"
 ]
 
 var report: Array[Dictionary] = []
