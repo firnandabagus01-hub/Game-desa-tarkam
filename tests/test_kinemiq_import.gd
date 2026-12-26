@@ -590,11 +590,16 @@ func _check_production_player_visual_retarget() -> void:
                     if mesh.skin.get_bind_name(bind_index) != visual.rigged_skeleton.get_bone_name(target_bone_index):
                         _fail("Production visual: target Skin bind name tidak cocok dengan target skeleton: " + mesh.name)
         if mesh.mesh != null and mesh.mesh.get_surface_count() > 0:
-            var surface_override := mesh.get_surface_override_material(0)
-            if surface_override is ShaderMaterial and surface_override.get_meta("tarkam_atlas_recolor", false):
-                recolored_meshes += 1
-            elif surface_override is StandardMaterial3D and surface_override.get_meta("tarkam_team_recolor", false):
-                recolored_meshes += 1
+            for surface_index in range(mesh.mesh.get_surface_count()):
+                var surface_override := mesh.get_surface_override_material(surface_index)
+                if surface_override is ShaderMaterial and surface_override.get_meta("tarkam_atlas_recolor", false):
+                    recolored_meshes += 1
+                    break
+                elif surface_override is StandardMaterial3D and surface_override.get_meta("tarkam_team_recolor", false):
+                    var team_role := str(surface_override.get_meta("tarkam_team_role", ""))
+                    if team_role == "shirt" or team_role == "shorts":
+                        recolored_meshes += 1
+                        break
     if bound_meshes == 0:
         _fail("Production visual: mesh pemain tidak terikat ke target skeleton retarget")
     if recolored_meshes == 0:
