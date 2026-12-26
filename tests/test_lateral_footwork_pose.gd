@@ -28,8 +28,6 @@ func _run_test() -> void:
         return
     visual.rigged_animation_player.pause()
 
-    visual.set_movement_context(Vector3(4.0, 0.0, 0.0), Vector3(0.0, 0.0, -1.0), false, false)
-    await process_frame
     var left_index := visual.rigged_skeleton.find_bone("LeftUpperLeg")
     var right_index := visual.rigged_skeleton.find_bone("RightUpperLeg")
     var left_base_pose := visual.rigged_skeleton.get_bone_pose_rotation(left_index)
