@@ -112,7 +112,11 @@ def render_candidate(mesh_obj, armature, output_path, view_sign):
     light_data.size = size * 1.6
     light.rotation_euler = (center - light.location).to_track_quat("-Z", "Y").to_euler()
 
-    scene.render.engine = "BLENDER_EEVEE"
+    scene.render.engine = "BLENDER_WORKBENCH"
+    scene.display.shading.light = "STUDIO"
+    scene.display.shading.color_type = "TEXTURE"
+    scene.display.shading.show_shadows = True
+    scene.display.shading.show_cavity = True
     scene.render.resolution_x = 384
     scene.render.resolution_y = 384
     scene.render.resolution_percentage = 100
