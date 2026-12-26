@@ -34,7 +34,8 @@ jobs:
           archive_path = os.path.join(os.environ["RUNNER_TEMP"], "Universal-Base-Characters-Standard.zip")
           with zipfile.ZipFile(archive_path) as archive:
               names = archive.namelist()
-              model_paths = [n for n in names if n.lower().endswith((".gltf", ".glb"))]
+              model_paths = [n for n in names if n.lower().endswith((".gltf", ".glb", ".fbx"))]
+              gltf_paths = [n for n in model_paths if n.lower().endswith((".gltf", ".glb"))]
               if not model_paths:
                   raise SystemExit("No GLTF/GLB models found in the verified Standard archive")
               directories = {posixpath.dirname(n) for n in model_paths}
@@ -42,7 +43,7 @@ jobs:
               documents = {}
               missing_normal_images = set()
               missing_other_images = set()
-              for model_path in model_paths:
+              for model_path in gltf_paths:
                   if not model_path.lower().endswith(".gltf"):
                       continue
                   doc = json.loads(archive.read(model_path))
@@ -85,7 +86,7 @@ jobs:
               # but exclude alternate FBX/OBJ/BLEND copies of the same assets.
               for name in names:
                   if any(name.startswith(directory + "/") for directory in directories):
-                      if name.lower().endswith((".fbx", ".obj", ".blend", ".zip")):
+                      if name.lower().endswith((".obj", ".blend", ".zip")):
                           continue
                       if not name.endswith("/"):
                           required.add(name)
