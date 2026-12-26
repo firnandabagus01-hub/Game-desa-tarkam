@@ -77,11 +77,11 @@ This document tracks code integration separately from final runtime verification
 - Ball collision, goal/restart edge cases, and AI behavior during a full match.
 - Generated village crowd ambience and match sound effects are integrated; original menu music remains future work.
 - Integrasi skeletal GLB masih tahap awal: baru satu base mesh generik yang tersedia. Material kostum per tim, tiga varian tubuh tambahan, klip Idle, animasi aksi sepak bola, dan retarget animasi tambahan belum selesai atau belum tervalidasi.
-- Android ARM64 debug APK version 0.1.3 (version code 4) exported successfully with the original app icon. APK signature verification and package metadata validation passed; package ID is `com.palapa.tarkamsore`.
+- **Riwayat build lama:** Android ARM64 debug APK version 0.1.3 (version code 4) pernah diekspor sebelum rangkaian perbaikan audit terbaru. Artefak lama itu bukan kandidat build terkini dan tidak boleh dipakai untuk menyatakan bug terbaru sudah selesai.
 
 ## Final verification policy
 
-Do not mark the game complete based only on source changes or a successful GitHub commit. Godot 4.4.1 import, script parsing, and headless main-scene runtime have passed on the latest gameplay revision (GitHub Actions run 68). Android ARM64 APK version 0.1.3 has been exported and signature-verified. Final completion still requires installing it and reviewing touch controls, visuals, performance, and a full match on the target Android device.
+Do not mark the game complete based only on source changes or a successful GitHub commit. Godot headless validation on commit `1019d82` passed import/parse, scene setup, geometry, roster, HUD, lifecycle, joystick, and fall-recovery contracts. No APK has been generated from this current audit series; Android export remains manual and intentionally deferred. Final completion still requires an on-device review of touch controls, visuals, performance, and a full match.
 
 
 ## Audit temuan 2026-12-26
@@ -153,7 +153,7 @@ Do not mark the game complete based only on source changes or a successful GitHu
 
 ## Audit sistem menyeluruh — 2026-12-26
 
-- Peta 20 sistem game dan kontrak penerimaannya: `docs/SYSTEM_ARCHITECTURE_AND_AUDIT.md`.
+- Peta 21 sistem game dan kontrak penerimaannya: `docs/SYSTEM_ARCHITECTURE_AND_AUDIT.md`.
 - Pertandingan aktif memakai `main.gd` + `MatchFlowController`; modul `MatchManager` dan `MatchRules` terpisah belum menjadi sumber kebenaran runtime. Dokumentasi lama yang menyebut arena belum terpasang sudah dikoreksi.
 - Memperbaiki posisi pemain kelima yang sebelumnya ditimpa spawn tetap sehingga formasi tersimpan tidak dihormati saat mulai pertandingan.
 - Babak kedua kini menukar sisi dan arah serang. Tembakan, operan, clearance, AI, kiper, restart, dan penentuan gol mengikuti arah serang aktif.
