@@ -91,7 +91,11 @@ func _process(delta: float):
         _animate_visual(delta)
         if visual.has_method("set_action_pose"):
             var action_progress := clampf(action_time / action_duration, 0.0, 1.0) if motion in [Motion.PASS, Motion.SHOOT, Motion.TACKLE, Motion.SKILL, Motion.FALL, Motion.RECOVER, Motion.HEADER, Motion.KEEPER_CATCH, Motion.KEEPER_DIVE, Motion.SOMERSAULT] else 0.0
-            if motion == Motion.SKILL and visual.has_method("set_skill_pose"):
+            if motion in [Motion.FALL, Motion.RECOVER] and visual.has_method("play_authored_action"):
+                visual.call("play_authored_action", "Fall" if motion == Motion.FALL else "GetUp", action_duration)
+                # Authored clips drive the skeleton; do not layer procedural fall/recover offsets.
+                visual.call("set_action_pose", -1, 0.0)
+            elif motion == Motion.SKILL and visual.has_method("set_skill_pose"):
                 visual.call("set_skill_pose", skill_variant, action_progress)
             else:
                 visual.call("set_action_pose", int(motion) if action_progress > 0.0 else -1, action_progress)
