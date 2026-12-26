@@ -78,7 +78,7 @@ func set_appearance(age_group: int, tint: Color, secondary_tint: Color = Color("
             if not _load_rigged_body():
                 _build_character()
         else:
-            rigged_body.scale = Vector3.ONE * age_scale
+            rigged_body.scale = Vector3.ONE
     if rigged_model_active:
         _apply_rigged_appearance()
     if torso != null:
@@ -271,7 +271,7 @@ func _load_rigged_body() -> bool:
     rigged_base_rotation = rigged_body.rotation
     rigged_idle_breathing = true
     rigged_idle_phase = 0.0
-    rigged_body.scale = Vector3.ONE * age_scale
+    rigged_body.scale = Vector3.ONE
     add_child(rigged_body)
     rigged_animation_player = _find_animation_player(rigged_body)
     _cache_rigged_skeleton()
