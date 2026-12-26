@@ -478,7 +478,7 @@ func show_home() -> void:
     var quick_links := HBoxContainer.new()
     quick_links.add_theme_constant_override("separation", 20)
     story.add_child(quick_links)
-    for entry in [["ROSTER", show_player], ["GERAKAN SKILL", show_skills], ["OPSI GAME", show_settings]]:
+    for entry in [["ROSTER", show_player], ["CARA BERMAIN", show_tutorial], ["GERAKAN SKILL", show_skills], ["OPSI GAME", show_settings]]:
         var link := Button.new()
         link.text = str(entry[0])
         link.flat = true
@@ -818,6 +818,33 @@ func _position_name(position: String) -> String:
         "MF": return "Gelandang"
         "FW": return "Penyerang"
     return position
+
+func _tutorial_section(title_text: String, body_text: String) -> void:
+    var section := VBoxContainer.new()
+    section.add_theme_constant_override("separation", 4)
+    var title := Label.new()
+    title.text = title_text
+    title.add_theme_font_size_override("font_size", 16)
+    title.add_theme_color_override("font_color", Color("#ffbd72"))
+    section.add_child(title)
+    var body := Label.new()
+    body.text = body_text
+    body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    body.add_theme_font_size_override("font_size", 13)
+    body.add_theme_color_override("font_color", Color("#e4d6c4"))
+    section.add_child(body)
+    page.add_child(section)
+
+func show_tutorial() -> void:
+    _clear_page()
+    _heading("CARA BERMAIN")
+    _tutorial_section("1. GERAK DAN KAMERA", "Gunakan joystick di kiri bawah untuk bergerak. Arah joystick mengikuti sudut kamera. Geser area kanan atas untuk memutar kamera; lepas jari pada joystick untuk berhenti.")
+    _tutorial_section("2. SAAT MENYERANG", "UMPAN mengoper ke rekan. TEROBOS mengirim bola ke ruang depan. LAMBUNG mengangkat bola. TEMBAK mengarahkan bola ke gawang lawan. Pilih gerakan pada daftar SKILL sebelum menekan tombol SKILL.")
+    _tutorial_section("3. SAAT BERTAHAN", "TEKEL merebut bola dari jarak dekat. PRESS membuat pemain menekan lawan selama tombol ditahan. SAPU membuang bola menjauh. SLIDE melakukan tekel meluncur. Tombol GANTI memilih pemain lapangan lain.")
+    _tutorial_section("4. SPRINT DAN PENGUASAAN", "Tahan SPRINT untuk berlari lebih cepat dan lepaskan untuk kembali ke kecepatan normal. Bola lebih mudah dikontrol saat pemain berada dekat dan bergerak ke arahnya.")
+    _tutorial_section("5. ATURAN PERTANDINGAN", "Laga dimainkan 5 lawan 5. Cetak gol ke gawang lawan. Bola keluar garis samping menghasilkan lemparan ke dalam; bola keluar garis gawang menghasilkan tendangan sudut atau tendangan gawang sesuai sentuhan terakhir. Kedua tim bertukar sisi pada babak kedua.")
+    _tutorial_section("6. JEDA", "Tekan tombol jeda di kanan atas untuk berhenti sementara. Tombol KEMBALI KE MENU UTAMA tersedia di panel jeda. Jika aplikasi Android berpindah ke latar belakang, pertandingan dijeda otomatis.")
+    _button("KEMBALI", show_home)
 
 func show_skills() -> void:
     _clear_page()
