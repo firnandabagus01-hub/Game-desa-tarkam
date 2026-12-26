@@ -7,6 +7,7 @@ class_name TarkamGoalkeeperController
 @export var goal_width := 7.0
 @export var move_speed := 4.0
 @export var dive_distance := 2.0
+@export var gravity := 18.0
 
 var home_offset := Vector3(0, 0, 2.0)
 var dive_cooldown := 0.0
@@ -15,6 +16,11 @@ func _physics_process(delta: float):
     if not is_instance_valid(goalkeeper) or not is_instance_valid(ball):
         return
     dive_cooldown = maxf(0.0, dive_cooldown - delta)
+    if goalkeeper.is_on_floor():
+        if goalkeeper.velocity.y < 0.0:
+            goalkeeper.velocity.y = 0.0
+    else:
+        goalkeeper.velocity.y -= gravity * delta
 
     var target := goal_center + home_offset
     target.x = clampf(ball.global_position.x, goal_center.x - goal_width * 0.45, goal_center.x + goal_width * 0.45)
