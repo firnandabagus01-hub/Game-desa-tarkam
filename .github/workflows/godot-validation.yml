@@ -36,11 +36,19 @@ jobs:
           use-dotnet: false
           include-templates: false
 
+      - name: Prepare software display for GLB import
+        shell: bash
+        run: |
+          if ! command -v xvfb-run >/dev/null 2>&1 || ! dpkg -s libgl1-mesa-dri >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y xvfb libgl1-mesa-dri
+          fi
+
       - name: Import project and parse scripts
         shell: bash
         run: |
           set -o pipefail
-          godot --headless --verbose --editor --path . --quit 2>&1 | tee /tmp/godot-import.log
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --verbose --editor --path . --quit 2>&1 | tee /tmp/godot-import.log
           if grep -E "SCRIPT ERROR:|ERROR: Failed to load script" /tmp/godot-import.log; then
             exit 1
           fi
