@@ -7,13 +7,15 @@ const SKILL_CONTROLLER = preload("res://scripts/tarkam/gameplay/skill_controller
 class AuthoredActionProbe:
     extends Node3D
     var started_actions: Array[String] = []
+    var pose_actions: Array[int] = []
+    var accept_actions := true
 
     func play_authored_action(action_name: String, _duration: float) -> bool:
         started_actions.append(action_name)
-        return true
+        return accept_actions
 
-    func set_action_pose(_action_id: int, _progress: float) -> void:
-        pass
+    func set_action_pose(action_id: int, _progress: float) -> void:
+        pose_actions.append(action_id)
 
 func _initialize() -> void:
     call_deferred("_run_tests")
@@ -172,6 +174,26 @@ func _run_tests() -> void:
             push_error("TEST FAILED: soccer mocap action clip did not start exactly once: " + str(action_case[1]))
             quit(1)
             return
+
+    # If an authored soccer clip is absent on the active rig, the gameplay
+    # action must still use its procedural fallback instead of becoming static.
+    var fallback_probe := AuthoredActionProbe.new()
+    fallback_probe.accept_actions = false
+    driver.visual = fallback_probe
+    driver.motion = ANIMATION_DRIVER.Motion.PASS
+    driver.action_time = 0.0
+    driver.action_duration = 1.0
+    driver._process(0.05)
+    driver._process(0.05)
+    if fallback_probe.started_actions != ["Side_Foot_Kick"]:
+        push_error("TEST FAILED: missing authored pass clip was retried every frame")
+        quit(1)
+        return
+    if fallback_probe.pose_actions.size() < 2 or fallback_probe.pose_actions[0] != ANIMATION_DRIVER.Motion.PASS:
+        push_error("TEST FAILED: missing authored pass clip did not fall back to procedural action posing")
+        quit(1)
+        return
+    fallback_probe.free()
 
     driver.motion = ANIMATION_DRIVER.Motion.SHOOT
     driver.action_time = 0.4
