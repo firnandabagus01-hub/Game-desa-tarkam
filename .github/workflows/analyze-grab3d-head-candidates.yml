@@ -32,7 +32,7 @@ jobs:
       - name: Install Blender
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender python3-numpy
+          sudo apt-get install -y blender python3-numpy libegl1 libgl1-mesa-dri xvfb
 
       - name: Analyze topology and render head candidate previews
         env:
@@ -42,7 +42,7 @@ jobs:
         run: |
           set -o pipefail
           export PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}"
-          blender --background --python tools/analyze_grab3d_head_candidates.py 2>&1 | tee "${RUNNER_TEMP}/head-candidate-analysis.log"
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 blender --background --python tools/analyze_grab3d_head_candidates.py 2>&1 | tee "${RUNNER_TEMP}/head-candidate-analysis.log"
           grep -F "GRAB3D HEAD CANDIDATE ANALYSIS COMPLETE" "${RUNNER_TEMP}/head-candidate-analysis.log"
 
       - name: Upload topology report and visual previews
