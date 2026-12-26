@@ -151,6 +151,28 @@ func _run_tests() -> void:
         quit(1)
         return
 
+    # Soccer Mocap Pack 05 action clips must start once on state entry.
+    # The probe represents a rig whose imported AnimationPlayer contains these clips.
+    for action_case in [
+        [ANIMATION_DRIVER.Motion.PASS, "Side_Foot_Kick"],
+        [ANIMATION_DRIVER.Motion.SHOOT, "Power_Kick"],
+        [ANIMATION_DRIVER.Motion.TACKLE, "Defending_01"],
+        [ANIMATION_DRIVER.Motion.KEEPER_DIVE, "Goalkeeper_Save_01"]
+    ]:
+        driver.motion = action_case[0]
+        driver.action_time = 0.0
+        driver.action_duration = 1.0
+        driver._process(0.05)
+        driver._process(0.05)
+        var expected_actions: Array[String] = [
+            "Fall", "GetUp", "Side_Foot_Kick", "Power_Kick",
+            "Defending_01", "Goalkeeper_Save_01"
+        ]
+        if authored_probe.started_actions != expected_actions.slice(0, authored_probe.started_actions.size()):
+            push_error("TEST FAILED: soccer mocap action clip did not start exactly once: " + str(action_case[1]))
+            quit(1)
+            return
+
     driver.motion = ANIMATION_DRIVER.Motion.SHOOT
     driver.action_time = 0.4
     driver.movement_speed = 5.0
