@@ -79,7 +79,7 @@ jobs:
           godot --headless --audio-driver Dummy --editor --path . --import 2>&1 | tee "${RUNNER_TEMP}/pack05-import.log"
           if grep -E "SCRIPT ERROR:|ERROR: Failed to load script" "${RUNNER_TEMP}/pack05-import.log"; then exit 1; fi
 
-      - name: Run live Pack05 to man-slim retarget test
+      - name: Run live Pack05 to Quaternius player and head retarget test
         run: |
           set -o pipefail
           godot --headless --audio-driver Dummy --path . --script tests/test_pack05_runtime_retarget.gd 2>&1 | tee "${RUNNER_TEMP}/pack05-runtime.log"
