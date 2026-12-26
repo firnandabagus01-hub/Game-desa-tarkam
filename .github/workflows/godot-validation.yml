@@ -68,7 +68,16 @@ jobs:
         run: |
           set -o pipefail
           godot --headless --path . --script tests/test_player_animation.gd 2>&1 | tee /tmp/godot-animation-tests.log
-          if ! grep -F "PASS: action leg/spine poses restore their base rotations" /tmp/godot-animation-tests.log; then
+          if ! grep -F "PASS: action poses restore base bones; kick curves are bounded; animation state resets" /tmp/godot-animation-tests.log; then
+            exit 1
+          fi
+
+      - name: Run skill controller reset regression tests
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script tests/test_skill_controller.gd 2>&1 | tee /tmp/godot-skill-tests.log
+          if ! grep -F "PASS: skill controller clears active skill, cooldown, contact and opponent state." /tmp/godot-skill-tests.log; then
             exit 1
           fi
 
