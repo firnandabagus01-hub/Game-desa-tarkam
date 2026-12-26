@@ -58,7 +58,7 @@ var match_stats: Dictionary = {}
 # Broadcast-style sideline camera: the long side of the pitch stays visible.
 var camera_yaw := PI * 0.5
 var camera_pitch := deg_to_rad(28.0)
-var camera_distance := 13.5
+var camera_distance := 10.5
 var camera_focus_velocity := Vector3.ZERO
 var camera_dragging := false
 var camera_last_pointer := Vector2.ZERO
@@ -853,13 +853,13 @@ func _input(event: InputEvent) -> void:
             camera_dragging = event.pressed
             camera_last_pointer = event.position
         elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
-            camera_distance = clampf(camera_distance - 1.0, 9.5, 20.0)
+            camera_distance = clampf(camera_distance - 1.0, 8.0, 15.0)
         elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-            camera_distance = clampf(camera_distance + 1.0, 9.5, 20.0)
+            camera_distance = clampf(camera_distance + 1.0, 8.0, 15.0)
     elif event is InputEventMouseMotion and camera_dragging:
         _orbit_camera(event.relative)
     elif event is InputEventMagnifyGesture:
-        camera_distance = clampf(camera_distance / event.factor, 9.5, 20.0)
+        camera_distance = clampf(camera_distance / event.factor, 8.0, 15.0)
 
 func _orbit_camera(delta_pointer: Vector2) -> void:
     camera_yaw -= delta_pointer.x * 0.006
