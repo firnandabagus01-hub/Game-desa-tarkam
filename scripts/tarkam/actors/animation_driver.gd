@@ -3,7 +3,7 @@ class_name TarkamAnimationDriver
 
 enum Motion { IDLE, WALK, RUN, SPRINT, DRIBBLE, PASS, SHOOT, TACKLE, SKILL, FALL, RECOVER, HEADER, KEEPER_CATCH, KEEPER_DIVE, SOMERSAULT }
 
-signal action_contact(action: Motion)
+signal action_contact(action: int)
 
 @export var visual_path: NodePath
 @export var movement_speed_walk := 2.0
