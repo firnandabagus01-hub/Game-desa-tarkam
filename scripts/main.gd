@@ -1208,7 +1208,7 @@ func check_goal():
                     restart_position = Vector3(signf(position.x) * 10.8, 0.20, -home_attack_sign * 19.0)
             _start_restart(kind, awarded_home, restart_position)
         return
-    if absf(position.x) > 12.0:
+    if absf(position.x) > 12.12:
         var restart_z := clampf(position.z, -19.5, 19.5)
         var restart_x := signf(position.x) * 11.35
         _start_restart("LEMPARAN KE DALAM", not ball_last_touch_home, Vector3(restart_x, 0.65, restart_z))
