@@ -75,6 +75,8 @@ var control_mode_refresh := 0.0
 var pending_ball_contact_time := 0.0
 var pending_ball_impulse := Vector3.ZERO
 var pending_ball_contact_label := ""
+var pending_ball_contact_action: TarkamAnimationDriver.Motion = TarkamAnimationDriver.Motion.PASS
+var pending_ball_contact_actor_id := 0
 var dribble_touch_time := 0.0
 var shot_charge_active := false
 var shot_charge_time := 0.0
@@ -104,6 +106,7 @@ func _ready():
     player_animation.name = "AnimationDriver"
     player.add_child(player_animation)
     player_animation.set_visual(player.get_node("BodyVisual") as Node3D)
+    _connect_action_contact(player_animation, player)
     player_skills = SKILL_SCRIPT.new()
     player_skills.name = "SkillController"
     player.add_child(player_skills)
@@ -322,12 +325,31 @@ func _attach_player_components(actor: CharacterBody3D) -> void:
         animation.name = "AnimationDriver"
         actor.add_child(animation)
         animation.set_visual(actor.get_node("BodyVisual") as Node3D)
+    var actor_animation := actor.get_node_or_null("AnimationDriver") as TarkamAnimationDriver
+    if actor_animation != null:
+        _connect_action_contact(actor_animation, actor)
     if actor.get_node_or_null("SkillController") == null:
         var skills: TarkamSkillController = SKILL_SCRIPT.new()
         skills.name = "SkillController"
         actor.add_child(skills)
         skills.configure(actor, ball, actor.get_node("AnimationDriver") as Node)
         _connect_skill_signals(skills)
+
+func _connect_action_contact(animation: TarkamAnimationDriver, actor: CharacterBody3D) -> void:
+    if animation == null or actor == null:
+        return
+    var callback := Callable(self, "_on_animation_action_contact").bind(actor)
+    if not animation.action_contact.is_connected(callback):
+        animation.action_contact.connect(callback)
+
+
+func _on_animation_action_contact(action: TarkamAnimationDriver.Motion, actor: CharacterBody3D) -> void:
+    if not is_instance_valid(actor) or pending_ball_contact_time <= 0.0:
+        return
+    if actor.get_instance_id() != pending_ball_contact_actor_id or action != pending_ball_contact_action:
+        return
+    _apply_pending_ball_contact()
+
 
 func _connect_skill_signals(skills: TarkamSkillController) -> void:
     skills.skill_started.connect(_on_skill_started)
@@ -724,12 +746,12 @@ func _on_through_pass() -> void:
         return
     audio_manager.play_cue("kick")
     if is_instance_valid(player_animation):
-        player_animation.play_action(TarkamAnimationDriver.Motion.PASS, 0.48)
+        player_animation.play_action(TarkamAnimationDriver.Motion.PASS, 0.48, 0.20)
     var forward := -player.global_transform.basis.z
     var lead := player.global_position + forward * 10.0
     var target := lead - ball.global_position
     target.y = 0.0
-    if not _queue_ball_contact(target.normalized() * 8.5 + Vector3.UP * 0.65, 0.20, "TEROBOSAN"):
+    if not _queue_ball_contact(target.normalized() * 8.5 + Vector3.UP * 0.65, 0.20, "TEROBOSAN", TarkamAnimationDriver.Motion.PASS):
         return
     match_stats["passes"] = int(match_stats.get("passes", 0)) + 1
 
@@ -758,10 +780,10 @@ func _on_lofted_pass() -> void:
     direction.y = 0.0
     if direction.length_squared() < 0.01:
         direction = -player.global_transform.basis.z
-    if not _queue_ball_contact(direction.normalized() * 6.8 + Vector3.UP * 3.0, 0.25, "UMPAN LAMBUNG"):
+    if not _queue_ball_contact(direction.normalized() * 6.8 + Vector3.UP * 3.0, 0.25, "UMPAN LAMBUNG", TarkamAnimationDriver.Motion.PASS):
         return
     if is_instance_valid(player_animation):
-        player_animation.play_action(TarkamAnimationDriver.Motion.PASS, 0.62)
+        player_animation.play_action(TarkamAnimationDriver.Motion.PASS, 0.62, 0.25)
     audio_manager.play_cue("kick")
     ball_last_touch_home = true
     match_stats["passes"] = int(match_stats.get("passes", 0)) + 1
@@ -772,11 +794,11 @@ func _on_clearance() -> void:
         game_message = "DEKATI BOLA UNTUK SAPUAN"
         return
     var clear_direction := Vector3(0.0, 0.0, home_attack_sign)
-    if not _queue_ball_contact(clear_direction * 10.0 + Vector3.UP * 1.8, 0.20, "BOLA DISAPU JAUH"):
+    if not _queue_ball_contact(clear_direction * 10.0 + Vector3.UP * 1.8, 0.20, "BOLA DISAPU JAUH", TarkamAnimationDriver.Motion.SHOOT):
         return
     audio_manager.play_cue("kick")
     if is_instance_valid(player_animation):
-        player_animation.play_action(TarkamAnimationDriver.Motion.SHOOT, 0.5)
+        player_animation.play_action(TarkamAnimationDriver.Motion.SHOOT, 0.5, 0.20)
 
 func _on_joystick_moved(value: Vector2):
     move_axis = value
@@ -816,7 +838,7 @@ func _on_shoot_charge_up() -> void:
     var power := lerpf(7.2, 16.0, charge)
     var lift := lerpf(0.75, 2.45, charge)
     var shot_impulse := shot_direction * power + Vector3.UP * lift
-    if not _queue_ball_contact(shot_impulse, 0.20, "TEMBAKAN"):
+    if not _queue_ball_contact(shot_impulse, 0.20, "TEMBAKAN", TarkamAnimationDriver.Motion.SHOOT):
         return
     game_message = "TEMBAKAN • POWER %d%%" % roundi(charge * 100.0)
     match_stats["shots"] = int(match_stats.get("shots", 0)) + 1
@@ -825,7 +847,7 @@ func _on_shoot_charge_up() -> void:
         # Ball contact is queued 0.20 s after input. Keep the action window at
         # 0.50 s so the authored strike reaches its 40% contact peak for every
         # charge level; charge changes impulse power/lift, not contact timing.
-        player_animation.play_action(TarkamAnimationDriver.Motion.SHOOT, 0.50)
+        player_animation.play_action(TarkamAnimationDriver.Motion.SHOOT, 0.50, 0.20)
     shot_charge_time = 0.0
     shot_release_handled = true
 
@@ -1007,16 +1029,33 @@ func _on_skill_pressed() -> void:
             match_stats["skills"] = int(match_stats.get("skills", 0)) + 1
             audio_manager.play_cue("skill")
 
-func _queue_ball_contact(impulse: Vector3, delay: float, label: String) -> bool:
+func _queue_ball_contact(impulse: Vector3, delay: float, label: String, action: TarkamAnimationDriver.Motion) -> bool:
     if not is_instance_valid(ball) or pending_ball_contact_time > 0.0:
         return false
-    if player.global_position.distance_to(ball.global_position) > 2.15:
+    if not is_instance_valid(player) or player.global_position.distance_to(ball.global_position) > 2.15:
         game_message = "BOLA TERLALU JAUH UNTUK MENENDANG"
         return false
     pending_ball_impulse = impulse
-    pending_ball_contact_time = maxf(0.04, delay)
+    # The animation contact event is authoritative. This short extra window is
+    # only a safety fallback if a source clip or action signal cannot start.
+    pending_ball_contact_time = maxf(0.04, delay + (0.08 if is_instance_valid(player_animation) else 0.0))
     pending_ball_contact_label = label
+    pending_ball_contact_action = action
+    pending_ball_contact_actor_id = player.get_instance_id()
     return true
+
+func _apply_pending_ball_contact() -> void:
+    if pending_ball_contact_time <= 0.0:
+        return
+    if is_instance_valid(ball):
+        ball.apply_central_impulse(pending_ball_impulse)
+        ball.sleeping = false
+        ball_last_touch_home = true
+        game_message = pending_ball_contact_label
+    pending_ball_contact_time = 0.0
+    pending_ball_impulse = Vector3.ZERO
+    pending_ball_contact_label = ""
+    pending_ball_contact_actor_id = 0
 
 func _resolve_ball_contact(delta: float) -> void:
     if pending_ball_contact_time <= 0.0:
@@ -1024,13 +1063,7 @@ func _resolve_ball_contact(delta: float) -> void:
     pending_ball_contact_time = maxf(0.0, pending_ball_contact_time - delta)
     if pending_ball_contact_time > 0.0:
         return
-    if is_instance_valid(ball):
-        ball.apply_central_impulse(pending_ball_impulse)
-        ball.sleeping = false
-        ball_last_touch_home = true
-        game_message = pending_ball_contact_label
-    pending_ball_impulse = Vector3.ZERO
-    pending_ball_contact_label = ""
+    _apply_pending_ball_contact()
 
 func _on_pass():
     if pending_ball_contact_time > 0.0:
@@ -1068,12 +1101,12 @@ func _on_pass():
     if target.length_squared() < 0.01:
         target = -player.global_transform.basis.z
     var pass_impulse := target.normalized() * 7.2 + Vector3.UP * 0.85
-    if not _queue_ball_contact(pass_impulse, 0.18, "UMPAN"):
+    if not _queue_ball_contact(pass_impulse, 0.18, "UMPAN", TarkamAnimationDriver.Motion.PASS):
         return
     match_stats["passes"] = int(match_stats.get("passes", 0)) + 1
     audio_manager.play_cue("kick")
     if is_instance_valid(player_animation):
-        player_animation.play_action(TarkamAnimationDriver.Motion.PASS, 0.42)
+        player_animation.play_action(TarkamAnimationDriver.Motion.PASS, 0.42, 0.18)
 
 func _reset_match_stats() -> void:
     match_stats = {"shots": 0, "passes": 0, "tackles": 0, "skills": 0}
