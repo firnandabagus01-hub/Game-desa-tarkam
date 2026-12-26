@@ -666,6 +666,15 @@ func _refresh_control_mode(force := false) -> void:
     if is_instance_valid(skill_select):
         skill_select.visible = control_mode_home
 func _clear_control_holds() -> void:
+    # Cancelling a held shot (pause, focus loss, possession change or restart)
+    # must not turn the synthetic button-up into a real kick.
+    var cancelled_shot := shot_charge_active
+    shot_charge_active = false
+    shot_charge_time = 0.0
+    if cancelled_shot:
+        # Desktop Button emits its paired pressed signal after button_up.
+        # Consume that click because this release was cancellation, not intent.
+        shot_release_handled = true
     _release_all_hud_touches()
     pressure_mode = false
     sprint_button_down = false
