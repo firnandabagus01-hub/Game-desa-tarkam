@@ -44,6 +44,16 @@ func _run_contract() -> void:
         quit(1)
         return
     menu_manager.show_home()
+    var tutorial_link_found := false
+    for child in menu_manager.page.find_children("*", "Button", true, false):
+        if child is Button and child.text == "CARA BERMAIN":
+            tutorial_link_found = true
+            break
+    if not tutorial_link_found:
+        push_error("TEST FAILED: tutorial page is not reachable from the home menu")
+        game.free()
+        quit(1)
+        return
     print("TRACE: tutorial page rendered")
     var config: Variant = MATCH_CONFIG.new()
     game._on_match_requested(config)
