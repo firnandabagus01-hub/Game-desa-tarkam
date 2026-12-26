@@ -107,7 +107,7 @@ func _run() -> void:
         return
     output.store_string(JSON.stringify({"status":"pass","models":report}, "\t"))
     output.close()
-    print("AUTHORED CHILD MODEL PASS: all six CC0 face-and-hair source GLBs imported into Godot 4.4.1.")
+    print("AUTHORED CHILD MODEL PASS: all eight CC0 face-and-hair source GLBs imported into Godot 4.4.1.")
     quit(0)
 
 func _collect(node: Node, meshes: Array[MeshInstance3D], skeletons: Array[Skeleton3D], players: Array[AnimationPlayer]) -> void:
