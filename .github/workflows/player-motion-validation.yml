@@ -1,0 +1,45 @@
+name: Player Motion Regression
+
+on:
+  push:
+    branches:
+      - feat/player-motion-naturalism
+    paths:
+      - "scripts/**"
+      - "tests/**"
+      - ".github/workflows/player-motion-validation.yml"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  player-motion:
+    name: Player locomotion and action regression
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.4.1
+        uses: chickensoft-games/setup-godot@v1
+        with:
+          version: 4.4.1
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import project and parse scripts
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --editor --path . --quit 2>&1 | tee /tmp/player-motion-import.log
+          if grep -E "SCRIPT ERROR:|ERROR: Failed to load script" /tmp/player-motion-import.log; then
+            exit 1
+          fi
+
+      - name: Verify locomotion, turning balance, sprint, and action recovery
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script tests/player_motion_regression.gd 2>&1 | tee /tmp/player-motion-regression.log
+          grep -F "PLAYER MOTION REGRESSION PASS" /tmp/player-motion-regression.log
