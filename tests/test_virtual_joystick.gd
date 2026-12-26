@@ -32,6 +32,20 @@ func _run_test() -> void:
     assert(latest_axis[0].x > 0.99, "Dragging right must produce rightward input.")
     assert(absf(latest_axis[0].y) < 0.01, "Horizontal drag must not retain vertical input.")
 
+    # A second finger must not steal joystick ownership or release the first finger.
+    var second_touch := InputEventScreenTouch.new()
+    second_touch.index = 8
+    second_touch.pressed = true
+    second_touch.position = center + Vector2(0, joystick.radius)
+    joystick._gui_input(second_touch)
+    assert(latest_axis[0].x > 0.99, "A second finger must not hijack the active joystick pointer.")
+    var second_release := InputEventScreenTouch.new()
+    second_release.index = 8
+    second_release.pressed = false
+    second_release.position = second_touch.position
+    joystick._gui_input(second_release)
+    assert(latest_axis[0].x > 0.99, "Releasing a non-owner finger must not reset the joystick.")
+
     var release := InputEventScreenTouch.new()
     release.index = 7
     release.pressed = false
@@ -39,5 +53,11 @@ func _run_test() -> void:
     joystick._gui_input(release)
     assert(latest_axis[0] == Vector2.ZERO, "Releasing the active finger must reset the joystick.")
 
-    print("PASS: virtual joystick converts viewport touch coordinates to local axes and resets on release.")
+    joystick._gui_input(touch)
+    assert(latest_axis[0].y < -0.99, "Joystick should accept a new owner after release.")
+    joystick.cancel_touch()
+    assert(joystick.finger_id == -1 and latest_axis[0] == Vector2.ZERO,
+        "Focus loss/pause cancellation must release pointer ownership and reset movement.")
+
+    print("PASS: virtual joystick handles multi-touch ownership, local coordinates, release and focus cancellation.")
     quit()
