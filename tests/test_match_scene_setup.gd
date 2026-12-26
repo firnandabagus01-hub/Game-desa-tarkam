@@ -918,6 +918,10 @@ func _run_contract() -> void:
     # a ball from behind or from a wide lateral position toward the player.
     game.player.global_rotation = Vector3.ZERO
     game.player.velocity = Vector3(0.0, 0.0, -4.0)
+    # Earlier player-switch coverage freezes the ball; unfreeze it so the
+    # impulse contract measures physical response rather than a frozen body.
+    game.ball.freeze = false
+    game.ball.sleeping = false
     # The preceding full-match lifecycle scenarios may leave a skill/contact
     # guard active. Clear transient action state so this physics contract tests
     # the dribble lane and impulse in isolation.
