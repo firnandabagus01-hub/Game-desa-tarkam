@@ -209,9 +209,9 @@ Development continues on branch feat/player-motion-and-head-integration, based o
 - AI movement now uses smoother acceleration/deceleration, stronger reversal response, improved turning, and a chase sprint for the selected ball chaser at longer distances.
 - AnimationDriver now passes measured horizontal velocity, facing direction, sprint intent, and possession state to the visual layer. Possession selects the authored dribble loop ahead of generic sprint when the player is carrying the ball.
 - Rigged and procedural visuals receive a counter-lean while turning; stride cadence and amplitude respond to sprint/dribble context.
-- Latest targeted workflow 51994056514 passed: project import/script parsing, possession locomotion, turning context, walk/run hysteresis, acceleration, braking, reversal, and player ball-contact synchronization.
-- Player pass, through/lofted pass, clearance, and charged shot now emit a one-shot action-timeline contact event. The event is consumed on the next physics tick so the ball impulse is applied by physics, with a short timer fallback if the marker cannot arrive.
-- AI kicks and tackle/goalkeeper physical contacts still need the same event-driven timing treatment; do not claim all action contacts are synchronized yet.
+- Latest targeted workflow 51996425661 passed: project import/script parsing, possession locomotion, turning context, walk/run hysteresis, acceleration, braking, reversal, and contact synchronization across controlled-player pass/tackle, AI shot/tackle, and goalkeeper dive/save.
+- Player pass, through/lofted pass, clearance, and charged shot use one-shot action-timeline contact events. AI kicks, AI tackles, goalkeeper saves, and controlled-player tackles now use the same event-driven path. Ball impulses and opponent knockback are applied on the physics tick after the marker, with a short timer fallback if the marker cannot arrive.
+- Contact markers are currently timed points on the AnimationDriver action timeline, not authored keyframes embedded in the source clips. They are synchronized and regression-tested, but can still be refined against actual clip poses.
 
 ### Original child/teen head separation
 
@@ -220,7 +220,8 @@ Development continues on branch feat/player-motion-and-head-integration, based o
 - Front/back Workbench previews now confirm that all five high-threshold candidates visually preserve the original face and hair. The kid-in-snowsuit candidate also retains its hat and bulky collar, so it is not the first choice for an on-field kit.
 - Topology analysis still reports many disconnected components and boundary groups. The visual result is intact, but this is not a clean single-shell head mesh.
 - The original full models use 24-bone rigs and include built-in walk/run clips. `TarkamPlayerVisual` now has a 24-bone Grab3D target mapping and full-body variants; the main team setup assigns approved teen/child models to outfield AI players while preserving the original face/hair. The APK workflow stages these CC0 GLBs only for the build and removes the temporary source folder afterward.
-- The new retarget acceptance workflow is still pending. Grab3D clothing keeps its original colors for now; team-specific recoloring is not yet applied. The controlled player remains on the existing Quaternius model until the new target-rig path passes validation.
+- The first Grab3D target-rig test imported all five approved GLBs successfully but stopped at the first target-map mismatch: the imported rig does not expose the expected `Spine1` bone name. A diagnostic run now records the actual imported bone names so the map can be corrected before enabling these variants. Do not treat the youth visual path as validated yet.
+- Grab3D clothing keeps its original colors for now; team-specific recoloring is not yet applied. The controlled player remains on the existing Quaternius model until the new target-rig path passes validation.
 
 ### Football animation packaging
 
