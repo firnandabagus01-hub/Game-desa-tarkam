@@ -658,6 +658,7 @@ func _refresh_control_mode(force := false) -> void:
     if is_instance_valid(skill_select):
         skill_select.visible = control_mode_home
 func _clear_control_holds() -> void:
+    _release_all_hud_touches()
     pressure_mode = false
     sprint_button_down = false
     sprinting = false
