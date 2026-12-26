@@ -545,6 +545,10 @@ func _check_production_player_visual_retarget() -> void:
         _fail("Production visual: target skeleton bukan child langsung modifier")
     if visual.kinemiq_source_scene.visible:
         _fail("Production visual: mannequin sumber terlihat dan dapat menggandakan pemain")
+    var source_meshes: Array[MeshInstance3D] = []
+    _collect_target_meshes(visual.kinemiq_source_scene, source_meshes)
+    if not source_meshes.is_empty():
+        _fail("Production visual: mesh mannequin sumber seharusnya dilepas untuk menghemat render dan memori")
     var target_meshes: Array[MeshInstance3D] = []
     _collect_target_meshes(visual.kinemiq_retarget_modifier, target_meshes)
     var bound_meshes := 0
