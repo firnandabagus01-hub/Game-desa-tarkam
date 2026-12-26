@@ -161,6 +161,7 @@ func _check_converted_animation_playback() -> void:
     if mannequin == null:
         _fail("Playback: mannequin scene null")
         return
+    root.add_child(mannequin)
 
     var mannequin_players: Array[AnimationPlayer] = []
     var mannequin_skeletons: Array[Skeleton3D] = []
