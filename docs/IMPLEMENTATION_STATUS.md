@@ -149,3 +149,17 @@ Do not mark the game complete based only on source changes or a successful GitHu
 - Android ARM64 debug APK berhasil diekspor dan tanda tangan debug diverifikasi dengan skema APK v1, v2, dan v3.
 - Artefak CI: `TARKAM-SORE-Android-ARM64-debug`, APK `com.palapa.tarkamsore`, versionName `0.1.3`, versionCode `4`. Ini build debug, bukan rilis produksi.
 - Artefak berasal dari workflow PR #1 (merge commit yang diuji), bukan hasil uji visual perangkat. Instalasi dan pengamatan di HP masih menjadi validasi manual berikutnya.
+
+
+## Audit sistem menyeluruh — 2026-12-26
+
+- Peta 20 sistem game dan kontrak penerimaannya: `docs/SYSTEM_ARCHITECTURE_AND_AUDIT.md`.
+- Pertandingan aktif memakai `main.gd` + `MatchFlowController`; modul `MatchManager` dan `MatchRules` terpisah belum menjadi sumber kebenaran runtime. Dokumentasi lama yang menyebut arena belum terpasang sudah dikoreksi.
+- Memperbaiki posisi pemain kelima yang sebelumnya ditimpa spawn tetap sehingga formasi tersimpan tidak dihormati saat mulai pertandingan.
+- Babak kedua kini menukar sisi dan arah serang. Tembakan, operan, clearance, AI, kiper, restart, dan penentuan gol mengikuti arah serang aktif.
+- Menambahkan reset state pemain, skill, animasi, fall/recover, cooldown AI/kiper/tekel, dan kontak bola tertunda saat kick-off, rematch, serta kembali ke menu.
+- Menambahkan tombol kembali ke menu dari panel pause dan membersihkan timer/bola/panel ketika keluar dari pertandingan.
+- Kamera mengikuti pemain terpilih dengan lead bola terbatas; tabrakan bola dengan layer pemain diaktifkan.
+- Shader atlas humanoid sekarang mewarnai kain, kulit, dan tint rambut yang terdeteksi; geometri/model rambut GLB tetap belum memiliki varian bentuk.
+- Workflow ekspor Android sekarang manual saja selama fase perbaikan bug. Perubahan kode tidak otomatis membangun APK.
+- Tes headless mencakup save manager, animasi dan reset state skill, match flow, joystick, import proyek, dan peluncuran scene. Tes ini tidak menggantikan pengujian sentuhan, visual, FPS, suhu, atau black-screen pada perangkat Android.
