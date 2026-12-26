@@ -205,7 +205,10 @@ func _draw() -> void:
     draw_line(Vector2(0, 0) * scale_xy, Vector2(0, 250) * scale_xy, Color("#e45b3f"), 8.0 * radius_scale, true)
 
 func _load_or_create_team() -> void:
-    team = SAVE_SCRIPT.load_team("Anak Kampung FC")
+    # Restore the user's last active team (including a renamed team) first.
+    team = SAVE_SCRIPT.load_active_team()
+    if team == null:
+        team = SAVE_SCRIPT.load_team("Anak Kampung FC")
     if team == null:
         team = TEAM_SCRIPT.new()
         team.team_name = "Anak Kampung FC"
