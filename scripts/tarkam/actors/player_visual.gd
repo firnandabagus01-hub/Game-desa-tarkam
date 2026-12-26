@@ -49,6 +49,10 @@ var rigged_skeleton: Skeleton3D
 var rigged_face_attachment: BoneAttachment3D
 var rigged_bone_indices: Dictionary = {}
 var rigged_rest_rotations: Dictionary = {}
+var kinemiq_source_scene: Node3D
+var kinemiq_source_skeleton: Skeleton3D
+var kinemiq_retarget_modifier: RetargetModifier3D
+static var _kinemiq_animation_library_cache: Dictionary = {}
 # Only the licensed man-slim body is currently present in the repository.
 # Keep the runtime on one consistent skinned model until the other variants
 # are actually added and validated; do not silently switch to procedural bodies.
@@ -72,10 +76,12 @@ func set_appearance(age_group: int, tint: Color, secondary_tint: Color = Color("
     if rigged_model_active:
         var desired_path: String = RIGGED_BODY_FILES[body_variant_index]
         if str(rigged_body.get_meta("source_path", "")) != desired_path:
+            _clear_kinemiq_retarget()
             rigged_body.queue_free()
             rigged_body = null
             rigged_model_active = false
             rigged_animation_player = null
+            rigged_skeleton = null
             if not _load_rigged_body():
                 _build_character()
         else:
@@ -205,7 +211,9 @@ func _find_animation_name(wanted: PackedStringArray) -> String:
     if rigged_animation_player == null:
         return ""
     for clip_name in rigged_animation_player.get_animation_list():
-        var normalized := clip_name.to_lower().replace(" ", "").replace("_", "")
+        var separator := clip_name.rfind("/")
+        var simple_name := clip_name.substr(separator + 1) if separator >= 0 else clip_name
+        var normalized := simple_name.to_lower().replace(" ", "").replace("_", "")
         for candidate in wanted:
             if normalized == candidate.to_lower().replace(" ", "").replace("_", ""):
                 return clip_name
@@ -277,7 +285,12 @@ func _load_rigged_body() -> bool:
     rigged_idle_phase = 0.0
     rigged_body.scale = Vector3.ONE
     add_child(rigged_body)
-    rigged_animation_player = _find_animation_player(rigged_body)
+    var body_animation_player := _find_animation_player(rigged_body)
+    rigged_skeleton = _find_skeleton(rigged_body)
+    rigged_animation_player = body_animation_player
+    if rigged_skeleton != null and _setup_kinemiq_retarget():
+        rigged_animation_player = _find_animation_player(kinemiq_source_scene)
+        call_deferred("_finalize_kinemiq_initialization")
     _cache_rigged_skeleton()
     rigged_model_active = true
     rigged_animation_name = ""
@@ -285,6 +298,225 @@ func _load_rigged_body() -> bool:
     _hold_rigged_idle_pose()
     return true
 
+
+
+func _kinemiq_source_mapping() -> Dictionary:
+    return {
+        "Hips": "pelvis", "Spine": "spine_01", "Chest": "spine_02",
+        "UpperChest": "spine_03", "Neck": "neck_01", "Head": "Head",
+        "LeftShoulder": "clavicle_l", "LeftUpperArm": "upperarm_l",
+        "LeftLowerArm": "lowerarm_l", "LeftHand": "hand_l",
+        "RightShoulder": "clavicle_r", "RightUpperArm": "upperarm_r",
+        "RightLowerArm": "lowerarm_r", "RightHand": "hand_r",
+        "LeftUpperLeg": "thigh_l", "LeftLowerLeg": "calf_l",
+        "LeftFoot": "foot_l", "LeftToes": "ball_l",
+        "RightUpperLeg": "thigh_r", "RightLowerLeg": "calf_r",
+        "RightFoot": "foot_r", "RightToes": "ball_r"
+    }
+
+
+func _kinemiq_target_mapping() -> Dictionary:
+    return {
+        "Hips": "Hips", "Spine": "Spine", "Chest": "Spine01",
+        "UpperChest": "Spine02", "Neck": "neck", "Head": "Head",
+        "LeftShoulder": "LeftShoulder", "LeftUpperArm": "LeftArm",
+        "LeftLowerArm": "LeftForeArm", "LeftHand": "LeftHand",
+        "RightShoulder": "RightShoulder", "RightUpperArm": "RightArm",
+        "RightLowerArm": "RightForeArm", "RightHand": "RightHand",
+        "LeftUpperLeg": "LeftUpLeg", "LeftLowerLeg": "LeftLeg",
+        "LeftFoot": "LeftFoot", "LeftToes": "LeftToeBase",
+        "RightUpperLeg": "RightUpLeg", "RightLowerLeg": "RightLeg",
+        "RightFoot": "RightFoot", "RightToes": "RightToeBase"
+    }
+
+
+func _setup_kinemiq_retarget() -> bool:
+    const MANNEQUIN_PATH := "res://assets/animations/kinemiq_cc0/KinemIQ_Mannequin.glb"
+    if not ResourceLoader.exists(MANNEQUIN_PATH) or rigged_skeleton == null:
+        return false
+    var source_packed := load(MANNEQUIN_PATH) as PackedScene
+    if source_packed == null:
+        push_warning("TARKAM SORE: KinemIQ mannequin tidak dapat dimuat; memakai animasi GLB bawaan.")
+        return false
+    kinemiq_source_scene = source_packed.instantiate() as Node3D
+    if kinemiq_source_scene == null:
+        return false
+    kinemiq_source_scene.name = "KinemIQAnimationSource"
+    add_child(kinemiq_source_scene)
+    kinemiq_source_scene.visible = false
+
+    var source_player := _find_animation_player(kinemiq_source_scene)
+    kinemiq_source_skeleton = _find_skeleton(kinemiq_source_scene)
+    if source_player == null or kinemiq_source_skeleton == null:
+        push_warning("TARKAM SORE: source rig KinemIQ tidak lengkap; retarget dilewati.")
+        _clear_kinemiq_retarget()
+        return false
+
+    var source_mapping := _kinemiq_source_mapping()
+    var target_mapping := _kinemiq_target_mapping()
+    for profile_name in source_mapping:
+        var source_index := kinemiq_source_skeleton.find_bone(source_mapping[profile_name])
+        if source_index < 0:
+            push_warning("TARKAM SORE: source bone KinemIQ hilang: " + str(source_mapping[profile_name]))
+            _clear_kinemiq_retarget()
+            return false
+    for profile_name in target_mapping:
+        if rigged_skeleton.find_bone(target_mapping[profile_name]) < 0:
+            push_warning("TARKAM SORE: target bone hilang: " + str(target_mapping[profile_name]))
+            _clear_kinemiq_retarget()
+            return false
+
+    for profile_name in source_mapping:
+        kinemiq_source_skeleton.set_bone_name(
+            kinemiq_source_skeleton.find_bone(source_mapping[profile_name]),
+            str(profile_name)
+        )
+    for profile_name in target_mapping:
+        rigged_skeleton.set_bone_name(
+            rigged_skeleton.find_bone(target_mapping[profile_name]),
+            str(profile_name)
+        )
+
+    source_player.root_node = source_player.get_path_to(kinemiq_source_scene)
+    var animation_root := source_player.get_node_or_null(source_player.root_node)
+    if animation_root == null:
+        push_warning("TARKAM SORE: root AnimationPlayer KinemIQ tidak ditemukan.")
+        _clear_kinemiq_retarget()
+        return false
+    var source_skeleton_path: NodePath = animation_root.get_path_to(kinemiq_source_skeleton)
+    var animation_library := _get_kinemiq_animation_library(
+        source_skeleton_path, source_mapping
+    )
+    if animation_library == null:
+        push_warning("TARKAM SORE: library animasi KinemIQ gagal dibuat.")
+        _clear_kinemiq_retarget()
+        return false
+    if source_player.add_animation_library("tarkam", animation_library) != OK:
+        push_warning("TARKAM SORE: library animasi KinemIQ gagal dipasang.")
+        _clear_kinemiq_retarget()
+        return false
+
+    var modifier := RetargetModifier3D.new()
+    modifier.name = "KinemIQToPlayerRetarget"
+    modifier.profile = SkeletonProfileHumanoid.new()
+    modifier.set_position_enabled(false)
+    modifier.set_rotation_enabled(true)
+    modifier.set_scale_enabled(false)
+    kinemiq_source_skeleton.add_child(modifier)
+    kinemiq_retarget_modifier = modifier
+
+    var target_global_transform := rigged_skeleton.global_transform
+    var target_parent := rigged_skeleton.get_parent()
+    if target_parent == null:
+        _clear_kinemiq_retarget()
+        return false
+    target_parent.remove_child(rigged_skeleton)
+    modifier.add_child(rigged_skeleton)
+    rigged_skeleton.global_transform = target_global_transform
+
+    var rebound_mesh_count := 0
+    var meshes: Array[MeshInstance3D] = []
+    _collect_rigged_meshes(rigged_body, meshes)
+    for mesh in meshes:
+        if mesh.skin == null:
+            continue
+        mesh.skeleton = mesh.get_path_to(rigged_skeleton)
+        if mesh.get_node_or_null(mesh.skeleton) == rigged_skeleton:
+            rebound_mesh_count += 1
+    if rebound_mesh_count == 0:
+        push_warning("TARKAM SORE: mesh target tidak berhasil dihubungkan ke skeleton retarget.")
+        _clear_kinemiq_retarget()
+        return false
+
+    print("TARKAM SORE: KinemIQ retarget aktif; ", rebound_mesh_count,
+        " skinned mesh terhubung, root motion tetap milik fisika.")
+    return true
+
+
+func _get_kinemiq_animation_library(skeleton_path: NodePath,
+        source_mapping: Dictionary) -> AnimationLibrary:
+    var cache_key := str(skeleton_path)
+    if _kinemiq_animation_library_cache.has(cache_key):
+        return _kinemiq_animation_library_cache[cache_key] as AnimationLibrary
+
+    var library := AnimationLibrary.new()
+    var valid_source_bones: Dictionary = {}
+    for source_bone in source_mapping.values():
+        valid_source_bones[TarkamKinemIQAnimationConverter._normalize_bone_name(str(source_bone))] = true
+    var clips := {
+        "Idle": "Idle_relaxed.glb",
+        "Walk": "Walk_forwards.glb",
+        "Run": "Run_jog_forwards.glb",
+        "Jog": "Run_jog_forwards.glb",
+        "Sprint": "Run_sprint.glb",
+        "Fall": "Death_fall_backwards.glb",
+        "GetUp": "Move_get_up_from_the_ground.glb"
+    }
+    for animation_name in clips:
+        var clip_path := "res://assets/animations/kinemiq_cc0/" + str(clips[animation_name])
+        var clip_packed := load(clip_path) as PackedScene
+        if clip_packed == null:
+            push_warning("TARKAM SORE: clip KinemIQ tidak dapat dimuat: " + clip_path)
+            return null
+        var clip_scene := clip_packed.instantiate()
+        var clip_player := _find_animation_player(clip_scene)
+        if clip_player == null or clip_player.get_animation_list().is_empty():
+            clip_scene.free()
+            push_warning("TARKAM SORE: AnimationPlayer clip kosong: " + clip_path)
+            return null
+        var source_animation := clip_player.get_animation(clip_player.get_animation_list()[0])
+        var converted := TarkamKinemIQAnimationConverter.to_skeleton_tracks(
+            source_animation, skeleton_path, valid_source_bones
+        )
+        clip_scene.free()
+        if converted == null or converted.get_track_count() < 18:
+            push_warning("TARKAM SORE: hasil konversi clip tidak lengkap: " + clip_path)
+            return null
+        for track_index in range(converted.get_track_count()):
+            var old_path: NodePath = converted.track_get_path(track_index)
+            if old_path.get_subname_count() != 1:
+                continue
+            var old_bone := str(old_path.get_subname(0))
+            var profile_name := ""
+            for candidate in source_mapping:
+                if str(source_mapping[candidate]) == old_bone:
+                    profile_name = str(candidate)
+                    break
+            if not profile_name.is_empty():
+                converted.track_set_path(
+                    track_index,
+                    NodePath("%s:%s" % [str(old_path.get_concatenated_names()), profile_name])
+                )
+        if library.add_animation(str(animation_name), converted) != OK:
+            push_warning("TARKAM SORE: gagal menambahkan clip " + str(animation_name))
+            return null
+
+    _kinemiq_animation_library_cache[cache_key] = library
+    return library
+
+
+func _collect_rigged_meshes(node: Node, meshes: Array[MeshInstance3D]) -> void:
+    if node is MeshInstance3D:
+        meshes.append(node as MeshInstance3D)
+    for child in node.get_children():
+        _collect_rigged_meshes(child, meshes)
+
+
+func _finalize_kinemiq_initialization() -> void:
+    await get_tree().process_frame
+    if not is_instance_valid(kinemiq_source_skeleton) or not is_instance_valid(rigged_skeleton):
+        return
+    kinemiq_source_skeleton.force_update_all_bone_transforms()
+    rigged_skeleton.force_update_all_bone_transforms()
+    _hold_rigged_idle_pose()
+
+
+func _clear_kinemiq_retarget() -> void:
+    if is_instance_valid(kinemiq_source_scene):
+        kinemiq_source_scene.queue_free()
+    kinemiq_source_scene = null
+    kinemiq_source_skeleton = null
+    kinemiq_retarget_modifier = null
 
 
 func _apply_rigged_appearance() -> void:
@@ -678,6 +910,10 @@ func set_action_pose(action_id: int, progress: float) -> void:
         if entering_action and rigged_animation_player != null and rigged_animation_player.is_playing():
             rigged_animation_player.pause()
             rigged_action_paused_locomotion = true
+        if entering_action and is_instance_valid(kinemiq_retarget_modifier):
+            kinemiq_retarget_modifier.active = false
+        elif action_id < 0 and is_instance_valid(kinemiq_retarget_modifier):
+            kinemiq_retarget_modifier.active = true
     action_pose_id = action_id
     action_blend = clampf(progress, 0.0, 1.0)
     rigged_idle_breathing = action_id < 0 or action_blend <= 0.0
@@ -698,6 +934,13 @@ func _set_rigged_bone_pose(fragment: String, axis: Vector3, angle: float) -> voi
     if rigged_skeleton == null or absf(angle) < 0.0001:
         return
     var wanted := fragment.to_lower().replace(" ", "").replace("_", "")
+    var profile_aliases := {
+        "leftupleg": "leftupperleg", "rightupleg": "rightupperleg",
+        "leftleg": "leftlowerleg", "rightleg": "rightlowerleg",
+        "leftarm": "leftupperarm", "rightarm": "rightupperarm",
+        "righttoebase": "righttoes"
+    }
+    wanted = str(profile_aliases.get(wanted, wanted))
     for bone_name in rigged_bone_indices.keys():
         var normalized_bone_name := str(bone_name).to_lower().replace(" ", "").replace("_", "")
         if normalized_bone_name.ends_with(wanted) or normalized_bone_name == wanted:
