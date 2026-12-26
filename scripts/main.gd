@@ -634,15 +634,15 @@ func _on_sprint_up():
 func _on_shoot():
     if pending_ball_contact_time > 0.0 or player.global_position.distance_to(ball.global_position) > 2.15:
         return
-    match_stats["shots"] = int(match_stats.get("shots", 0)) + 1
-    audio_manager.play_cue("kick")
-    if is_instance_valid(player_animation):
-        player_animation.play_action(TarkamAnimationDriver.Motion.SHOOT, 0.62)
     var target = Vector3(0, 0, -20) - ball.global_position
     target.y = 0
     var shot_impulse := target.normalized() * 10.0 + Vector3.UP * 2.5
     if not _queue_ball_contact(shot_impulse, 0.25, "TEMBAKAN"):
         return
+    match_stats["shots"] = int(match_stats.get("shots", 0)) + 1
+    audio_manager.play_cue("kick")
+    if is_instance_valid(player_animation):
+        player_animation.play_action(TarkamAnimationDriver.Motion.SHOOT, 0.62)
 
 func _update_dribble(delta: float) -> void:
     if not is_instance_valid(player) or not is_instance_valid(ball):
@@ -761,10 +761,6 @@ func _resolve_ball_contact(delta: float) -> void:
 func _on_pass():
     if pending_ball_contact_time > 0.0 or player.global_position.distance_to(ball.global_position) > 2.15:
         return
-    match_stats["passes"] = int(match_stats.get("passes", 0)) + 1
-    audio_manager.play_cue("kick")
-    if is_instance_valid(player_animation):
-        player_animation.play_action(TarkamAnimationDriver.Motion.PASS, 0.42)
     var best_receiver: CharacterBody3D
     var best_score := -INF
     var fallback_receiver: CharacterBody3D
@@ -796,6 +792,10 @@ func _on_pass():
     var pass_impulse := target.normalized() * 7.2 + Vector3.UP * 0.85
     if not _queue_ball_contact(pass_impulse, 0.18, "UMPAN"):
         return
+    match_stats["passes"] = int(match_stats.get("passes", 0)) + 1
+    audio_manager.play_cue("kick")
+    if is_instance_valid(player_animation):
+        player_animation.play_action(TarkamAnimationDriver.Motion.PASS, 0.42)
 
 func _reset_match_stats() -> void:
     match_stats = {"shots": 0, "passes": 0, "tackles": 0, "skills": 0}
