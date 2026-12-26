@@ -24,7 +24,7 @@ Dokumen ini menjadi sumber acuan arsitektur dan pemeriksaan. Status tidak boleh 
 | 6 | Rig/animasi | Locomotion dan aksi saling sinkron; pose kembali normal; tidak melayang/jatuh permanen. | `AnimationDriver` + `PlayerVisual`; GLB Walk/Run, idle dan aksi prosedural. | Tes tulang/kurva ada; animasi final, foot contact, fall/recover visual perlu verifikasi. |
 | 7 | Kontrol pemain | Joystick lokal, deadzone, batas diagonal, reset saat lepas, gerak kamera-relatif. | `virtual_joystick.gd`, `_physics_process()`. | Regression test joystick tersedia; sentuhan multi-finger dan feel Android belum terbukti. |
 | 8 | Tombol aksi | Satu tekan = satu aksi; tombol tahan berhenti saat dilepas; mode tidak menumpuk. | HUD dibuat di `main.gd`; callback pass/shoot/skill/tackle/press/sprint/switch. | Integrasi kode ada; seluruh tombol dan mode kontekstual belum punya test otomatis menyeluruh. |
-| 9 | Bola/fisika | Bola bertabrakan dengan tanah/pemain, tendangan hanya saat kontak valid, reset bersih. | `RigidBody3D` di `main.gd`, delayed contact, dribble. | Collision mask dan ukuran 0.12 m diperbaiki; uji pantulan/impuls di runtime belum cukup. |
+| 9 | Bola/fisika | Bola bertabrakan dengan tanah/pemain, tendangan hanya saat kontak valid, reset bersih. | `RigidBody3D` di `main.gd`, delayed contact, dribble. | Collision mask, diameter 22 cm/massa 0,43 kg, friction/bounce, dan CCD diperbaiki; uji pantulan/impuls di runtime belum cukup. |
 | 10 | AI pemain | Satu chaser stabil, rekan membuka ruang, lawan menutup jalur, tidak saling berebut tanpa alasan. | `move_ai()` aktif di `main.gd`. | Logika aktif; tes skenario dan pengukuran jarak/overlap belum ada. |
 | 11 | Kiper | Posisi menjaga gawang, prediksi tembakan, menyelamatkan lalu pulih. | Logika kiper di `move_ai()`. | Prosedural dan sederhana; bukan tangkapan/animasi skeletal final; perlu skenario uji. |
 | 12 | Kamera | Mengikuti pemain terpilih, bola tetap terbaca, tidak lompat saat AI mengejar. | `update_camera()`, orbit sentuh. | Anchor pemain aktif diperbaiki; framing dan gesture perlu uji Android. |
@@ -61,7 +61,7 @@ Dokumen ini menjadi sumber acuan arsitektur dan pemeriksaan. Status tidak boleh 
 - AI belum diuji terhadap metrik jarak pemain, tabrakan bola, pergantian chaser, atau penumpukan di sekitar bola.
 - Model GLB aktif hanya satu model dasar dengan Walk/Run; tidak ada klip Idle skeletal asli. Sepatu, material jersey terpisah, variasi model dan animasi aksi authored masih perlu dikerjakan.
 - Kiper masih menggunakan penyelamatan prosedural; belum ada tangkapan tangan/animasi dive skeletal yang memadai.
-- Aturan bola keluar/gol masih berupa pemeriksaan koordinat sederhana; perlu uji lintasan gawang, bola melintas di atas mistar, garis samping, sudut, dan last-touch.
+- Aturan bola keluar/gol memakai geometri koordinat yang kini memiliki tes batas penuh-bola; skenario last-touch, pantulan tiang/mistar, corner dan goal kick masih perlu regression test khusus.
 - Tidak ada bukti runtime Android untuk keluhan layar hitam/jatuh, kualitas latar, orientasi saat start, FPS, atau panas.
 
 ## Urutan penyelesaian
