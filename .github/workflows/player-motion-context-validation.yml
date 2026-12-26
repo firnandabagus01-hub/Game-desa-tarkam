@@ -1,0 +1,49 @@
+name: Player Motion Context Regression
+
+on:
+  push:
+    branches:
+      - feat/player-motion-and-head-integration
+    paths:
+      - "scripts/**"
+      - "tests/test_player_motion_context.gd"
+      - ".github/workflows/player-motion-context-validation.yml"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  motion-context:
+    name: Locomotion context and action-state regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.4.1
+        uses: chickensoft-games/setup-godot@v1
+        with:
+          version: 4.4.1
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import project and parse scripts
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --audio-driver Dummy --editor --path . --quit 2>&1 | tee /tmp/player-motion-import.log
+          if grep -E "SCRIPT ERROR:|ERROR: Failed to load script" /tmp/player-motion-import.log; then
+            exit 1
+          fi
+
+      - name: Test possession locomotion, turning context, and action release
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --audio-driver Dummy --path . --script tests/test_player_motion_context.gd 2>&1 | tee /tmp/player-motion-context.log
+          grep -F "PLAYER MOTION CONTEXT PASS" /tmp/player-motion-context.log
