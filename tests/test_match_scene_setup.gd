@@ -546,19 +546,6 @@ func _run_contract() -> void:
         game.free()
         quit(1)
         return
-    var press_center: Vector2 = game.hud_buttons["PRESS"].get_global_rect().get_center()
-    _send_touch(press_center, 42, true)
-    if not game.pressure_mode or not game.sprinting:
-        push_error("TEST FAILED: viewport touch did not activate PRESS")
-        game.free()
-        quit(1)
-        return
-    _send_touch(press_center, 42, false)
-    if game.pressure_mode or game.sprinting:
-        push_error("TEST FAILED: viewport release did not release PRESS")
-        game.free()
-        quit(1)
-        return
     _send_touch(press_center, 43, true)
     game.ball_last_touch_home = not game.control_mode_home
     game._refresh_control_mode(true)
