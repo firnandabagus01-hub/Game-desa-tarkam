@@ -32,8 +32,15 @@ func _run_tests() -> void:
     var early := visual._phase_pulse(0.0, 0.0, 0.5)
     var middle := visual._phase_pulse(0.25, 0.0, 0.5)
     var late := visual._phase_pulse(0.5, 0.0, 0.5)
+    var pass_contact := visual._phase_pulse_at(0.43, 0.16, 0.43, 0.82)
+    var shot_contact := visual._phase_pulse_at(0.40, 0.16, 0.40, 0.82)
+    var contact_before := visual._phase_pulse_at(0.30, 0.16, 0.43, 0.82)
     if absf(early) > 0.0001 or absf(middle - 1.0) > 0.0001 or absf(late) > 0.0001:
         push_error("TEST FAILED: phased kick curve has incorrect endpoints or peak")
+        quit(1)
+        return
+    if absf(pass_contact - 1.0) > 0.0001 or absf(shot_contact - 1.0) > 0.0001 or contact_before >= pass_contact:
+        push_error("TEST FAILED: kick contact peak does not align with ball impulse timing")
         quit(1)
         return
 
