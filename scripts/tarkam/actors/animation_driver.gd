@@ -93,7 +93,7 @@ func play_skill(skill_id: String, duration: float) -> void:
         "nutmeg": 6, "bicycle_kick": 7, "power_shot": 8
     }
     skill_variant = int(variants.get(skill_id, 0))
-    play_action(Motion.SKILL, duration)
+    play_action(Motion.SKILL, duration, duration * 0.42)
 
 func _process(delta: float):
     motion_time += delta
