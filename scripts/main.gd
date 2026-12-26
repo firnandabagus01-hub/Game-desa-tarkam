@@ -40,6 +40,7 @@ var away_team: Array[Dictionary] = []
 var keeper_save_cooldowns: Dictionary = {}
 var ai_kick_cooldowns: Dictionary = {}
 var ai_tackle_cooldowns: Dictionary = {}
+var ai_chaser_ids: Dictionary = {}
 var ball_last_touch_home := true
 var game_message := "TARKAM SORE"
 var active_team_name := "BIRU"
@@ -846,15 +847,36 @@ func _orbit_camera(delta_pointer: Vector2) -> void:
 
 func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
     var closest: CharacterBody3D
-    var best_distance := 999.0
+    var best_distance := INF
+    var team_key := 1 if chasing_team else 0
     for entry in team:
         var candidate: CharacterBody3D = entry["node"]
         if candidate == player or candidate.get_meta("keeper", false):
             continue
-        var d = candidate.global_position.distance_to(ball.global_position)
-        if d < best_distance:
-            best_distance = d
+        if float(candidate.get_meta("fall_time", 0.0)) > 0.25:
+            continue
+        var distance_to_ball := candidate.global_position.distance_to(ball.global_position)
+        if distance_to_ball < best_distance:
+            best_distance = distance_to_ball
             closest = candidate
+
+    # Keep the current chaser unless another teammate is meaningfully closer.
+    # This prevents the defensive role from oscillating between players every frame.
+    var previous_chaser_id := int(ai_chaser_ids.get(team_key, 0))
+    if previous_chaser_id != 0:
+        for entry in team:
+            var previous_chaser: CharacterBody3D = entry["node"]
+            if previous_chaser.get_instance_id() != previous_chaser_id:
+                continue
+            if previous_chaser != player and not previous_chaser.get_meta("keeper", false) and float(previous_chaser.get_meta("fall_time", 0.0)) <= 0.25:
+                var previous_distance := previous_chaser.global_position.distance_to(ball.global_position)
+                if previous_distance <= best_distance + 1.15:
+                    closest = previous_chaser
+            break
+    if is_instance_valid(closest):
+        ai_chaser_ids[team_key] = closest.get_instance_id()
+    else:
+        ai_chaser_ids.erase(team_key)
 
     var assigned_marks: Dictionary = {}
     for entry in team:
