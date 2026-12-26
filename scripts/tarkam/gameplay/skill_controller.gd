@@ -230,6 +230,14 @@ func _process(delta: float) -> void:
         active_skill = ""
         skill_finished.emit(completed)
 
+func reset_state() -> void:
+    active_skill = ""
+    remaining_time = 0.0
+    elapsed_time = 0.0
+    cooldown_time = 0.0
+    ball_action_applied = false
+    opponents.clear()
+
 func get_skill_list() -> Array:
     return SKILLS.keys()
 
