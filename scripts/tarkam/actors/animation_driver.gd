@@ -19,6 +19,7 @@ var action_duration := 0.35
 var action_motion: Motion = Motion.IDLE
 var authored_action_motion: Motion = Motion.IDLE
 var authored_action_started := false
+var authored_action_visual_id := 0
 var skill_variant := 0
 
 func _ready():
@@ -57,6 +58,7 @@ func reset_motion() -> void:
     action_duration = 0.35
     authored_action_motion = Motion.IDLE
     authored_action_started = false
+    authored_action_visual_id = 0
     blend_amount = 0.0
     if is_instance_valid(visual):
         if visual.has_method("set_action_pose"):
@@ -89,6 +91,13 @@ func _process(delta: float):
     var target_blend = 0.0 if motion == Motion.IDLE else 1.0
     blend_amount = move_toward(blend_amount, target_blend, blend_speed * delta)
     if is_instance_valid(visual):
+        # A replacement visual has its own AnimationPlayer/action state. Do not
+        # inherit the previous rig's one-shot latch when visuals are swapped.
+        var current_visual_id := visual.get_instance_id()
+        if authored_action_visual_id != current_visual_id:
+            authored_action_visual_id = current_visual_id
+            authored_action_motion = Motion.IDLE
+            authored_action_started = false
         var action_active := motion in [Motion.PASS, Motion.SHOOT, Motion.TACKLE, Motion.SKILL, Motion.FALL, Motion.RECOVER, Motion.HEADER, Motion.KEEPER_CATCH, Motion.KEEPER_DIVE, Motion.SOMERSAULT]
         if not action_active:
             # Release the one-shot latch so a later pass/shot/tackle can replay its captured clip.
