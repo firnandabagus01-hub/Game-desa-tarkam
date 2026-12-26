@@ -39,68 +39,151 @@ func _ready() -> void:
     queue_redraw()
 
 func _draw() -> void:
-    # Original illustrated street-football backdrop, drawn responsively in CanvasItem space.
+    # Original layered kampung-football illustration, designed as a cinematic menu backdrop.
     var viewport := get_rect().size
     if viewport.x < 2.0 or viewport.y < 2.0:
         viewport = Vector2(1280, 720)
     var scale_xy := Vector2(viewport.x / 1280.0, viewport.y / 720.0)
     var radius_scale := minf(scale_xy.x, scale_xy.y)
-    for band in range(24):
-        var t := float(band) / 23.0
-        var shade := Color("#101820").lerp(Color("#3b2630"), t * 0.78)
-        draw_rect(Rect2(0, viewport.y * band / 24.0, viewport.x, viewport.y / 24.0 + 2.0), shade)
-    # Warm floodlights and distant village silhouettes.
-    draw_circle(Vector2(1050, 165) * scale_xy, 150.0 * radius_scale, Color(1.0, 0.47, 0.20, 0.10))
-    draw_rect(Rect2(Vector2(0, 355) * scale_xy, Vector2(viewport.x, viewport.y * 0.16)), Color("#17232b"))
-    for i in range(18):
-        var x := 24.0 + float(i) * 74.0
-        var h := 34.0 + float((i * 17) % 46)
-        draw_rect(Rect2(Vector2(x, 355.0 - h) * scale_xy, Vector2(48, h) * scale_xy), Color("#202e35"))
-        draw_rect(Rect2(Vector2(x + 8, 365) * scale_xy, Vector2(7, 9) * scale_xy), Color("#ffb347", 0.65))
-        draw_rect(Rect2(Vector2(x + 29, 365) * scale_xy, Vector2(7, 9) * scale_xy), Color("#ffb347", 0.45))
-    # Floodlit pitch perspective.
+
+    # Dusky sky, sunset glow and horizon haze.
+    for band in range(36):
+        var t := float(band) / 35.0
+        var shade := Color("#101a24").lerp(Color("#754334"), pow(t, 1.7) * 0.76)
+        draw_rect(Rect2(0, viewport.y * band / 36.0, viewport.x, viewport.y / 36.0 + 2.0), shade)
+    draw_circle(Vector2(1060, 205) * scale_xy, 190.0 * radius_scale, Color(1.0, 0.49, 0.23, 0.10))
+    draw_circle(Vector2(1060, 205) * scale_xy, 112.0 * radius_scale, Color(1.0, 0.60, 0.31, 0.12))
+    draw_circle(Vector2(1060, 205) * scale_xy, 52.0 * radius_scale, Color("#f6b36d", 0.16))
+
+    # Distant village roofs and warm house windows.
+    draw_rect(Rect2(Vector2(0, 344) * scale_xy, Vector2(viewport.x, viewport.y * 0.18)), Color("#17242a", 0.88))
+    for i in range(13):
+        var x := 18.0 + float(i) * 101.0
+        var w := 60.0 + float((i * 13) % 28)
+        var h := 42.0 + float((i * 19) % 53)
+        draw_colored_polygon(PackedVector2Array([
+            Vector2(x - 8, 355 - h) * scale_xy, Vector2(x + w * 0.5, 325 - h) * scale_xy,
+            Vector2(x + w + 8, 355 - h) * scale_xy, Vector2(x + w, 355) * scale_xy,
+            Vector2(x, 355) * scale_xy
+        ]), Color("#202d31"))
+        draw_rect(Rect2(Vector2(x + 12, 355 - h * 0.55) * scale_xy, Vector2(9, 13) * scale_xy), Color("#f6ae60", 0.52))
+        draw_rect(Rect2(Vector2(x + 34, 355 - h * 0.55) * scale_xy, Vector2(9, 13) * scale_xy), Color("#f6ae60", 0.38))
+        draw_line(Vector2(x - 10, 355 - h) * scale_xy, Vector2(x + w * 0.5, 325 - h) * scale_xy, Color("#3b3734"), 3.0 * radius_scale, true)
+        draw_line(Vector2(x + w * 0.5, 325 - h) * scale_xy, Vector2(x + w + 10, 355 - h) * scale_xy, Color("#3b3734"), 3.0 * radius_scale, true)
+
+    # Banana and coconut tree silhouettes along the village edge.
+    for tree_index in range(4):
+        var tx := 690.0 + float(tree_index) * 150.0
+        var trunk_top := 260.0 + float((tree_index * 17) % 38)
+        draw_line(Vector2(tx, 375) * scale_xy, Vector2(tx + 8, trunk_top) * scale_xy, Color("#17241f"), 8.0 * radius_scale, true)
+        for leaf in range(6):
+            var angle := -2.9 + float(leaf) * 0.58
+            var tip := Vector2(tx + cos(angle) * 78.0, trunk_top + sin(angle) * 50.0)
+            var mid := Vector2(tx + cos(angle) * 39.0, trunk_top + sin(angle) * 24.0)
+            draw_colored_polygon(PackedVector2Array([
+                Vector2(tx + 8, trunk_top) * scale_xy, Vector2(mid.x - 12, mid.y - 5) * scale_xy,
+                tip * scale_xy, Vector2(mid.x + 10, mid.y + 8) * scale_xy
+            ]), Color("#1b3329", 0.95))
+
+    # A small warung with a hand-painted sign.
+    draw_rect(Rect2(Vector2(1110, 300) * scale_xy, Vector2(150, 86) * scale_xy), Color("#20282a"))
     draw_colored_polygon(PackedVector2Array([
-        Vector2(410, 390) * scale_xy, Vector2(1280, 390) * scale_xy,
-        Vector2(1280, 720) * scale_xy, Vector2(245, 720) * scale_xy
-    ]), Color("#183b37", 0.92))
+        Vector2(1095, 305) * scale_xy, Vector2(1185, 264) * scale_xy, Vector2(1270, 305) * scale_xy
+    ]), Color("#3d2927"))
+    draw_rect(Rect2(Vector2(1140, 318) * scale_xy, Vector2(88, 22) * scale_xy), Color("#d28b4f"))
+    draw_rect(Rect2(Vector2(1150, 324) * scale_xy, Vector2(68, 3) * scale_xy), Color("#402c27"))
+    draw_rect(Rect2(Vector2(1160, 350) * scale_xy, Vector2(24, 36) * scale_xy), Color("#101a1c"))
+
+    # Worn earth boundary, grass pitch bands and perspective field markings.
+    draw_colored_polygon(PackedVector2Array([
+        Vector2(390, 390) * scale_xy, Vector2(1280, 390) * scale_xy,
+        Vector2(1280, 720) * scale_xy, Vector2(205, 720) * scale_xy
+    ]), Color("#173a32", 0.97))
+    for stripe in range(6):
+        var left := 470.0 - float(stripe) * 36.0
+        draw_colored_polygon(PackedVector2Array([
+            Vector2(left, 405) * scale_xy, Vector2(left + 78, 405) * scale_xy,
+            Vector2(left + 160, 720) * scale_xy, Vector2(left - 35, 720) * scale_xy
+        ]), Color(0.36, 0.55, 0.35, 0.10))
+    draw_colored_polygon(PackedVector2Array([
+        Vector2(205, 720) * scale_xy, Vector2(270, 720) * scale_xy,
+        Vector2(445, 390) * scale_xy, Vector2(390, 390) * scale_xy
+    ]), Color("#70513a", 0.72))
     for i in range(7):
         var y := 420.0 + float(i) * 48.0
-        draw_line(Vector2(410.0 - i * 24.0, y) * scale_xy, Vector2(1280, y) * scale_xy, Color(0.82, 0.91, 0.76, 0.20), 2.0 * radius_scale, true)
-    draw_line(Vector2(410, 390) * scale_xy, Vector2(245, 720) * scale_xy, Color("#d8e0c4"), 2.0 * radius_scale, true)
-    draw_line(Vector2(1280, 390) * scale_xy, Vector2(1280, 720) * scale_xy, Color("#d8e0c4"), 2.0 * radius_scale, true)
-    draw_arc(Vector2(820, 610) * scale_xy, 115.0 * radius_scale, 3.15, 6.25, 40, Color(0.9, 0.95, 0.82, 0.45), 2.0 * radius_scale, true)
-    # Crowd silhouettes.
-    for i in range(34):
-        var x := 440.0 + float(i) * 24.0
-        var y := 378.0 + float((i * 11) % 17)
-        draw_circle(Vector2(x, y) * scale_xy, 5.0 * radius_scale, Color("#e7a46c", 0.8))
-        draw_rect(Rect2(Vector2(x - 5, y + 5) * scale_xy, Vector2(10, 17) * scale_xy), Color("#263e59"))
-    # A bold, anonymous street-player silhouette and ball, not copied from any game artwork.
-    draw_circle(Vector2(1035, 218) * scale_xy, 36.0 * radius_scale, Color("#10151a"))
+        draw_line(Vector2(410.0 - i * 24.0, y) * scale_xy, Vector2(1280, y) * scale_xy, Color(0.86, 0.91, 0.72, 0.18), 2.0 * radius_scale, true)
+    draw_line(Vector2(410, 390) * scale_xy, Vector2(205, 720) * scale_xy, Color("#d9ddc4", 0.72), 2.0 * radius_scale, true)
+    draw_line(Vector2(1280, 390) * scale_xy, Vector2(1280, 720) * scale_xy, Color("#d9ddc4", 0.72), 2.0 * radius_scale, true)
+    draw_arc(Vector2(820, 610) * scale_xy, 115.0 * radius_scale, 3.15, 6.25, 40, Color(0.9, 0.95, 0.82, 0.42), 2.0 * radius_scale, true)
+
+    # Handmade bamboo goal and loose net.
+    draw_line(Vector2(620, 396) * scale_xy, Vector2(620, 326) * scale_xy, Color("#b58a54"), 5.0 * radius_scale, true)
+    draw_line(Vector2(620, 326) * scale_xy, Vector2(748, 326) * scale_xy, Color("#b58a54"), 5.0 * radius_scale, true)
+    draw_line(Vector2(748, 326) * scale_xy, Vector2(748, 396) * scale_xy, Color("#b58a54"), 5.0 * radius_scale, true)
+    for net_line in range(1, 6):
+        var nx := 620.0 + float(net_line) * 25.6
+        draw_line(Vector2(nx, 328) * scale_xy, Vector2(nx, 394) * scale_xy, Color(0.88, 0.84, 0.69, 0.23), 1.0 * radius_scale, true)
+    for net_line in range(1, 4):
+        var ny := 326.0 + float(net_line) * 17.0
+        draw_line(Vector2(622, ny) * scale_xy, Vector2(746, ny) * scale_xy, Color(0.88, 0.84, 0.69, 0.23), 1.0 * radius_scale, true)
+
+    # Local sideline crowd with varied shirts and a few raised arms.
+    for i in range(36):
+        var x := 430.0 + float(i) * 23.0
+        var y := 379.0 + float((i * 11) % 18)
+        var shirt := [Color("#293e59"), Color("#7b4636"), Color("#d09a56"), Color("#455c49")][i % 4]
+        draw_circle(Vector2(x, y) * scale_xy, 5.0 * radius_scale, Color("#b98562"))
+        draw_line(Vector2(x, y + 5) * scale_xy, Vector2(x - 2, y + 22) * scale_xy, shirt, 8.0 * radius_scale, true)
+        if i % 7 == 0:
+            draw_line(Vector2(x - 2, y + 8) * scale_xy, Vector2(x - 9, y - 5) * scale_xy, Color("#b98562"), 2.0 * radius_scale, true)
+            draw_line(Vector2(x - 2, y + 8) * scale_xy, Vector2(x + 8, y - 8) * scale_xy, Color("#b98562"), 2.0 * radius_scale, true)
+
+    # Floodlight poles and glowing lamps.
+    for lamp_x in [500.0, 1210.0]:
+        draw_line(Vector2(lamp_x, 360) * scale_xy, Vector2(lamp_x + 10, 110) * scale_xy, Color("#111b20"), 5.0 * radius_scale, true)
+        draw_line(Vector2(lamp_x - 22, 112) * scale_xy, Vector2(lamp_x + 40, 112) * scale_xy, Color("#202a2d"), 8.0 * radius_scale, true)
+        draw_circle(Vector2(lamp_x + 8, 114) * scale_xy, 13.0 * radius_scale, Color(1.0, 0.72, 0.42, 0.20))
+        draw_circle(Vector2(lamp_x + 8, 114) * scale_xy, 5.0 * radius_scale, Color("#ffe0a4", 0.72))
+
+    # Original anonymous player silhouette in a locally inspired kit, mid-stride.
+    draw_circle(Vector2(1035, 220) * scale_xy, 36.0 * radius_scale, Color("#10151a"))
     draw_colored_polygon(PackedVector2Array([
-        Vector2(1002, 260) * scale_xy, Vector2(1068, 255) * scale_xy,
-        Vector2(1100, 395) * scale_xy, Vector2(1040, 418) * scale_xy,
-        Vector2(985, 370) * scale_xy
-    ]), Color("#10151a"))
+        Vector2(1000, 264) * scale_xy, Vector2(1068, 258) * scale_xy,
+        Vector2(1096, 386) * scale_xy, Vector2(1043, 410) * scale_xy, Vector2(985, 370) * scale_xy
+    ]), Color("#101820"))
     draw_colored_polygon(PackedVector2Array([
-        Vector2(1002, 365) * scale_xy, Vector2(1040, 405) * scale_xy,
-        Vector2(980, 555) * scale_xy, Vector2(940, 548) * scale_xy
-    ]), Color("#10151a"))
+        Vector2(1005, 278) * scale_xy, Vector2(1062, 274) * scale_xy,
+        Vector2(1078, 360) * scale_xy, Vector2(1012, 369) * scale_xy
+    ]), Color("#d46a43"))
+    draw_line(Vector2(1014, 287) * scale_xy, Vector2(1065, 340) * scale_xy, Color("#f2c18a", 0.78), 3.0 * radius_scale, true)
     draw_colored_polygon(PackedVector2Array([
-        Vector2(1050, 395) * scale_xy, Vector2(1092, 380) * scale_xy,
-        Vector2(1150, 520) * scale_xy, Vector2(1120, 542) * scale_xy
-    ]), Color("#10151a"))
+        Vector2(1002, 365) * scale_xy, Vector2(1042, 400) * scale_xy,
+        Vector2(978, 552) * scale_xy, Vector2(937, 543) * scale_xy
+    ]), Color("#11191d"))
     draw_colored_polygon(PackedVector2Array([
-        Vector2(1008, 278) * scale_xy, Vector2(965, 330) * scale_xy,
-        Vector2(900, 390) * scale_xy, Vector2(882, 370) * scale_xy
-    ]), Color("#10151a"))
+        Vector2(1050, 389) * scale_xy, Vector2(1092, 377) * scale_xy,
+        Vector2(1150, 514) * scale_xy, Vector2(1120, 540) * scale_xy
+    ]), Color("#11191d"))
+    draw_line(Vector2(945, 545) * scale_xy, Vector2(912, 553) * scale_xy, Color("#e6d9c4"), 10.0 * radius_scale, true)
+    draw_line(Vector2(1120, 540) * scale_xy, Vector2(1160, 545) * scale_xy, Color("#e6d9c4"), 10.0 * radius_scale, true)
     draw_colored_polygon(PackedVector2Array([
-        Vector2(1060, 275) * scale_xy, Vector2(1105, 310) * scale_xy,
+        Vector2(1008, 280) * scale_xy, Vector2(966, 326) * scale_xy,
+        Vector2(900, 388) * scale_xy, Vector2(881, 368) * scale_xy
+    ]), Color("#101820"))
+    draw_colored_polygon(PackedVector2Array([
+        Vector2(1060, 278) * scale_xy, Vector2(1105, 310) * scale_xy,
         Vector2(1165, 345) * scale_xy, Vector2(1150, 365) * scale_xy
-    ]), Color("#10151a"))
+    ]), Color("#101820"))
     draw_circle(Vector2(878, 560) * scale_xy, 17.0 * radius_scale, Color("#f2eee2"))
     draw_circle(Vector2(872, 554) * scale_xy, 4.0 * radius_scale, Color("#1d2830"))
     draw_circle(Vector2(886, 564) * scale_xy, 4.0 * radius_scale, Color("#1d2830"))
+
+    # Grass flecks and restrained vignette for cinematic depth.
+    for i in range(48):
+        var gx := float((i * 83) % 1280)
+        var gy := 650.0 + float((i * 29) % 70)
+        draw_line(Vector2(gx, gy) * scale_xy, Vector2(gx + 5.0, gy - 9.0) * scale_xy, Color(0.66, 0.77, 0.52, 0.22), 1.2 * radius_scale, true)
+    draw_rect(Rect2(Vector2.ZERO, viewport), Color(0.02, 0.04, 0.07, 0.12), false, 26.0 * radius_scale)
     draw_line(Vector2(0, 0) * scale_xy, Vector2(390, 0) * scale_xy, Color("#ffb347"), 8.0 * radius_scale, true)
     draw_line(Vector2(0, 0) * scale_xy, Vector2(0, 250) * scale_xy, Color("#e45b3f"), 8.0 * radius_scale, true)
 
