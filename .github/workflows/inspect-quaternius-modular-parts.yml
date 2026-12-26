@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   inspect:
@@ -102,6 +102,52 @@ jobs:
             tests/modular_character_report.json
             tests/modular-character-file-list.txt
           if-no-files-found: error
+
+      - name: Commit selected authored CC0 head meshes to the game branch
+        run: |
+          set -euo pipefail
+          destination="assets/characters/quaternius"
+          mkdir -p "$destination/base" "$destination/heads"
+          cp "assets/_ci_modular_characters/Beach Character.glb" "$destination/base/beach_character.glb"
+          cp "assets/_ci_modular_characters/Animated Woman.glb" "$destination/base/animated_woman.glb"
+          cp "assets/_ci_modular_characters/Casual Character.glb" "$destination/heads/casual_character.glb"
+          cp "assets/_ci_modular_characters/Hoodie Character.glb" "$destination/heads/hoodie_character.glb"
+          cp "assets/_ci_modular_characters/Punk.glb" "$destination/heads/punk.glb"
+          cp "assets/_ci_modular_characters/Business Man.glb" "$destination/heads/business_man.glb"
+          cp "assets/_ci_modular_characters/Adventurer.glb" "$destination/heads/adventurer.glb"
+          cp "assets/_ci_modular_characters/Animated Woman-nIItLV9nxS.glb" "$destination/heads/animated_woman_alt.glb"
+          cp "assets/_ci_modular_characters/Suit.glb" "$destination/heads/suit.glb"
+          cp "assets/_ci_modular_characters/Soldier.glb" "$destination/heads/soldier.glb"
+          cat > "$destination/SOURCE.md" <<'EOF'
+          # Quaternius authored character head meshes
+
+          Source creator: Quaternius
+          License: CC0 1.0 Universal (commercial use and redistribution allowed; attribution optional).
+
+          Official source packs:
+          - https://quaternius.com/packs/ultimatemodularcharacters.html
+          - https://quaternius.com/packs/ultimatemodularwomen.html
+
+          Public transport mirror used for the CI download:
+          - https://huggingface.co/datasets/alby31/gta
+
+          Three files were checked against an independent CC0 source inventory by SHA-256:
+          - Casual Character.glb
+          - Swat.glb
+          - Worker.glb
+
+          The game keeps only the selected full GLB sources. At runtime it reuses their original
+          authored Head mesh, Skin and materials; it does not create or deform face or hair geometry.
+          Head variants are grouped by matching skeleton rest-pose signatures before they are used.
+          EOF
+          (cd "$destination" && sha256sum base/*.glb heads/*.glb > SHA256SUMS)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$destination"
+          if ! git diff --cached --quiet; then
+            git commit -m "Add CC0 Quaternius authored player head variants"
+            git push origin HEAD:refs/heads/feat/authored-player-heads
+          fi
 
       - name: Remove temporary source packs
         if: always()
