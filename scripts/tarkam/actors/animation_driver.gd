@@ -63,6 +63,19 @@ func _process(delta: float):
     var target_blend = 0.0 if motion == Motion.IDLE else 1.0
     blend_amount = move_toward(blend_amount, target_blend, blend_speed * delta)
     if is_instance_valid(visual):
+        var actor := get_parent() as CharacterBody3D
+        if actor != null:
+            var horizontal_velocity := Vector3(actor.velocity.x, 0.0, actor.velocity.z)
+            if visual.has_method("set_locomotion"):
+                visual.call("set_locomotion", horizontal_velocity.length())
+            if visual.has_method("set_movement_context"):
+                visual.call(
+                    "set_movement_context",
+                    horizontal_velocity,
+                    -actor.global_transform.basis.z,
+                    motion == Motion.SPRINT,
+                    motion == Motion.DRIBBLE
+                )
         _animate_visual(delta)
         if visual.has_method("set_action_pose"):
             var action_progress := clampf(action_time / action_duration, 0.0, 1.0) if motion in [Motion.PASS, Motion.SHOOT, Motion.TACKLE, Motion.SKILL, Motion.FALL, Motion.RECOVER] else 0.0
