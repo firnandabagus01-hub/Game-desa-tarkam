@@ -183,5 +183,6 @@ Do not mark the game complete based only on source changes or a successful GitHu
 - Tes scene tambahan memastikan tombol pergantian pemain memilih rekan outfield valid dan tidak memilih kiper.
 
 
-- Validasi Godot run `51889191867` (#305) berhasil pada 26 Desember 2026. Seluruh langkah CI lulus, termasuk tes scene yang memverifikasi pergantian ke rekan outfield valid dan memastikan kiper tidak dipilih.
-- Catatan audit log run tersebut: proses import GLB headless mengeluarkan `ERROR: Parameter "t" is null.` dan tes scene mengeluarkan `WARNING: ObjectDB instances leaked at exit`. Keduanya tidak menggagalkan workflow karena pemeriksaan log saat ini hanya memfilter error script/pemuatan script. Ini belum boleh dianggap bersih; sumber diagnostik perlu ditelusuri sebelum status audit dinaikkan.
+- Validasi Godot run `51903577138` (#309) berhasil pada 26 Desember 2026; seluruh langkah CI lulus, termasuk tes pergantian pemain yang memilih rekan outfield valid dan tidak memilih kiper.
+- Kebocoran `AudioStreamWAV`/`AudioStreamPlaybackWAV` pada tes scene telah hilang setelah audio sintetis dinonaktifkan khusus pada DisplayServer `headless` dan stream dihentikan/dilepas saat AudioManager keluar dari tree. Audio tetap aktif pada runtime normal Android/desktop.
+- Temuan yang masih terbuka: impor `man-slim.glb` dengan renderer dummy `--headless` tetap mengeluarkan `ERROR: Parameter "t" is null` dari `texture_2d_get`. Impor tetap selesai dan tes lulus, tetapi workflow belum mengklasifikasikan error engine ini sebagai kegagalan; perlu verifikasi melalui renderer grafis non-headless sebelum menyimpulkan aset bebas masalah.
