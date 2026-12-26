@@ -518,7 +518,11 @@ func _detach_kinemiq_skin_binds(root: Node) -> Array[Dictionary]:
             "mesh": mesh,
             "skin": mesh.skin.duplicate() as Skin
         })
-     func _restore_kinemiq_skin_binds(detached: Array[Dictionary],
+        mesh.skin = null
+    return detached
+
+
+func _restore_kinemiq_skin_binds(detached: Array[Dictionary],
         skeleton: Skeleton3D, bone_mapping: Dictionary,
         alias_mapping: Dictionary = {}) -> void:
     if not is_instance_valid(skeleton):
@@ -541,12 +545,8 @@ func _detach_kinemiq_skin_binds(root: Node) -> Array[Dictionary]:
             if target_bone_index < 0:
                 push_error("TARKAM SORE: Skin bind tidak memiliki pasangan pada skeleton tujuan: " + old_name)
                 continue
-            # Use explicit skeleton indices rather than retaining imported
-            # named binds. This avoids stale legacy aliases surviving a GLB
-            # Skin resource restore or a later skeleton reparent.
             remapped_skin.set_bind_bone(bind_index, target_bone_index)
             remapped_skin.set_bind_name(bind_index, "")
-        mesh.skin = remapped_skinname]))
         mesh.skin = remapped_skin
 
 
