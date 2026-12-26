@@ -109,25 +109,66 @@ func _build_surroundings():
     _box(self, "WornSoilNear", Vector3(7, 0.04, 3), Vector3(0, -0.015, 24), materials["soil"])
     _box(self, "WornSoilWest", Vector3(4, 0.04, 12), Vector3(-14, -0.015, 0), materials["soil"])
 
+func _pitch_height(x: float, z: float) -> float:
+    # Gentle, broad village-ground undulation. Keep the playable surface subtle
+    # enough for reliable barefoot foot planting and predictable ball movement.
+    var broad := sin(x * 0.31 + z * 0.12) * 0.018
+    var cross_slope := cos(z * 0.19 - x * 0.08) * 0.012
+    var worn_rut := sin(z * 0.72 + sin(x * 0.43) * 1.4) * 0.006
+    return broad + cross_slope + worn_rut
+
 func _build_pitch() -> void:
+    const GRID_X := 49
+    const GRID_Z := 85
+    const PITCH_WIDTH := 24.0
+    const PITCH_LENGTH := 42.0
+    var vertices := PackedVector3Array()
+    var normals := PackedVector3Array()
+    var indices := PackedInt32Array()
+    for z_index in range(GRID_Z):
+        var z := -PITCH_LENGTH * 0.5 + PITCH_LENGTH * float(z_index) / float(GRID_Z - 1)
+        for x_index in range(GRID_X):
+            var x := -PITCH_WIDTH * 0.5 + PITCH_WIDTH * float(x_index) / float(GRID_X - 1)
+            var h := _pitch_height(x, z)
+            vertices.append(Vector3(x, h, z))
+            var dx := (_pitch_height(x + 0.05, z) - _pitch_height(x - 0.05, z)) / 0.1
+            var dz := (_pitch_height(x, z + 0.05) - _pitch_height(x, z - 0.05)) / 0.1
+            normals.append(Vector3(-dx, 1.0, -dz).normalized())
+    for z_index in range(GRID_Z - 1):
+        for x_index in range(GRID_X - 1):
+            var a := z_index * GRID_X + x_index
+            var b := a + 1
+            var c := a + GRID_X
+            var d := c + 1
+            # Clockwise winding as viewed from above (front faces point upward).
+            indices.append_array(PackedInt32Array([a, c, b, b, c, d]))
+    var arrays := []
+    arrays.resize(Mesh.ARRAY_MAX)
+    arrays[Mesh.ARRAY_VERTEX] = vertices
+    arrays[Mesh.ARRAY_NORMAL] = normals
+    arrays[Mesh.ARRAY_INDEX] = indices
+    var pitch_mesh := ArrayMesh.new()
+    pitch_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+
     var ground := MeshInstance3D.new()
     ground.name = "PackedEarthPitch"
-    var plane := PlaneMesh.new()
-    plane.size = Vector2(24.0, 42.0)
-    ground.mesh = plane
+    ground.mesh = pitch_mesh
     ground.position.y = 0.083
     ground.material_override = _make_earth_material()
     add_child(ground)
+
+    # Use the exact same triangulated height surface for physics, not a flat box.
     var pitch_body := StaticBody3D.new()
     pitch_body.name = "PitchCollision"
     add_child(pitch_body)
     var pitch_collision := CollisionShape3D.new()
-    var pitch_shape := BoxShape3D.new()
-    pitch_shape.size = Vector3(24, 0.16, 42)
+    var pitch_shape := ConcavePolygonShape3D.new()
+    pitch_shape.set_faces(pitch_mesh.get_faces())
     pitch_collision.shape = pitch_shape
+    pitch_collision.position.y = 0.083
     pitch_body.add_child(pitch_collision)
 
-    # Chalk is rubbed into shallow grooves rather than painted as clean stadium lines.
+    # Chalk follows the broad surface contour instead of floating above a plane.
     _earth_line("TouchlineNorth", Vector3(-12, 0, -21), Vector3(12, 0, -21), 0.13)
     _earth_line("TouchlineSouth", Vector3(-12, 0, 21), Vector3(12, 0, 21), 0.13)
     _earth_line("TouchlineWest", Vector3(-12, 0, -21), Vector3(-12, 0, 21), 0.13)
@@ -140,7 +181,7 @@ func _build_pitch() -> void:
     _earth_line("PenaltyEastNorth", Vector3(-6.5, 0, 21), Vector3(-6.5, 0, 14.5), 0.11)
     _earth_line("PenaltyEastFront", Vector3(-6.5, 0, 14.5), Vector3(6.5, 0, 14.5), 0.11)
     _earth_line("PenaltyEastSouth", Vector3(6.5, 0, 14.5), Vector3(6.5, 0, 21), 0.11)
-    _sphere(self, "CenterSpot", 0.12, 0.035, Vector3(0, 0.115, 0), materials["chalk_a"])
+    _sphere(self, "CenterSpot", 0.12, 0.035, Vector3(0, 0.115 + _pitch_height(0, 0), 0), materials["chalk_a"])
 
 func _make_earth_material() -> StandardMaterial3D:
     const MAP_WIDTH := 256
