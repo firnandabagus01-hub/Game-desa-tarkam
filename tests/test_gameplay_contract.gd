@@ -9,8 +9,6 @@ func _initialize() -> void:
 func _run_contract_checks() -> void:
     var game: Variant = MAIN_SCENE.instantiate()
     root.add_child(game)
-    await process_frame
-
     if not is_instance_valid(game.player) or not is_instance_valid(game.ball) or not is_instance_valid(game.camera):
         push_error("TEST FAILED: match scene did not create player, ball and camera")
         quit(1)
@@ -68,6 +66,5 @@ func _run_contract_checks() -> void:
         return
 
     game.queue_free()
-    await process_frame
     print("PASS: landscape, gameplay camera, ball/player collision, pitch scale, 5v5 formation and village environment.")
     quit(0)
