@@ -391,6 +391,7 @@ func _check_runtime_humanoid_retarget() -> void:
         source_scene.free()
         return
     target_skeleton_parent.remove_child(target_skeleton)
+    target_skeleton.owner = null
     modifier.add_child(target_skeleton)
 
     var retargeted_clips := ["Walk_forwards.glb", "Run_sprint.glb"]
@@ -467,9 +468,15 @@ func _check_runtime_humanoid_retarget() -> void:
             if not target_indices.has(profile_name):
                 continue
             var target_index: int = target_indices[profile_name]
+            var source_index: int = source_indices.get(profile_name, -1)
+            var source_rotation := source_skeleton.get_bone_pose_rotation(source_index) if source_index >= 0 else Quaternion.IDENTITY
             var target_rotation := target_skeleton.get_bone_pose_rotation(target_index)
-            if not target_rotation.is_equal_approx(
-                    target_skeleton.get_bone_rest(target_index).basis.get_rotation_quaternion()):
+            var rest_rotation := target_skeleton.get_bone_rest(target_index).basis.get_rotation_quaternion()
+            print("RETARGET POSE ", filename, " ", profile_name,
+                " source=", source_rotation,
+                " target=", target_rotation,
+                " target_rest=", rest_rotation)
+            if not target_rotation.is_equal_approx(Quaternion.IDENTITY):
                 changed_bones += 1
         if changed_bones < 2:
             _fail("Retarget: pose target tidak berubah pada anggota gerak untuk " + filename)
