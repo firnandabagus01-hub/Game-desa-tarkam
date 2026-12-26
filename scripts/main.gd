@@ -26,6 +26,8 @@ var player_animation: TarkamAnimationDriver
 var skill_select: OptionButton
 var title_label: Label
 var hud_buttons: Dictionary = {}
+var hud_touch_buttons: Dictionary = {}
+var match_controls_enabled := false
 var pause_panel: PanelContainer
 var pause_button: Button
 var result_panel: PanelContainer
@@ -570,6 +572,12 @@ func _place_hud_button(caption: String, x: float, y: float, width: float, height
     if button != null:
         button.position = Vector2(x, y)
         button.size = Vector2(width, height)
+    var touch_button: TouchScreenButton = hud_touch_buttons.get(caption)
+    if touch_button != null:
+        touch_button.position = Vector2(x + width * 0.5, y + height * 0.5)
+        var touch_shape := touch_button.shape as CircleShape2D
+        if touch_shape != null:
+            touch_shape.radius = minf(width, height) * 0.50
 
 func add_button(layer: CanvasLayer, caption: String, pos: Vector2, dimensions: Vector2, down: Callable, up: Callable = Callable()):
     var b = Button.new()
@@ -615,6 +623,33 @@ func add_button(layer: CanvasLayer, caption: String, pos: Vector2, dimensions: V
     if up.is_valid():
         b.button_up.connect(up)
 
+    # Standard Control Buttons use emulated mouse clicks and cannot handle
+    # concurrent touch pointers. Keep their visuals, but give Android gameplay
+    # input to a real TouchScreenButton (which supports multi-touch natively).
+    if OS.has_feature("mobile"):
+        b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    var touch_button := TouchScreenButton.new()
+    touch_button.name = caption.replace(" ", "_") + "_Touch"
+    var touch_shape := CircleShape2D.new()
+    touch_shape.radius = minf(dimensions.x, dimensions.y) * 0.50
+    touch_button.shape = touch_shape
+    touch_button.shape_centered = true
+    touch_button.shape_visible = false
+    touch_button.passby_press = false
+    touch_button.position = pos + dimensions * 0.5
+    touch_button.visible = false
+    touch_button.pressed.connect(func() -> void:
+        b.modulate = Color(1.16, 1.16, 1.16, 1.0)
+        down.call()
+    )
+    touch_button.released.connect(func() -> void:
+        b.modulate = Color.WHITE
+        if up.is_valid():
+            up.call()
+    )
+    layer.add_child(touch_button)
+    hud_touch_buttons[caption] = touch_button
+
 func _refresh_control_mode(force := false) -> void:
     control_mode_refresh += get_physics_process_delta_time()
     if not force and control_mode_refresh < 0.12:
@@ -646,6 +681,13 @@ func _refresh_control_mode(force := false) -> void:
         hud_buttons["SPRINT"].visible = true
     if is_instance_valid(skill_select):
         skill_select.visible = control_mode_home
+    _sync_touch_button_visibility()
+
+func _sync_touch_button_visibility() -> void:
+    for caption in hud_touch_buttons:
+        var touch_button: TouchScreenButton = hud_touch_buttons[caption]
+        var visual_button: Button = hud_buttons.get(caption)
+        touch_button.visible = match_controls_enabled and is_instance_valid(visual_button) and visual_button.visible and not visual_button.disabled
 
 func _clear_control_holds() -> void:
     pressure_mode = false
@@ -661,6 +703,7 @@ func _set_match_controls_enabled(enabled: bool) -> void:
         TarkamMatchFlowController.Phase.SECOND_HALF
     ]
     var can_control := enabled and active_phase and restart_countdown <= 0.0
+    match_controls_enabled = can_control
     for button in hud_buttons.values():
         if is_instance_valid(button):
             button.disabled = not can_control
@@ -670,6 +713,7 @@ func _set_match_controls_enabled(enabled: bool) -> void:
         joystick.mouse_filter = Control.MOUSE_FILTER_STOP if can_control else Control.MOUSE_FILTER_IGNORE
         if not can_control:
             joystick.cancel_touch()
+    _sync_touch_button_visibility()
 
 func _on_pressure_down() -> void:
     pressure_mode = true
