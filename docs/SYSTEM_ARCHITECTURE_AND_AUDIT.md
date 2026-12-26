@@ -12,7 +12,7 @@ Dokumen ini menjadi sumber acuan arsitektur dan pemeriksaan. Status tidak boleh 
 - `TarkamMatchManager`, `TarkamMatchRules`, `TarkamAIController`, `TarkamPlayerController`, `TarkamBallController`, dan `TarkamTeamFactory` adalah modul tambahan yang belum menjadi sumber otoritatif bagi pertandingan aktif. Jangan menganggap perilakunya otomatis memengaruhi pertandingan.
 - Banyak sistem aktif masih terpusat dalam `main.gd` (sekitar 73 KB pada audit ini). Ini meningkatkan risiko state ganda dan regresi; pemisahan modul dilakukan bertahap, bukan dengan mengganti prototipe yang sudah berjalan.
 
-## Peta 20 sistem dan status bukti
+## Peta 21 sistem dan status bukti
 
 | # | Sistem | Kontrak perilaku yang wajib | Implementasi aktif yang ditemukan | Status audit |
 |---:|---|---|---|---|
@@ -35,7 +35,8 @@ Dokumen ini menjadi sumber acuan arsitektur dan pemeriksaan. Status tidak boleh 
 | 17 | Audio | Cue sesuai aksi; ambience hidup hanya saat laga; volume tersimpan. | `AudioManager`, menu slider. | Terintegrasi; uji perangkat, lifecycle, dan volume perlu dilakukan. |
 | 18 | Pause/hasil/rematch | Pause menghentikan input/fisika/jam; resume pulihkan state; rematch reset semua state. | Panel pause/hasil dan fungsi main. | Ada jalur utama; tombol kembali ke menu dari pause belum tersedia pada audit. |
 | 19 | Android/performa | Landscape, safe-area, kontrol responsif, FPS/memori stabil. | Godot Compatibility renderer; orientation landscape. | CI tidak membuktikan sentuhan, FPS, panas, atau black screen di perangkat. |
-| 20 | Pengujian/regresi | Setiap kontrak punya tes yang gagal bila perilaku rusak. | Godot headless + SaveManager, animasi, joystick. | Cakupan masih tipis; perlu test formasi, flow, rules, AI, tombol, scene transition. |
+| 20 | Tutorial/cara bermain | Menjelaskan joystick, tombol aksi, pergantian pemain, skill, aturan dan tujuan laga. | Belum ada halaman tutorial khusus; halaman Skill hanya menampilkan nama dan tingkat kesulitan. | BELUM ADA; perlu dibuat setelah kontrak kontrol stabil. |
+| 21 | Pengujian/regresi | Setiap kontrak punya tes yang gagal bila perilaku rusak. | Godot headless + SaveManager, animasi, joystick, dan match flow. | Cakupan masih tipis; perlu test formasi, rules, AI, tombol, dan transisi scene. |
 
 ## Perbaikan audit langsung
 
