@@ -66,3 +66,8 @@ func _draw():
     draw_circle(center, radius, Color(0.8, 0.85, 0.8, 0.22))
     draw_circle(center + knob, 34, Color(0.95, 0.95, 0.95, 0.75))
     draw_arc(center, radius, 0, TAU, 48, Color.WHITE, 2.0)
+
+func cancel_touch() -> void:
+    # Called on pause/focus loss when Android may not deliver a matching release.
+    finger_id = -1
+    reset_axis()
