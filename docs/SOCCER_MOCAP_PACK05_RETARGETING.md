@@ -54,3 +54,26 @@ RetargetModifier3D transfers the parent Skeleton3D pose to child skeletons in mo
 ## Current status
 
 The existing gameplay routing selects the intended action clip names, but those clips are not yet imported into the project's active AnimationPlayer. The existing KinemIQAnimationConverter is explicitly for tracks on the same source rig and must not be used as a cross-skeleton FBX converter. This document records the safe next implementation path; it is not evidence that the FBX animations are integrated.
+
+
+## Runtime source switching refinement
+
+The current player implementation already places the visible target Skeleton3D beneath the KinemIQ source skeleton's RetargetModifier3D. Godot documents that a RetargetModifier3D writes the target pose during the parent skeleton update and overwrites the target's normal mapped pose. Therefore, do not create a second active retarget modifier that writes to the same target.
+
+The safe runtime design is a single-writer source switch:
+1. Preserve the current KinemIQ source scene, its AnimationPlayer, and the existing modifier as the known-good fallback.
+2. Load the Soccer Manny source scene separately and validate its Skeleton3D and AnimationPlayer before changing anything.
+3. Build a candidate humanoid mapping and verify every required profile bone, source bone name, source parent relationship, and target mapping. Do not rename bones in-place unless all affected Skin bindings have been detached and can be restored.
+4. Prepare a Manny RetargetModifier3D with position disabled, rotation enabled, scale disabled, and use_global_pose disabled initially. Its SkeletonProfileHumanoid must map Manny source bone names to the profile's common bone names. BoneMap is the Godot resource intended for this mapping; setting a profile alone does not validate the hierarchy.
+5. Switch ownership only after validation: deactivate the KinemIQ modifier, detach the target skeleton from its old modifier, attach it under the Manny modifier, preserve its global transform, and rebind every skinned mesh's skeleton NodePath. If any step fails, restore the target under the KinemIQ modifier and reactivate KinemIQ.
+6. Reverse the same operation to switch back. Exactly one retarget modifier may own/write the visible target at a time.
+7. Keep physics authoritative for actor translation and ball interaction. Do not apply FBX root translation to the gameplay actor.
+8. Play selected clips only on the Manny AnimationPlayer while the Manny modifier owns the target. Retain procedural action poses when the source is unavailable.
+
+## Important API detail
+
+A SkeletonProfileHumanoid describes the common profile; a BoneMap maps each profile bone name to the actual source Skeleton3D bone name. The mapping and parent-child relationships must be validated independently. With use_global_pose disabled, unmapped source parent transforms are ignored, preferable initially for differently proportioned rigs. Do not enable global-pose retargeting merely to make a partial mapping appear to work.
+
+## Blocked implementation inputs
+
+The seven FBX source files are not currently available as a retrievable repository or Library attachment in this working session. Do not add placeholder FBX files, claim they are imported, or commit a runtime path that cannot resolve. A real importer/retarget test requires the actual licensed source files to be supplied to an authorized private CI job or otherwise made available to the Godot 4.4.1 importer. Never publish the raw source pack as a standalone public repository asset.
