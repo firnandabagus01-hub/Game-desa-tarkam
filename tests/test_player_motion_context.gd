@@ -55,8 +55,25 @@ func _initialize() -> void:
     assert(absf(visual.movement_turn) > 0.9, "Lateral movement must generate a counter-balance response.")
     assert(visual.movement_sprinting and visual.movement_has_ball, "Visual must retain sprint-dribble state.")
 
+    driver.motion = ANIMATION_DRIVER.Motion.IDLE
+    driver.set_motion_from_speed(1.95, false, false)
+    assert(driver.motion == ANIMATION_DRIVER.Motion.WALK, "Low-speed movement must enter walk.")
+    driver.set_motion_from_speed(2.1, false, false)
+    assert(driver.motion == ANIMATION_DRIVER.Motion.WALK, "Walk must persist inside the transition deadband.")
+    driver.set_motion_from_speed(2.3, false, false)
+    assert(driver.motion == ANIMATION_DRIVER.Motion.RUN, "Run must begin above the walk hysteresis threshold.")
+    driver.set_motion_from_speed(1.9, false, false)
+    assert(driver.motion == ANIMATION_DRIVER.Motion.RUN, "Run must persist inside the transition deadband.")
+    driver.set_motion_from_speed(1.7, false, false)
+    assert(driver.motion == ANIMATION_DRIVER.Motion.WALK, "Walk must resume below the run hysteresis threshold.")
+    driver.set_motion_from_speed(0.1, false, false)
+    assert(driver.motion == ANIMATION_DRIVER.Motion.IDLE, "Near-zero movement must return to idle.")
+    driver.set_motion_from_speed(3.5, true, true)
+    assert(driver.motion == ANIMATION_DRIVER.Motion.DRIBBLE, "Possession must retain the dribble loop while sprint is held.")
+
     driver.play_action(ANIMATION_DRIVER.Motion.SHOOT, 0.08)
-    assert(driver.motion == ANIMATION_DRIVER.Motion.SHOOT, "Football action must temporarily override locomotion.")
+    driver.set_motion_from_speed(4.0, false, false)
+    assert(driver.motion == ANIMATION_DRIVER.Motion.SHOOT, "Locomotion updates must not interrupt a football action.")
     driver._process(0.09)
     assert(driver.motion == ANIMATION_DRIVER.Motion.IDLE, "Completed football action must release its animation lock.")
 
