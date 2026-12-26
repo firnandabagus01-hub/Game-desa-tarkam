@@ -12,7 +12,8 @@ func _run_test() -> void:
     skills.elapsed_time = 0.3
     skills.cooldown_time = 1.2
     skills.ball_action_applied = true
-    skills.opponents = [Node3D.new()]
+    var opponent := Node3D.new()
+    skills.opponents = [opponent]
     skills.reset_state()
     if not skills.active_skill.is_empty() or skills.remaining_time != 0.0 or skills.elapsed_time != 0.0:
         push_error("TEST FAILED: active skill timing was not reset")
@@ -22,6 +23,7 @@ func _run_test() -> void:
         push_error("TEST FAILED: skill cooldown/contact/opponents were not reset")
         quit(1)
         return
+    opponent.free()
     skills.free()
     print("PASS: skill controller clears active skill, cooldown, contact and opponent state.")
     quit(0)
