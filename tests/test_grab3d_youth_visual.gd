@@ -55,9 +55,18 @@ func _run_variants() -> void:
         if not _expect(visual.current_head_variant_path.is_empty(), "Grab3D original face/hair must not be replaced by a Quaternius head."):
             return
 
+        var left_leg_index := visual.rigged_skeleton.find_bone("LeftUpperLeg")
+        var pose_before := visual.rigged_skeleton.get_bone_global_pose(left_leg_index)
         visual.set_locomotion(4.2, "run")
         await process_frame
         if not _expect(visual.rigged_animation_player != null and visual.rigged_animation_player.is_playing() and not visual.rigged_animation_name.is_empty(), "Body variant %d must play KinemIQ locomotion after retarget." % body_variant):
+            return
+        visual.rigged_animation_player.advance(0.35)
+        await physics_frame
+        await process_frame
+        var pose_after := visual.rigged_skeleton.get_bone_global_pose(left_leg_index)
+        var pose_delta := pose_before.origin.distance_to(pose_after.origin) + pose_before.basis.get_rotation_quaternion().angle_to(pose_after.basis.get_rotation_quaternion())
+        if not _expect(pose_delta > 0.005, "Body variant %d target skeleton must visibly respond to the retargeted run clip." % body_variant):
             return
         print("GRAB3D BODY VARIANT PASS: ", body_variant, " / ", visual.rigged_body.get_meta("source_path"))
         visual.queue_free()
