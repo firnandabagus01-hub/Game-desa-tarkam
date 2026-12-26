@@ -13,11 +13,11 @@ func _initialize() -> void:
         push_error("TEST FAILED: opposite goal line crossing was not detected")
         quit(1)
         return
-    if not GEOMETRY.is_inside_goal_frame(Vector3(3.29, 0.20, 21.2)):
+    if not GEOMETRY.is_inside_goal_frame(Vector3(3.27, 0.20, 21.2)):
         push_error("TEST FAILED: valid ball center inside goal frame was rejected")
         quit(1)
         return
-    if GEOMETRY.is_inside_goal_frame(Vector3(3.27, 0.20, 21.2)) or GEOMETRY.is_inside_goal_frame(Vector3(0.0, 2.19, 21.2)) or GEOMETRY.is_inside_goal_frame(Vector3(0.0, 0.17, 21.2)):
+    if GEOMETRY.is_inside_goal_frame(Vector3(3.29, 0.20, 21.2)) or GEOMETRY.is_inside_goal_frame(Vector3(0.0, 2.19, 21.2)) or GEOMETRY.is_inside_goal_frame(Vector3(0.0, 0.17, 21.2)):
         push_error("TEST FAILED: ball outside post/crossbar/ground clearance was counted as goal")
         quit(1)
         return
