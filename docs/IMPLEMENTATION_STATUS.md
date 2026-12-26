@@ -21,7 +21,7 @@ This document tracks code integration separately from final runtime verification
 - Match clock, two halves, halftime continuation, pause/resume, winner/draw/loss result screen with personal shots/passes/tackles/skills statistics, and rematch.
 
 ### Players and animation
-- Procedural low-poly humanoid model with head, hair, facial details, torso, arms, legs, shorts, and boots.
+- Jalur karakter GLB humanoid berskeleton sudah diintegrasikan dan diprioritaskan jika file tersedia; satu model yang saat ini terlacak adalah `man-slim.glb` (24 joint, klip Walk/Run, tanpa Idle). Fallback procedural low-poly tetap tersedia.
 - Child, teen, and adult height scaling.
 - Four selectable skin tones and three hairstyle silhouettes are saved per player and applied to the procedural head, face, arms, hands, and legs.
 - Name and jersey metadata from the saved roster.
@@ -71,14 +71,22 @@ This document tracks code integration separately from final runtime verification
 ## Not yet verified
 
 - Runtime launch and touch interaction on the target Infinix Android device.
-- Visual review of the new skin tone and hairstyle choices on the target Android device.
+- Visual review of the rigged GLB, detail wajah tambahan, warna kostum, skin tone, dan hairstyle pada target Android device.
 - Actual touch layout across the device's aspect ratio and safe areas (responsive layout is implemented but still needs device review).
 - Performance, thermal behavior, memory use, and stable frame rate.
 - Ball collision, goal/restart edge cases, and AI behavior during a full match.
 - Generated village crowd ambience and match sound effects are integrated; original menu music remains future work.
-- A production skeletal rig and motion-captured animation set are not yet integrated; current movement is procedural.
+- Integrasi skeletal GLB masih tahap awal: baru satu base mesh generik yang tersedia. Material kostum per tim, tiga varian tubuh tambahan, klip Idle, animasi aksi sepak bola, dan retarget animasi tambahan belum selesai atau belum tervalidasi.
 - Android ARM64 debug APK version 0.1.3 (version code 4) exported successfully with the original app icon. APK signature verification and package metadata validation passed; package ID is `com.palapa.tarkamsore`.
 
 ## Final verification policy
 
 Do not mark the game complete based only on source changes or a successful GitHub commit. Godot 4.4.1 import, script parsing, and headless main-scene runtime have passed on the latest gameplay revision (GitHub Actions run 68). Android ARM64 APK version 0.1.3 has been exported and signature-verified. Final completion still requires installing it and reviewing touch controls, visuals, performance, and a full match on the target Android device.
+
+
+## Audit temuan 2026-12-26
+
+- Dokumentasi README sebelumnya salah menyebut loader sebagai rig 65-bone dengan klip Idle/Walk/Run; aset GLB yang benar-benar terlacak memiliki 24 joint dan hanya Walk/Run. README sudah dikoreksi agar tidak melebih-lebihkan kemampuan.
+- README sebelumnya memuat karakter literal `\\n` sehingga bagian panduan aset tampil sebagai satu baris panjang; struktur Markdown sudah diperbaiki.
+- Status implementasi karakter pada dokumen ini diperbarui agar membedakan satu GLB yang tersedia dari varian dan animasi yang belum selesai.
+- CI yang sukses hanya membuktikan import, parse skrip, headless launch, dan ekspor APK debug; bukan pengujian visual, kontrol sentuh, atau performa perangkat.
