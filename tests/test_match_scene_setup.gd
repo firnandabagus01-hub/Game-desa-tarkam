@@ -53,6 +53,25 @@ func _run_contract() -> void:
         quit(1)
         return
 
+    if not game.ball.contact_monitor or game.ball.max_contacts_reported < 1:
+        push_error("TEST FAILED: ball contact monitoring is not enabled")
+        game.free()
+        quit(1)
+        return
+    game.ball_last_touch_home = false
+    game._on_ball_body_entered(game.home_team[0]["node"])
+    if not game.ball_last_touch_home:
+        push_error("TEST FAILED: physical home-player contact did not update last touch")
+        game.free()
+        quit(1)
+        return
+    game._on_ball_body_entered(game.away_team[0]["node"])
+    if game.ball_last_touch_home:
+        push_error("TEST FAILED: physical away-player contact did not update last touch")
+        game.free()
+        quit(1)
+        return
+
     var first_half_home_z: float = goalkeeper_entry["home"].z
     game._switch_ends_for_second_half()
     if game.home_attack_sign != 1.0 or absf(goalkeeper_entry["home"].z + first_half_home_z) > 0.01:
@@ -69,5 +88,5 @@ func _run_contract() -> void:
         return
 
     game.free()
-    print("PASS: saved goalkeeper role, formation slot, match start spawn and halftime side swap.")
+    print("PASS: roster roles, formation spawn, physical last touch and halftime side swap.")
     quit(0)
