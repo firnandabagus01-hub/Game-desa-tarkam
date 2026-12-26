@@ -71,11 +71,33 @@ func _inspect_model(path: String) -> void:
             for surface_index in range(mesh_instance.mesh.get_surface_count()):
                 var material := mesh_instance.mesh.surface_get_material(surface_index)
                 materials.append(material.resource_name if material != null else "none")
+        var used_skin_bones: Array[String] = []
+        if mesh_instance.skin != null and mesh_instance.mesh != null:
+            var used_bind_indices: Dictionary = {}
+            for surface_index in range(mesh_instance.mesh.get_surface_count()):
+                var arrays := mesh_instance.mesh.surface_get_arrays(surface_index)
+                if arrays.size() <= Mesh.ARRAY_WEIGHTS:
+                    continue
+                var bone_indices := arrays[Mesh.ARRAY_BONES] as PackedInt32Array
+                var bone_weights := arrays[Mesh.ARRAY_WEIGHTS] as PackedFloat32Array
+                var sample_count := mini(bone_indices.size(), bone_weights.size())
+                for weight_index in range(sample_count):
+                    if bone_weights[weight_index] > 0.001:
+                        used_bind_indices[int(bone_indices[weight_index])] = true
+            for bind_index in used_bind_indices:
+                used_skin_bones.append(str(mesh_instance.skin.get_bind_name(int(bind_index))))
+            used_skin_bones.sort()
+        var mesh_resource_name: String = mesh_instance.mesh.resource_name if mesh_instance.mesh != null else "none"
         mesh_data.append({
             "node": str(mesh_instance.get_path()),
-            "mesh": mesh_instance.mesh.resource_name if mesh_instance.mesh != null else "none",
+            "mesh": mesh_resource_name,
+            "is_head_mesh": mesh_resource_name.to_lower().contains("_head"),
             "skinned": mesh_instance.skin != null,
             "skeleton_path": str(mesh_instance.skeleton),
+            "used_skin_bones": used_skin_bones,
+            "local_position": [mesh_instance.position.x, mesh_instance.position.y, mesh_instance.position.z],
+            "local_rotation_degrees": [mesh_instance.rotation_degrees.x, mesh_instance.rotation_degrees.y, mesh_instance.rotation_degrees.z],
+            "local_scale": [mesh_instance.scale.x, mesh_instance.scale.y, mesh_instance.scale.z],
             "materials": materials
         })
     var skeleton_data: Array[Dictionary] = []
