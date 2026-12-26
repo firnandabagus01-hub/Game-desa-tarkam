@@ -162,6 +162,14 @@ func _run_contract() -> void:
     game.restart_countdown = 0.0
     game._finish_restart()
     game.ball.freeze = true
+    var previous_controlled_player: CharacterBody3D = game.player
+    game._switch_player()
+    if game.player == previous_controlled_player or game.player.get_meta("keeper", false) or game.player.get_node_or_null("AnimationDriver") == null or game.player.get_node_or_null("SkillController") == null:
+        push_error("TEST FAILED: player switch did not select a valid outfield teammate")
+        game.free()
+        quit(1)
+        return
+
     # A controlled player with the ball should make teammates spread out;
     # when possession is lost, one home AI should take the defensive chase.
     game.ball_last_touch_home = true
