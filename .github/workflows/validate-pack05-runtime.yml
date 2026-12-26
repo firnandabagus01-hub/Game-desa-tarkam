@@ -83,6 +83,7 @@ jobs:
         run: |
           set -o pipefail
           godot --headless --audio-driver Dummy --path . --script tests/test_pack05_runtime_retarget.gd 2>&1 | tee "${RUNNER_TEMP}/pack05-runtime.log"
+          if grep -F "couldn't resolve track" "${RUNNER_TEMP}/pack05-runtime.log"; then exit 1; fi
           grep -F "PACK05 RUNTIME PASS: all seven clips retargeted onto man-slim and restored the KinemIQ locomotion source" "${RUNNER_TEMP}/pack05-runtime.log"
 
       - name: Remove private source assets
@@ -90,5 +91,6 @@ jobs:
         run: |
           rm -rf assets/_ci_mocap_pack05
           rm -f "${RUNNER_TEMP}/Tarkam-Soccer-Mocap-Evaluation.zip"
+
 
 
