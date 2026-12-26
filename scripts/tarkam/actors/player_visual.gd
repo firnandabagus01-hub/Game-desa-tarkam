@@ -280,31 +280,79 @@ func _apply_rigged_appearance() -> void:
     var hair_tint: Color = [Color("#100e0d"), Color("#211712"), Color("#302018")][hair_style_index]
     _apply_rigged_materials_recursive(rigged_body, hair_tint)
 
-func _apply_rigged_materials_recursive(node: Node, hair_tint: Color) -> void:
+func _apply_rigged_materials_recursive(node: Node, _hair_tint: Color) -> void:
     if node is MeshInstance3D:
         var mesh_instance := node as MeshInstance3D
         if mesh_instance.mesh != null:
             for surface in range(mesh_instance.mesh.get_surface_count()):
-                var source_material := mesh_instance.get_active_material(surface)
-                if source_material == null:
+                var existing_override := mesh_instance.get_surface_override_material(surface)
+                if existing_override is ShaderMaterial and existing_override.get_meta("tarkam_atlas_recolor", false):
+                    (existing_override as ShaderMaterial).set_shader_parameter("team_color", shirt_color)
                     continue
-                var material_key := source_material.resource_name.to_lower()
-                var tint := Color.WHITE
-                var should_tint := true
-                if material_key.contains("skin"):
-                    tint = skin_color
-                elif material_key.contains("hair"):
-                    tint = hair_tint
-                elif material_key.contains("base") or material_key.contains("cloth") or material_key.contains("shirt"):
-                    tint = shirt_color
-                else:
-                    should_tint = false
-                if should_tint and source_material is StandardMaterial3D:
-                    var material_copy := (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
-                    material_copy.albedo_color = tint
-                    mesh_instance.set_surface_override_material(surface, material_copy)
+
+                var source_material := mesh_instance.mesh.surface_get_material(surface)
+                if source_material == null:
+                    source_material = mesh_instance.get_active_material(surface)
+                if not source_material is StandardMaterial3D:
+                    continue
+
+                var standard := source_material as StandardMaterial3D
+                if standard.albedo_texture == null:
+                    continue
+
+                var shader := Shader.new()
+                shader.code = """
+shader_type spatial;
+
+uniform sampler2D base_color_texture : source_color, filter_linear_mipmap, repeat_enable;
+uniform vec4 team_color : source_color = vec4(0.08, 0.28, 0.92, 1.0);
+uniform sampler2D normal_texture : hint_normal, filter_linear_mipmap, repeat_enable;
+uniform bool use_normal_texture = false;
+uniform float normal_depth = 1.0;
+uniform float material_roughness : hint_range(0.0, 1.0) = 0.82;
+uniform float material_metallic : hint_range(0.0, 1.0) = 0.0;
+
+void fragment() {
+    vec4 texel = texture(base_color_texture, UV);
+    vec3 source_color = texel.rgb;
+    float brightest = max(source_color.r, max(source_color.g, source_color.b));
+    float darkest = min(source_color.r, min(source_color.g, source_color.b));
+    float saturation = (brightest - darkest) / max(brightest, 0.001);
+    float luminance = dot(source_color, vec3(0.2126, 0.7152, 0.0722));
+
+    // The source atlas uses warm/saturated colors for skin and brown hair,
+    // dark low-luminance colors for shorts, and neutral mid-light gray for shirts.
+    float neutral_fabric = 1.0 - smoothstep(0.10, 0.22, saturation);
+    float shirt_value = smoothstep(0.24, 0.36, luminance)
+        * (1.0 - smoothstep(0.78, 0.90, luminance));
+    float shirt_mask = clamp(neutral_fabric * shirt_value, 0.0, 1.0);
+
+    vec3 shaded_team_color = team_color.rgb * (0.50 + luminance * 0.95);
+    ALBEDO = mix(source_color, shaded_team_color, shirt_mask);
+    ALPHA = texel.a;
+    ROUGHNESS = material_roughness;
+    METALLIC = material_metallic;
+    if (use_normal_texture) {
+        NORMAL_MAP = texture(normal_texture, UV).rgb;
+        NORMAL_MAP_DEPTH = normal_depth;
+    }
+}
+"""
+                var recolor_material := ShaderMaterial.new()
+                recolor_material.shader = shader
+                recolor_material.set_meta("tarkam_atlas_recolor", true)
+                recolor_material.set_shader_parameter("base_color_texture", standard.albedo_texture)
+                recolor_material.set_shader_parameter("team_color", shirt_color)
+                recolor_material.set_shader_parameter("material_roughness", standard.roughness)
+                recolor_material.set_shader_parameter("material_metallic", standard.metallic)
+                recolor_material.set_shader_parameter("use_normal_texture", standard.normal_enabled and standard.normal_texture != null)
+                if standard.normal_texture != null:
+                    recolor_material.set_shader_parameter("normal_texture", standard.normal_texture)
+                    recolor_material.set_shader_parameter("normal_depth", standard.normal_scale)
+                mesh_instance.set_surface_override_material(surface, recolor_material)
+
     for child in node.get_children():
-        _apply_rigged_materials_recursive(child, hair_tint)
+        _apply_rigged_materials_recursive(child, _hair_tint)
 
 func _make_material(tint: Color) -> StandardMaterial3D:
     var material := StandardMaterial3D.new()
