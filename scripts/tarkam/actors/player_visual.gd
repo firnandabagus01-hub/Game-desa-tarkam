@@ -346,8 +346,7 @@ func _hold_rigged_idle_pose() -> void:
     var idle_clip := _find_animation_name(PackedStringArray(["Idle"]))
     if not idle_clip.is_empty():
         _play_rigged_animation(PackedStringArray(["Idle"]), 0.0)
-        rigged_animation_player.seek(0.0, true)
-        rigged_animation_player.pause()
+        rigged_animation_player.speed_scale = 0.52
         return
 
     # This GLB has Walk and Run but no Idle. Hold the first Walk frame.
@@ -672,6 +671,8 @@ func _get_kinemiq_animation_library(skeleton_path: NodePath,
                     track_index,
                     NodePath("%s:%s" % [str(old_path.get_concatenated_names()), profile_name])
                 )
+        if animation_name in ["Idle", "Walk", "Run", "Jog", "Sprint"]:
+            converted.loop_mode = Animation.LOOP_LINEAR
         if library.add_animation(str(animation_name), converted) != OK:
             push_warning("TARKAM SORE: gagal menambahkan clip " + str(animation_name))
             return null
