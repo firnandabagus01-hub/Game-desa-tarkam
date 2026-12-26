@@ -82,3 +82,10 @@ jobs:
           set -o pipefail
           timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_kinemiq_idle_pose.gd 2>&1 | tee /tmp/kinemiq-idle-pose.log
           grep -F "KINEMIQ SKELETAL IDLE POSE PASS" /tmp/kinemiq-idle-pose.log
+
+      - name: Test mirrored lateral footwork poses
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_lateral_footwork_pose.gd 2>&1 | tee /tmp/lateral-footwork-pose.log
+          grep -F "LATERAL FOOTWORK POSE PASS" /tmp/lateral-footwork-pose.log
