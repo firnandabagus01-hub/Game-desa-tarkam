@@ -94,12 +94,7 @@ func _run() -> void:
     report.append({
         "file": "man-slim.glb",
         "mesh_nodes": base_mesh_report,
-        "skeletons": base_skeletons.map(func(s: Skeleton3D) -> Dictionary:
-            var names: Array[String] = []
-            for bone_index in range(s.get_bone_count()):
-                names.append(s.get_bone_name(bone_index))
-            return {"name": s.name, "bone_count": s.get_bone_count(), "bone_names": names}
-        )
+        "skeletons": base_skeletons.map(_skeleton_data)
     })
     base_instance.free()
 
@@ -122,3 +117,13 @@ func _collect(node: Node, meshes: Array[MeshInstance3D], skeletons: Array[Skelet
         players.append(node)
     for child in node.get_children():
         _collect(child, meshes, skeletons, players)
+
+func _skeleton_data(skeleton: Skeleton3D) -> Dictionary:
+    var names: Array[String] = []
+    for bone_index in range(skeleton.get_bone_count()):
+        names.append(skeleton.get_bone_name(bone_index))
+    return {
+        "name": skeleton.name,
+        "bone_count": skeleton.get_bone_count(),
+        "bone_names": names
+    }
