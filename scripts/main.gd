@@ -588,7 +588,7 @@ func _on_lofted_pass() -> void:
         var teammate: CharacterBody3D = entry["node"]
         if teammate == player or teammate.get_meta("keeper", false):
             continue
-        var forward_progress := player.global_position.z - teammate.global_position.z
+        var forward_progress := (teammate.global_position.z - player.global_position.z) * home_attack_sign
         var separation := player.global_position.distance_to(teammate.global_position)
         if separation < 2.0 or separation > 18.0:
             continue
