@@ -957,7 +957,7 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
             target.z = clampf(target.z, -19.0, 19.0)
         elif ball_last_touch_home == chasing_team:
             # Teammates without the ball create forward and diagonal passing options.
-            # Home-side players attack toward -Z; away-side players attack toward +Z.
+            # The attack direction follows the active half; teams exchange ends at halftime.
             var attack_sign := home_attack_sign if chasing_team else -home_attack_sign
             # Preserve each player's natural lane while shifting the support shape
             # toward the ball; stagger depth so runners do not form one flat line.
