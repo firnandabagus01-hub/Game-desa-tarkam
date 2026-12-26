@@ -233,7 +233,8 @@ func _earth_line(label: String, from: Vector3, to: Vector3, width: float) -> voi
     var length := delta.length()
     var midpoint := (from + to) * 0.5
     var angle := atan2(delta.x, delta.z)
-    var groove := _box(self, label + "_DugGroove", Vector3(width + 0.08, 0.018, length), Vector3(midpoint.x, 0.094, midpoint.z), materials["groove"])
+    var groove_y := 0.083 + _pitch_height(midpoint.x, midpoint.z) + 0.009
+    var groove := _box(self, label + "_DugGroove", Vector3(width + 0.08, 0.018, length), Vector3(midpoint.x, groove_y, midpoint.z), materials["groove"])
     groove.rotation.y = angle
     var pieces := maxi(2, int(length / 0.75))
     for i in range(pieces):
@@ -243,7 +244,8 @@ func _earth_line(label: String, from: Vector3, to: Vector3, width: float) -> voi
         var p := from.lerp(to, t)
         var paint_width := width * (0.58 + 0.28 * sin(float(i) * 1.7))
         var paint_length := length / float(pieces) * 0.68
-        var paint := _box(self, label + "_Chalk_%02d" % i, Vector3(paint_width, 0.012, paint_length), Vector3(p.x, 0.106, p.z), materials["chalk_a"] if i % 3 != 1 else materials["chalk_b"])
+        var paint_y := 0.083 + _pitch_height(p.x, p.z) + 0.019
+        var paint := _box(self, label + "_Chalk_%02d" % i, Vector3(paint_width, 0.012, paint_length), Vector3(p.x, paint_y, p.z), materials["chalk_a"] if i % 3 != 1 else materials["chalk_b"])
         paint.rotation.y = angle
 
 func _earth_ring(label: String, radius: float, y: float) -> void:
