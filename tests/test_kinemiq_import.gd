@@ -23,6 +23,7 @@ func _run() -> void:
         _check_gltf(clip, false)
     _check_converted_animation_playback()
     _check_target_body_topology()
+    _check_humanoid_bone_maps()
 
     if failures == 0:
         print("PASS: KinemIQ mannequin, six clips, and bone-track topology imported.")
@@ -356,3 +357,93 @@ func _check_target_body_topology() -> void:
     if target_names.size() < 20:
         _fail("Target body: jumlah tulang man-slim kurang dari 20")
     instance.free()
+
+
+func _check_humanoid_bone_maps() -> void:
+    print("--- HUMANOID PROFILE BONE MAPS ---")
+    var profile := SkeletonProfileHumanoid.new()
+    var source_map := BoneMap.new()
+    source_map.profile = profile
+    var target_map := BoneMap.new()
+    target_map.profile = profile
+
+    var source_mapping := {
+        "Root": "root",
+        "Hips": "pelvis",
+        "Spine": "spine_01",
+        "Chest": "spine_02",
+        "UpperChest": "spine_03",
+        "Neck": "neck_01",
+        "Head": "Head",
+        "LeftShoulder": "clavicle_l",
+        "LeftUpperArm": "upperarm_l",
+        "LeftLowerArm": "lowerarm_l",
+        "LeftHand": "hand_l",
+        "RightShoulder": "clavicle_r",
+        "RightUpperArm": "upperarm_r",
+        "RightLowerArm": "lowerarm_r",
+        "RightHand": "hand_r",
+        "LeftUpperLeg": "thigh_l",
+        "LeftLowerLeg": "calf_l",
+        "LeftFoot": "foot_l",
+        "LeftToes": "ball_l",
+        "RightUpperLeg": "thigh_r",
+        "RightLowerLeg": "calf_r",
+        "RightFoot": "foot_r",
+        "RightToes": "ball_r"
+    }
+    var target_mapping := {
+        "Hips": "Hips",
+        "Spine": "Spine",
+        "Chest": "Spine01",
+        "UpperChest": "Spine02",
+        "Neck": "neck",
+        "Head": "Head",
+        "LeftShoulder": "LeftShoulder",
+        "LeftUpperArm": "LeftArm",
+        "LeftLowerArm": "LeftForeArm",
+        "LeftHand": "LeftHand",
+        "RightShoulder": "RightShoulder",
+        "RightUpperArm": "RightArm",
+        "RightLowerArm": "RightForeArm",
+        "RightHand": "RightHand",
+        "LeftUpperLeg": "LeftUpLeg",
+        "LeftLowerLeg": "LeftLeg",
+        "LeftFoot": "LeftFoot",
+        "LeftToes": "LeftToeBase",
+        "RightUpperLeg": "RightUpLeg",
+        "RightLowerLeg": "RightLeg",
+        "RightFoot": "RightFoot",
+        "RightToes": "RightToeBase"
+    }
+
+    var mapped_count := 0
+    for profile_name in source_mapping:
+        var profile_index := profile.find_bone(profile_name)
+        if profile_index < 0:
+            _fail("Humanoid profile tidak mengenali source slot: " + profile_name)
+            continue
+        var source_name: String = source_mapping[profile_name]
+        if not mannequin_bone_names.has(_normalize_bone_name(source_name)):
+            _fail("Source mapping menunjuk tulang yang tidak ada: " + source_name)
+            continue
+        source_map.set_skeleton_bone_name(profile_name, source_name)
+        var target_name: String = target_mapping.get(profile_name, "")
+        if target_name.is_empty():
+            continue
+        target_map.set_skeleton_bone_name(profile_name, target_name)
+        if source_map.get_skeleton_bone_name(profile_name) != source_name:
+            _fail("Source BoneMap gagal menyimpan slot " + profile_name)
+            continue
+        if target_map.get_skeleton_bone_name(profile_name) != target_name:
+            _fail("Target BoneMap gagal menyimpan slot " + profile_name)
+            continue
+        mapped_count += 1
+
+    print("Humanoid profile slots: ", profile.bone_size)
+    print("Verified paired source/target slots: ", mapped_count)
+    if mapped_count < 20:
+        _fail("Humanoid BoneMap: pasangan source/target terverifikasi kurang dari 20")
+    else:
+        print("PASS: explicit KinemIQ-to-man-slim humanoid BoneMaps verified (",
+            mapped_count, " slots).")
