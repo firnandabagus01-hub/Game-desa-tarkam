@@ -91,14 +91,26 @@ def render_candidate(mesh_obj, armature, output_path, view_sign):
         if obj.type in {"CAMERA", "LIGHT"}:
             bpy.data.objects.remove(obj, do_unlink=True)
 
-    bounds = mesh_obj.dimensions
-    center = mesh_obj.matrix_world.translation.copy()
-    size = max(bounds.x, bounds.y, bounds.z, 1.0)
+    world_corners = [mesh_obj.matrix_world @ Vector(corner) for corner in mesh_obj.bound_box]
+    minimum = Vector((
+        min(point.x for point in world_corners),
+        min(point.y for point in world_corners),
+        min(point.z for point in world_corners),
+    ))
+    maximum = Vector((
+        max(point.x for point in world_corners),
+        max(point.y for point in world_corners),
+        max(point.z for point in world_corners),
+    ))
+    center = (minimum + maximum) * 0.5
+    size = max((maximum - minimum).x, (maximum - minimum).y, (maximum - minimum).z, 1.0)
     camera_data = bpy.data.cameras.new("CandidatePreviewCamera")
     camera = bpy.data.objects.new("CandidatePreviewCamera", camera_data)
     scene.collection.objects.link(camera)
     camera.location = center + Vector((0.0, float(view_sign) * size * 2.8, size * 0.12))
     camera_data.type = "ORTHO"
+    camera_data.clip_start = 0.01
+    camera_data.clip_end = size * 12.0
     camera_data.ortho_scale = size * 1.55
     direction = center - camera.location
     camera.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
