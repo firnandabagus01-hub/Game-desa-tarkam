@@ -24,7 +24,7 @@ func _run() -> void:
     _check_converted_animation_playback()
     _check_target_body_topology()
     _check_humanoid_bone_maps()
-    _check_runtime_humanoid_retarget()
+    await _check_runtime_humanoid_retarget()
 
     if failures == 0:
         print("PASS: KinemIQ mannequin, six clips, and bone-track topology imported.")
