@@ -53,6 +53,9 @@ func _initialize() -> void:
     var visual = PLAYER_VISUAL.new()
     visual.set_movement_context(Vector3(3.5, 0.0, 0.0), Vector3(0.0, 0.0, -1.0), true, true)
     assert(absf(visual.movement_turn) > 0.9, "Lateral movement must generate a counter-balance response.")
+    assert(visual.movement_lateral > 0.9, "Rightward movement must select a right-footwork pose.")
+    visual.set_movement_context(Vector3(-3.5, 0.0, 0.0), Vector3(0.0, 0.0, -1.0), true, true)
+    assert(visual.movement_lateral < -0.9, "Leftward movement must select the mirrored left-footwork pose.")
     assert(visual.movement_sprinting and visual.movement_has_ball, "Visual must retain sprint-dribble state.")
 
     driver.motion = ANIMATION_DRIVER.Motion.IDLE
