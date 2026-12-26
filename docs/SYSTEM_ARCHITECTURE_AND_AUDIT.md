@@ -60,6 +60,7 @@ Dokumen ini menjadi sumber acuan arsitektur dan pemeriksaan. Status tidak boleh 
 - Modul AI/player/ball controller tambahan tidak otomatis memengaruhi game aktif karena AI utama berjalan di `main.gd`.
 - Kontrol aksi punya tes koneksi handler, mode serang/bertahan, release tombol tahan, dan overlap tombol; sentuhan Android, safe-area, dan kamera multi-touch tetap belum terbukti.
 - AI kini punya tes chaser, spacing terhadap pemain terkendali, dan kick saat menjadi chaser; metrik jarak pemain, marking, penumpukan formasi, dan pemilihan oper/tembak masih perlu skenario deterministik.
+- Aturan pertandingan masih versi sederhana: offside, foul, free kick, penalty, kartu, dan wasit belum diimplementasikan.
 - Model GLB aktif hanya satu model dasar dengan Walk/Run; tidak ada klip Idle skeletal asli. Sepatu, material jersey terpisah, variasi model dan animasi aksi authored masih perlu dikerjakan.
 - Kiper masih menggunakan penyelamatan prosedural; belum ada tangkapan tangan/animasi dive skeletal yang memadai.
 - Aturan bola keluar/gol memakai geometri koordinat dengan tes penuh-bola, tiang/mistar, dan garis samping; skenario restart corner/goal kick serta last-touch pada skenario pertandingan masih perlu regression test.
