@@ -6,9 +6,13 @@ var finger_id := -1
 var axis := Vector2.ZERO
 var knob := Vector2.ZERO
 var radius := 68.0
+var deadzone := 0.12
 
 func _ready():
     custom_minimum_size = Vector2(180, 180)
+    radius = minf(size.x, size.y) * 0.40
+    mouse_filter = Control.MOUSE_FILTER_STOP
+    focus_mode = Control.FOCUS_NONE
     queue_redraw()
 
 func _gui_input(event):
@@ -37,7 +41,13 @@ func update_axis(pos: Vector2):
     if offset.length() > radius:
         offset = offset.normalized() * radius
     knob = offset
-    axis = offset / radius
+    var normalized_offset := offset / maxf(radius, 1.0)
+    var magnitude := normalized_offset.length()
+    if magnitude <= deadzone:
+        axis = Vector2.ZERO
+    else:
+        var remapped_strength := (magnitude - deadzone) / (1.0 - deadzone)
+        axis = normalized_offset.normalized() * clampf(remapped_strength, 0.0, 1.0)
     moved.emit(axis)
     queue_redraw()
 
