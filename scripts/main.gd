@@ -145,9 +145,14 @@ func make_player():
 func make_ball():
     ball = RigidBody3D.new()
     ball.position = Vector3(0, 0.20, 5)
-    ball.mass = 0.45
+    ball.mass = 0.43
     ball.linear_damp = 0.5
     ball.angular_damp = 0.5
+    ball.continuous_cd = true
+    var ball_physics_material := PhysicsMaterial.new()
+    ball_physics_material.friction = 0.65
+    ball_physics_material.bounce = 0.22
+    ball.physics_material_override = ball_physics_material
     # Player bodies live on layer 2; include that layer so the ball has
     # real body contact instead of passing through footballers.
     ball.collision_layer = 1
@@ -156,15 +161,15 @@ func make_ball():
 
     var visual = MeshInstance3D.new()
     var sphere = SphereMesh.new()
-    sphere.radius = 0.12
-    sphere.height = 0.24
+    sphere.radius = 0.11
+    sphere.height = 0.22
     visual.mesh = sphere
     visual.material_override = material(Color.WHITE)
     ball.add_child(visual)
 
     var collision = CollisionShape3D.new()
     var shape = SphereShape3D.new()
-    shape.radius = 0.12
+    shape.radius = 0.11
     collision.shape = shape
     ball.add_child(collision)
 
