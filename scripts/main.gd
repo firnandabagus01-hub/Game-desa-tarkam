@@ -1295,11 +1295,11 @@ func check_goal():
             game_message = "GOL!"
             _reset_for_kickoff(not home_scored)
         else:
-            var crossed_home_end := position.z * home_attack_sign > 0.0
+            var crossed_away_end := position.z * home_attack_sign > 0.0
             var restart_position: Vector3
             var awarded_home: bool
             var kind: String
-            if crossed_home_end:
+            if crossed_away_end:
                 if ball_last_touch_home:
                     kind = "TENDANGAN GAWANG"
                     awarded_home = false
