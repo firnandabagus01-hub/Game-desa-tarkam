@@ -170,6 +170,32 @@ func _run_contract() -> void:
         quit(1)
         return
 
+    # Keeper threat contract: both teams must read shots moving toward their own goal,
+    # clear the ball away, and correctly update the last-touch team.
+    game.set_physics_process(false)
+    game.ball.freeze = false
+    var home_keeper: CharacterBody3D = goalkeeper_entry["node"]
+    game.ball.global_position = Vector3(home_keeper.global_position.x, 0.55, float(goalkeeper_entry["home"].z) - 2.0)
+    game.ball.linear_velocity = Vector3(0.0, 0.0, 5.0)
+    game.move_ai(game.home_team, true, 0.016)
+    if game.ball.linear_velocity.z > -5.0 or not game.ball_last_touch_home:
+        push_error("TEST FAILED: home goalkeeper did not clear a shot toward its goal")
+        game.free()
+        quit(1)
+        return
+
+    var away_keeper_entry: Dictionary = game.away_team[0]
+    var away_keeper: CharacterBody3D = away_keeper_entry["node"]
+    game.ball.global_position = Vector3(away_keeper.global_position.x, 0.55, float(away_keeper_entry["home"].z) + 2.0)
+    game.ball.linear_velocity = Vector3(0.0, 0.0, -5.0)
+    game.move_ai(game.away_team, false, 0.016)
+    if game.ball.linear_velocity.z < 5.0 or game.ball_last_touch_home:
+        push_error("TEST FAILED: away goalkeeper did not clear a shot toward its goal")
+        game.free()
+        quit(1)
+        return
+    game.set_physics_process(true)
+
     # A controlled player with the ball should make teammates spread out;
     # when possession is lost, one home AI should take the defensive chase.
     game.ball_last_touch_home = true
