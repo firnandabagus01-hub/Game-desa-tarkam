@@ -183,6 +183,8 @@ Do not mark the game complete based only on source changes or a successful GitHu
 - Tes scene tambahan memastikan tombol pergantian pemain memilih rekan outfield valid dan tidak memilih kiper.
 
 
-- Validasi Godot run `51903577138` (#309) berhasil pada 26 Desember 2026; seluruh langkah CI lulus, termasuk tes pergantian pemain yang memilih rekan outfield valid dan tidak memilih kiper.
+- Validasi Godot run `51903773687` (#311) berhasil pada 26 Desember 2026; seluruh langkah CI lulus, termasuk tes pergantian pemain serta penyelamatan kiper home dan away terhadap tembakan yang menuju gawang masing-masing.
 - Kebocoran `AudioStreamWAV`/`AudioStreamPlaybackWAV` pada tes scene telah hilang setelah audio sintetis dinonaktifkan khusus pada DisplayServer `headless` dan stream dihentikan/dilepas saat AudioManager keluar dari tree. Audio tetap aktif pada runtime normal Android/desktop.
 - Temuan yang masih terbuka: impor `man-slim.glb` dengan renderer dummy `--headless` tetap mengeluarkan `ERROR: Parameter "t" is null` dari `texture_2d_get`. Impor tetap selesai dan tes lulus, tetapi workflow belum mengklasifikasikan error engine ini sebagai kegagalan; perlu verifikasi melalui renderer grafis non-headless sebelum menyimpulkan aset bebas masalah.
+
+- Tes deterministik tambahan memicu tembakan ke kedua gawang, memverifikasi kiper mengalihkan bola menjauh dari gawang dan memperbarui last-touch ke tim yang benar. Penyelamatan masih prosedural melalui perubahan kecepatan bola, bukan tangkapan/defleksi berbasis kontak fisik.
