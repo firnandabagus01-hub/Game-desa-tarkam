@@ -33,7 +33,7 @@ var motion_intensity := 0.0
 var jersey_number_front: Label3D
 var jersey_number_back: Label3D
 
-# Production path: authored skinned humanoid GLB. No procedural character or hair geometry.
+# Production path: imported skinned humanoid GLB; face and hair variants must be authored mesh assets.
 var rigged_body: Node3D
 var rigged_animation_player: AnimationPlayer
 var rigged_model_active := false
