@@ -568,8 +568,8 @@ func _check_production_player_visual_retarget() -> void:
             var source_bone_index := face_mesh.skin.get_bind_bone(bind_index)
             if source_bone_index < 0 or source_bone_index >= visual.kinemiq_source_skeleton.get_bone_count():
                 _fail("Production visual: face Skin bind index di luar source skeleton: " + face_mesh.name)
-            if not face_mesh.skin.get_bind_name(bind_index).is_empty():
-                _fail("Production visual: legacy face Skin bind name masih tersimpan: " + face_mesh.name)
+            if face_mesh.skin.get_bind_name(bind_index) != visual.kinemiq_source_skeleton.get_bone_name(source_bone_index):
+                _fail("Production visual: face Skin bind name tidak cocok dengan source skeleton: " + face_mesh.name)
     if source_meshes.size() != 2 or not retained_face_parts.has("Eyes") or not retained_face_parts.has("Eyebrows"):
         _fail("Production visual: hanya mesh wajah authored Eyes dan Eyebrows yang boleh dipertahankan; ditemukan %s" % str(retained_face_parts.keys()))
     if visual.rigged_skeleton.find_child("FaceDetailAttachment", true, false) != null:
@@ -586,8 +586,9 @@ func _check_production_player_visual_retarget() -> void:
                 var target_bone_index := mesh.skin.get_bind_bone(bind_index)
                 if target_bone_index < 0 or target_bone_index >= visual.rigged_skeleton.get_bone_count():
                     _fail("Production visual: target Skin bind index di luar skeleton: " + mesh.name)
-                if not mesh.skin.get_bind_name(bind_index).is_empty():
-                    _fail("Production visual: legacy target Skin bind name masih tersimpan: " + mesh.name)
+                if target_bone_index >= 0 and target_bone_index < visual.rigged_skeleton.get_bone_count():
+                    if mesh.skin.get_bind_name(bind_index) != visual.rigged_skeleton.get_bone_name(target_bone_index):
+                        _fail("Production visual: target Skin bind name tidak cocok dengan target skeleton: " + mesh.name)
         if mesh.mesh != null and mesh.mesh.get_surface_count() > 0:
             if mesh.get_surface_override_material(0) is ShaderMaterial:
                 recolored_meshes += 1
