@@ -2082,10 +2082,23 @@ func _physics_process(_delta):
     if direction.length() > 1:
         direction = direction.normalized()
 
-    var player_speed = 5.0 if not sprinting else 8.0
+    var ball_distance := player.global_position.distance_to(ball.global_position)
+    var has_ball_control := ball_distance < 1.65
+    var player_speed := 5.2 if not sprinting else 8.0
+    if has_ball_control:
+        player_speed = 4.5 if not sprinting else 6.35
     var desired_velocity: Vector3 = direction * player_speed
-    player.velocity.x = move_toward(player.velocity.x, desired_velocity.x, 12.0 * _delta)
-    player.velocity.z = move_toward(player.velocity.z, desired_velocity.z, 12.0 * _delta)
+    var current_horizontal := Vector3(player.velocity.x, 0.0, player.velocity.z)
+    var has_input := direction.length_squared() > 0.0025
+    var reversing := has_input and current_horizontal.length_squared() > 0.25 and current_horizontal.normalized().dot(direction) < -0.15
+    var acceleration_rate := 11.5 if sprinting else 15.0
+    if not has_input:
+        acceleration_rate = 21.0
+    elif reversing:
+        acceleration_rate = 19.0
+    current_horizontal = current_horizontal.move_toward(desired_velocity, acceleration_rate * _delta)
+    player.velocity.x = current_horizontal.x
+    player.velocity.z = current_horizontal.z
     if player.is_on_floor():
         player.velocity.y = 0.0
     else:
@@ -2102,11 +2115,16 @@ func _physics_process(_delta):
     var actual_speed := Vector2(player.velocity.x, player.velocity.z).length()
     if pressure_mode:
         _face_ball()
-    elif actual_speed > 0.2:
-        var target_angle := atan2(-player.velocity.x, -player.velocity.z)
-        player.rotation.y = lerp_angle(player.rotation.y, target_angle, minf(_delta * 10.0, 1.0))
+    else:
+        var facing_velocity := current_horizontal
+        if facing_velocity.length_squared() < 0.04 and has_input:
+            facing_velocity = direction
+        if facing_velocity.length_squared() > 0.04:
+            var target_angle := atan2(-facing_velocity.x, -facing_velocity.z)
+            var turn_rate := 7.2 if sprinting else 11.0
+            player.rotation.y = lerp_angle(player.rotation.y, target_angle, minf(_delta * turn_rate, 1.0))
     if is_instance_valid(player_animation):
-        player_animation.set_motion_from_speed(actual_speed, player.global_position.distance_to(ball.global_position) < 1.8, sprinting)
+        player_animation.set_motion_from_speed(actual_speed, has_ball_control, sprinting)
 
     move_ai(home_team, true, _delta)
     move_ai(away_team, false, _delta)
