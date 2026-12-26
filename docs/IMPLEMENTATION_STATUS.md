@@ -166,7 +166,7 @@ Do not mark the game complete based only on source changes or a successful GitHu
 - Workflow ekspor Android sekarang manual saja selama fase perbaikan bug. Perubahan kode tidak otomatis membangun APK.
 - Tes headless mencakup save manager, animasi dan reset state skill, match flow, joystick, import proyek, dan peluncuran scene. Tes ini tidak menggantikan pengujian sentuhan, visual, FPS, suhu, atau black-screen pada perangkat Android.
 
-- Godot Validation pada commit `b798fed` berhasil: import/parse, peluncuran scene, SaveManager, animasi/skill reset, match flow, setup roster/keeper, formasi, last-touch, AI chaser spacing, HUD, Android pause/back, transisi/tutor, geometri gol, pemulihan pemain, dan joystick lulus.
+- Godot Validation pada commit `552e1ab` berhasil: import/parse, peluncuran scene, SaveManager, animasi/skill reset, match flow, setup roster/keeper, formasi, last-touch, AI chaser spacing/kick, HUD, Android pause/back, transisi/tutor, geometri gol, pemulihan pemain, dan joystick lulus.
 
 - Menambahkan halaman **CARA BERMAIN** pada menu utama yang menjelaskan joystick/kamera, serang, bertahan, sprint, aturan, dan jeda.
 
@@ -175,3 +175,5 @@ Do not mark the game complete based only on source changes or a successful GitHu
 - Menangani lifecycle Android: kehilangan fokus/app pause membersihkan joystick, sprint/press dan gesture kamera lalu menjeda laga; tombol Back/ESC menjeda atau melanjutkan pertandingan.
 
 - AI tidak lagi mengirim rekan home mengejar bola yang sedang dikuasai pemain terkendali pada jarak dekat; rekan lain kembali ke jalur dukungan. Tes scene membuktikan suppression tersebut dan satu chaser home saat bertahan.
+
+- Tes AI tambahan memastikan satu chaser defensif, rekan tidak mengejar bola ketika pemain terkendali sudah dekat dengan bola, dan AI chaser dapat menendang bola ketika memiliki ruang.
