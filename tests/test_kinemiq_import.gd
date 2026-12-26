@@ -90,6 +90,8 @@ func _check_gltf(filename: String, require_skeleton: bool) -> void:
         _fail(filename + ": seluruh track animasi kosong")
 
     if require_skeleton:
+        _dump_skeleton_topology(skeletons)
+        _dump_scene_hierarchy(instance, "MANNEQUIN", 2)
         var max_bones := 0
         for skeleton in skeletons:
             max_bones = maxi(max_bones, skeleton.get_bone_count())
@@ -104,6 +106,9 @@ func _check_gltf(filename: String, require_skeleton: bool) -> void:
                     )] = true
             print("Registered mannequin bone names: ", mannequin_bone_names.size())
     else:
+        if filename == CLIPS[0]:
+            _dump_scene_hierarchy(instance, "IDLE CLIP", 3)
+            _dump_animation_track_samples(players)
         print("Animation target names matching mannequin bones: ",
             matched_bone_tracks.size())
         var minimum_matches := maxi(18, int(ceil(float(total_tracks) * 0.65)))
@@ -113,6 +118,45 @@ func _check_gltf(filename: String, require_skeleton: bool) -> void:
             ])
 
     instance.free()
+
+func _dump_skeleton_topology(skeletons: Array[Skeleton3D]) -> void:
+    for skeleton in skeletons:
+        print("SKELETON PATH: ", skeleton.get_path())
+        for bone_index in range(skeleton.get_bone_count()):
+            var parent_index := skeleton.get_bone_parent(bone_index)
+            var rest := skeleton.get_bone_rest(bone_index)
+            print("BONE ", bone_index, " name=", skeleton.get_bone_name(bone_index),
+                " parent=", parent_index,
+                " parent_name=", skeleton.get_bone_name(parent_index) if parent_index >= 0 else "<root>",
+                " rest_origin=", rest.origin,
+                " rest_basis=", rest.basis.get_euler())
+
+func _dump_scene_hierarchy(node: Node, label: String, max_depth: int,
+        depth: int = 0) -> void:
+    if depth > max_depth:
+        return
+    var prefix := "  ".repeat(depth)
+    var detail := ""
+    if node is Node3D:
+        var spatial := node as Node3D
+        detail = " pos=%s rot=%s scale=%s" % [
+            str(spatial.position), str(spatial.rotation), str(spatial.scale)
+        ]
+    print(label, " NODE ", prefix, node.name, " type=", node.get_class(), detail)
+    for child in node.get_children():
+        _dump_scene_hierarchy(child, label, max_depth, depth + 1)
+
+func _dump_animation_track_samples(players: Array[AnimationPlayer]) -> void:
+    for player in players:
+        for animation_name in player.get_animation_list():
+            var animation := player.get_animation(animation_name)
+            if animation == null:
+                continue
+            for track_index in range(mini(animation.get_track_count(), 12)):
+                print("TRACK ", track_index,
+                    " type=", animation.track_get_type(track_index),
+                    " path=", animation.track_get_path(track_index),
+                    " key0=", animation.track_get_key_value(track_index, 0))
 
 func _normalize_bone_name(value: String) -> String:
     return value.to_lower().replace(" ", "").replace("_", "").replace("-", "")
