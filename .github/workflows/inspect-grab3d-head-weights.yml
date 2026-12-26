@@ -49,7 +49,7 @@ jobs:
       - name: Install Blender
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
 
       - name: Inspect head and neck skin weights
         env:
@@ -57,6 +57,7 @@ jobs:
           REPORT_PATH: grab3d-head-weight-report.json
         run: |
           set -o pipefail
+          export PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}"
           blender --background --python tools/inspect_grab3d_head_weights.py 2>&1 | tee "${RUNNER_TEMP}/head-weights.log"
           grep -F "GRAB3D HEAD WEIGHT INSPECTION COMPLETE" "${RUNNER_TEMP}/head-weights.log"
 
