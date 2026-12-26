@@ -53,3 +53,12 @@ jobs:
           if grep -E "SCRIPT ERROR:|ERROR: Failed to load script" /tmp/godot-runtime.log; then
             exit 1
           fi
+
+      - name: Run save manager regression tests
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script tests/test_save_manager.gd 2>&1 | tee /tmp/godot-tests.log
+          if ! grep -F "PASS: named team saves are isolated" /tmp/godot-tests.log; then
+            exit 1
+          fi
