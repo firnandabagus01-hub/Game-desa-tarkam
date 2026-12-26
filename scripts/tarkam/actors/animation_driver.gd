@@ -87,7 +87,7 @@ func _process(delta: float):
     if is_instance_valid(visual):
         var action_active := motion in [Motion.PASS, Motion.SHOOT, Motion.TACKLE, Motion.SKILL, Motion.FALL, Motion.RECOVER, Motion.HEADER, Motion.KEEPER_CATCH, Motion.KEEPER_DIVE, Motion.SOMERSAULT]
         if not action_active and visual.has_method("set_locomotion"):
-            visual.call("set_locomotion", movement_speed)
+            visual.call("set_locomotion", movement_speed, _locomotion_state_name())
         _animate_visual(delta)
         if visual.has_method("set_action_pose"):
             var action_progress := clampf(action_time / action_duration, 0.0, 1.0) if motion in [Motion.PASS, Motion.SHOOT, Motion.TACKLE, Motion.SKILL, Motion.FALL, Motion.RECOVER, Motion.HEADER, Motion.KEEPER_CATCH, Motion.KEEPER_DIVE, Motion.SOMERSAULT] else 0.0
@@ -95,6 +95,19 @@ func _process(delta: float):
                 visual.call("set_skill_pose", skill_variant, action_progress)
             else:
                 visual.call("set_action_pose", int(motion) if action_progress > 0.0 else -1, action_progress)
+
+func _locomotion_state_name() -> String:
+    match motion:
+        Motion.IDLE:
+            return "idle"
+        Motion.WALK:
+            return "walk"
+        Motion.SPRINT:
+            return "sprint"
+        Motion.DRIBBLE:
+            return "dribble"
+        _:
+            return "run"
 
 func _animate_visual(_delta: float):
     # The character visual owns its own body bob and cloth/hair secondary motion.
