@@ -559,8 +559,11 @@ func _strip_kinemiq_source_meshes(node: Node) -> void:
             if face_part in ["eyes", "eyebrows"]:
                 child.visible = true
             else:
+                # Remove discarded source-body meshes synchronously. queue_free()
+                # leaves their Skin attached until end-of-frame, so renaming the
+                # source skeleton first emits stale named-bind errors.
                 node.remove_child(child)
-                child.queue_free()
+                child.free()
         else:
             _strip_kinemiq_source_meshes(child)
 
