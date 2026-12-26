@@ -134,3 +134,10 @@ Do not mark the game complete based only on source changes or a successful GitHu
 - Puncak pose kontak kaki pada animasi umpan dan tembakan kini diposisikan sesuai rasio waktu tunda impuls bola terhadap durasi aksi (umpan sekitar 0,43; tembakan sekitar 0,40).
 - Kurva kontak memakai fase naik dan follow-through terpisah agar posisi kontak tidak terlambat dari pelepasan impuls.
 - Tes regresi memeriksa kedua puncak kontak tersebut. Ini validasi matematis kurva, bukan bukti visual tendangan di perangkat Android.
+
+
+## Perbaikan pencocokan nama tulang — 2026-12-26
+
+- Tes regresi awal menemukan bahwa nama tulang GLB yang memakai huruf kapital tidak cocok dengan fragmen nama tulang aksi yang dinormalisasi ke huruf kecil.
+- Pencocokan nama tulang kini menormalisasi kedua sisi (huruf kecil, spasi, dan garis bawah) sebelum membandingkan. Ini memperbaiki jalur penerapan pose aksi dan mencegah tes bone-pose lolos palsu.
+- Build Godot sebelumnya gagal pada tes animasi, bukan pada impor atau parsing proyek; perbaikan ini sedang divalidasi ulang di CI.
