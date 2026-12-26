@@ -352,11 +352,11 @@ func _setup_kinemiq_retarget() -> bool:
             _clear_kinemiq_retarget()
             return false
 
-    # The retained authored Eyes/Eyebrows meshes carry Skin bind names
-    # from the original GLB rig. RetargetModifier3D requires profile slot names
-    # on the source Skeleton3D, so duplicate each face Skin and remap its named
-    # binds before renaming bones. This prevents stale Skin references.
-    _remap_kinemiq_face_skin_binds(kinemiq_source_scene, source_mapping)
+    # Every retained skinned mesh must use the same profile bone names as
+    # its Skeleton3D. Remap both rigs before renaming their bones; otherwise
+    # Skin keeps stale bind names and Godot reports missing-bone runtime errors.
+    _remap_kinemiq_skin_binds(kinemiq_source_scene, kinemiq_source_skeleton, source_mapping)
+    _remap_kinemiq_skin_binds(rigged_body, rigged_skeleton, target_mapping)
     for profile_name in source_mapping:
         kinemiq_source_skeleton.set_bone_name(
             kinemiq_source_skeleton.find_bone(source_mapping[profile_name]),
@@ -503,21 +503,29 @@ func _has_skinned_mesh(root: Node) -> bool:
     return false
 
 
-func _remap_kinemiq_face_skin_binds(root: Node, source_mapping: Dictionary) -> void:
+func _remap_kinemiq_skin_binds(root: Node, skeleton: Skeleton3D,
+        bone_mapping: Dictionary) -> void:
+    if not is_instance_valid(skeleton):
+        return
     var old_to_profile: Dictionary = {}
-    for profile_name in source_mapping:
-        old_to_profile[str(source_mapping[profile_name])] = str(profile_name)
+    for profile_name in bone_mapping:
+        old_to_profile[str(bone_mapping[profile_name])] = str(profile_name)
     var meshes: Array[MeshInstance3D] = []
     _collect_rigged_meshes(root, meshes)
     for mesh in meshes:
-        if mesh.name.to_lower() not in ["eyes", "eyebrows"] or mesh.skin == null:
+        if mesh.skin == null:
             continue
         var remapped_skin := mesh.skin.duplicate() as Skin
+        var changed := false
         for bind_index in range(remapped_skin.get_bind_count()):
             var old_name := remapped_skin.get_bind_name(bind_index)
-            if old_to_profile.has(old_name):
+            # Only rename binds that resolve on this exact rig. This preserves
+            # auxiliary bones that are not part of the Humanoid retarget map.
+            if old_to_profile.has(old_name) and skeleton.find_bone(old_name) >= 0:
                 remapped_skin.set_bind_name(bind_index, str(old_to_profile[old_name]))
-        mesh.skin = remapped_skin
+                changed = true
+        if changed:
+            mesh.skin = remapped_skin
 
 
 func _strip_kinemiq_source_meshes(node: Node) -> void:
