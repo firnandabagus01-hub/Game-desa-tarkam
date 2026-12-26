@@ -61,6 +61,8 @@ var pack05_retarget_modifier: RetargetModifier3D
 var pack05_original_skeleton_parent: Node
 var pack05_original_skeleton_transform := Transform3D.IDENTITY
 var pack05_action_token := 0
+var pack05_loop_action_active := false
+var pack05_current_action_name := ""
 var pack05_previous_animation_player: AnimationPlayer
 var pack05_previous_animation_name := ""
 const PACK05_ACTIONS := {
@@ -837,14 +839,20 @@ func _make_material(tint: Color) -> StandardMaterial3D:
     return material
 
 func set_locomotion(speed: float, requested_state: String = "") -> void:
-    if is_instance_valid(pack05_source_scene):
-        _restore_pack05_action_now()
     var safe_speed := maxf(0.0, speed)
     walk_amount = clampf(safe_speed / 5.8, 0.0, 1.0)
     if not rigged_model_active:
         return
 
     var state := requested_state.to_lower()
+    if state == "dribble" and safe_speed >= 0.15:
+        rigged_idle_breathing = false
+        var dribble_clip := "Dribble_01" if body_variant_index % 2 == 0 else "Dribble_02"
+        if play_authored_loop_action(dribble_clip):
+            return
+    if pack05_loop_action_active or (is_instance_valid(pack05_source_scene) and not pack05_loop_action_active):
+        _restore_pack05_action_now()
+
     if safe_speed < 0.15 or state == "idle":
         rigged_idle_breathing = true
         _hold_rigged_idle_pose()
@@ -855,10 +863,9 @@ func set_locomotion(speed: float, requested_state: String = "") -> void:
     var reference_speed := 4.0
     match state:
         "dribble":
-            # Prefer authored Soccer Mocap Pack 05 clips when they have been
-            # imported into this AnimationPlayer. Existing KinemIQ locomotion
-            # remains the safe fallback until the external FBX retarget is ready.
-            candidates = PackedStringArray(["Dribble_01", "Dribble_02", "Dribble", "Run", "Jog", "Walk"])
+            # If a Pack05 loop cannot be loaded, use only an existing authored
+            # KinemIQ locomotion clip; never synthesize a dribble pose.
+            candidates = PackedStringArray(["Dribble", "Run", "Jog", "Walk"])
             reference_speed = 3.8
         "sprint":
             candidates = PackedStringArray(["Sprint", "Run", "Jog"])
@@ -875,8 +882,6 @@ func set_locomotion(speed: float, requested_state: String = "") -> void:
                 reference_speed = 4.0
 
     _play_rigged_animation(candidates)
-    # The physics controller owns translation. Scale the in-place authored cycle
-    # to measured speed so gait cadence does not drift away from foot travel.
     if rigged_animation_player != null and not rigged_animation_name.is_empty():
         rigged_animation_player.speed_scale = clampf(safe_speed / reference_speed, 0.68, 1.68)
 
@@ -929,7 +934,9 @@ func _rebind_pack05_target_meshes() -> int:
     return rebound
 
 
-func _play_pack05_action(action_name: String, duration: float) -> bool:
+func _play_pack05_action(action_name: String, duration: float, loop_action := false) -> bool:
+    if pack05_loop_action_active and not loop_action:
+        _restore_pack05_action_now()
     if not PACK05_ACTIONS.has(action_name):
         return false
     if not is_instance_valid(kinemiq_retarget_modifier) or not is_instance_valid(rigged_skeleton):
@@ -1015,13 +1022,37 @@ func _play_pack05_action(action_name: String, duration: float) -> bool:
     pack05_previous_animation_name = rigged_animation_name
     rigged_animation_player = pack05_source_player
     rigged_animation_name = selected_animation
-    pack05_source_player.speed_scale = clampf(
-        animation.length / maxf(duration, 0.05), 0.5, 4.0
-    )
-    pack05_source_player.play(selected_animation, 0.08)
-    pack05_action_token += 1
-    call_deferred("_restore_pack05_action_after", pack05_action_token, maxf(duration, 0.05))
+    if loop_action:
+        animation.loop_mode = Animation.LOOP_LINEAR
+        pack05_loop_action_active = true
+        pack05_current_action_name = action_name
+        pack05_source_player.speed_scale = 1.0
+        pack05_source_player.play(selected_animation, 0.08)
+    else:
+        pack05_loop_action_active = false
+        pack05_current_action_name = action_name
+        pack05_source_player.speed_scale = clampf(
+            animation.length / maxf(duration, 0.05), 0.5, 4.0
+        )
+        pack05_source_player.play(selected_animation, 0.08)
+        pack05_action_token += 1
+        call_deferred("_restore_pack05_action_after", pack05_action_token, maxf(duration, 0.05))
     return true
+
+
+func play_authored_loop_action(action_name: String) -> bool:
+    if not rigged_model_active or not PACK05_ACTIONS.has(action_name):
+        return false
+    if pack05_loop_action_active and pack05_current_action_name == action_name:
+        return is_instance_valid(pack05_source_player) and pack05_source_player.is_playing()
+    if is_instance_valid(pack05_source_scene):
+        _restore_pack05_action_now()
+    return _play_pack05_action(action_name, 0.0, true)
+
+
+func stop_authored_loop_action() -> void:
+    if pack05_loop_action_active:
+        _restore_pack05_action_now()
 
 
 func _restore_pack05_action_after(token: int, duration: float) -> void:
@@ -1048,6 +1079,8 @@ func _restore_pack05_action_now() -> void:
         rigged_animation_name = ""
     pack05_previous_animation_player = null
     pack05_previous_animation_name = ""
+    pack05_loop_action_active = false
+    pack05_current_action_name = ""
     _dispose_pack05_source()
 
 
