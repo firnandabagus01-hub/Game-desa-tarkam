@@ -608,6 +608,15 @@ func _check_production_player_visual_retarget() -> void:
     else:
         print("PASS: production player visual Sprint menggerakkan ", changed_sprint, " target limb.")
 
+    visual.play_authored_action("Fall", 0.68)
+    if not player.current_animation.ends_with("/Fall"):
+        _fail("Production visual: authored Fall clip tidak mulai diputar")
+    if not visual.kinemiq_retarget_modifier.active:
+        _fail("Production visual: retarget modifier harus tetap aktif selama authored Fall")
+    visual.play_authored_action("GetUp", 0.34)
+    if not player.current_animation.ends_with("/GetUp"):
+        _fail("Production visual: authored GetUp clip tidak mulai diputar")
+
     visual.set_action_pose(5, 0.5)
     if visual.kinemiq_retarget_modifier.active:
         _fail("Production visual: modifier harus berhenti sementara pose aksi sepak bola diterapkan")
