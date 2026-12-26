@@ -57,8 +57,6 @@ func reset_motion() -> void:
     if is_instance_valid(visual):
         if visual.has_method("set_action_pose"):
             visual.call("set_action_pose", -1, 0.0)
-        if visual.has_method("set_skill_pose"):
-            visual.call("set_skill_pose", 0, 0.0)
         if visual.has_method("set_locomotion"):
             visual.call("set_locomotion", 0.0)
         if visual.has_method("set_motion_intensity"):
