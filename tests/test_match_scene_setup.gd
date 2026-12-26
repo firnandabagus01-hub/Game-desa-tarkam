@@ -17,7 +17,6 @@ func _run_contract() -> void:
     create_timer(30.0).timeout.connect(_on_test_timeout)
     var game: Variant = MAIN_SCENE.instantiate()
     root.add_child(game)
-    print("TRACE: match scene created")
     var menu_manager: Variant = game.get_node_or_null("MenuLayer/MenuManager")
     if menu_manager == null:
         push_error("TEST FAILED: main menu manager is missing")
@@ -54,7 +53,6 @@ func _run_contract() -> void:
         game.free()
         quit(1)
         return
-    print("TRACE: tutorial page rendered")
     var config: Variant = MATCH_CONFIG.new()
     game._on_match_requested(config)
     if not game.transition_overlay.visible:
@@ -64,7 +62,6 @@ func _run_contract() -> void:
         return
     await process_frame
     await process_frame
-    print("TRACE: match preparation completed")
 
     var goalkeeper_index := -1
     var goalkeeper_count := 0
@@ -107,7 +104,6 @@ func _run_contract() -> void:
     fall_probe.global_position = Vector3(50.0, -1.0, 50.0)
     fall_probe.velocity = Vector3(4.0, -2.0, 4.0)
     game._clamp_actor_to_pitch(fall_probe)
-    print("TRACE: fall recovery position=", fall_probe.global_position, " velocity=", fall_probe.velocity)
     if absf(fall_probe.global_position.x) > 11.56 or absf(fall_probe.global_position.z) > 20.56 or absf(fall_probe.global_position.y - 0.08) > 0.01 or fall_probe.velocity.length() > 0.01:
         push_error("TEST FAILED: below-pitch or out-of-bounds recovery did not reset player safely")
         game.free()
@@ -157,7 +153,6 @@ func _run_contract() -> void:
         return
 
     game._layout_hud()
-    print("TRACE: ball and formation checks passed")
     # Let the kickoff setup finish so the live AI physics path is enabled.
     game.restart_countdown = 0.0
     game._finish_restart()
@@ -259,7 +254,6 @@ func _run_contract() -> void:
     game.ai_chaser_ids.erase(1)
     game.ball_last_touch_home = true
     await physics_frame
-    print("TRACE: AI pass kicker=", ai_kicker.global_position, " receiver=", ai_receiver.global_position, " pressure=", pressure_defender.global_position, " ball_velocity=", game.ball.linear_velocity, " chaser=", game.ai_chaser_ids.get(1, 0), " cooldown=", game.ai_kick_cooldowns.get(ai_kicker_id, 0.0))
     if game.ball.linear_velocity.x <= 0.1 or game.ball.linear_velocity.z >= -0.1:
         push_error("TEST FAILED: pressured AI did not pass toward its forward teammate")
         game.free()
@@ -351,7 +345,6 @@ func _run_contract() -> void:
             quit(1)
             return
 
-    print("TRACE: HUD layout checks passed")
     game.move_axis = Vector2(0.8, -0.6)
     game.sprinting = true
     game.pressure_mode = true
@@ -373,7 +366,6 @@ func _run_contract() -> void:
         quit(1)
         return
 
-    print("TRACE: Android pause/back checks passed")
     game.match_flow.elapsed_seconds = float(game.match_flow.half_duration_minutes) * 60.0
     game.match_flow._process(0.01)
     if game.match_flow.phase != MATCH_FLOW.Phase.HALF_TIME:
@@ -383,7 +375,6 @@ func _run_contract() -> void:
         return
     var first_half_home_z: float = goalkeeper_entry["home"].z
     game.match_flow.begin_second_half()
-    print("TRACE: halftime transition invoked")
     if game.home_attack_sign != 1.0 or absf(goalkeeper_entry["home"].z + first_half_home_z) > 0.01:
         push_error("TEST FAILED: second half did not switch attacking ends and formation")
         game.free()
