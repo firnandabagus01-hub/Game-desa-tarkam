@@ -1284,8 +1284,7 @@ func _on_match_requested(config: MatchConfig) -> void:
         var home_actor: CharacterBody3D = entry["node"]
         home_actor.global_position = entry["home"]
         home_actor.velocity = Vector3.ZERO
-    player.global_position = Vector3(0, 0, 8)
-    player.velocity = Vector3.ZERO
+    # Controlled player is the fifth home roster member; preserve its selected formation slot.
     for entry in away_team:
         var away_actor: CharacterBody3D = entry["node"]
         away_actor.global_position = entry["home"]
