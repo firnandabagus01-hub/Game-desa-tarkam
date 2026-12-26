@@ -111,11 +111,14 @@ jobs:
           func _initialize() -> void:
               call_deferred("_run")
 
+          func _vec3_data(value: Vector3) -> Array[float]:
+              return [value.x, value.y, value.z]
+
           func _transform_data(value: Transform3D) -> Dictionary:
               return {
-                  "origin": value.origin.to_array(),
-                  "rotation": value.basis.get_rotation_quaternion().get_euler().to_array(),
-                  "scale": value.basis.get_scale().to_array()
+                  "origin": _vec3_data(value.origin),
+                  "rotation": _vec3_data(value.basis.get_rotation_quaternion().get_euler()),
+                  "scale": _vec3_data(value.basis.get_scale())
               }
 
           func _walk(node: Node, result: Dictionary) -> void:
@@ -128,8 +131,8 @@ jobs:
                   for i in range(node.get_bone_count()):
                       rest_poses.append(node.get_bone_global_rest(i))
                   for i in range(node.get_bone_count()):
-                      var parent_index := node.get_bone_parent(i)
-                      var parent_name := node.get_bone_name(parent_index) if parent_index >= 0 else ""
+                      var parent_index: int = node.get_bone_parent(i)
+                      var parent_name: String = node.get_bone_name(parent_index) if parent_index >= 0 else ""
                       bones.append({
                           "index": i,
                           "name": node.get_bone_name(i),
@@ -145,7 +148,7 @@ jobs:
               if node is AnimationPlayer:
                   var clip_reports: Array[Dictionary] = []
                   for clip_name in node.get_animation_list():
-                      var animation := node.get_animation(clip_name)
+                      var animation: Animation = node.get_animation(clip_name)
                       var tracks: Array[Dictionary] = []
                       for track_index in range(animation.get_track_count()):
                           tracks.append({
@@ -181,7 +184,7 @@ jobs:
                   entry["sample"] = {"passed": false, "reason": "No authored animation clips"}
                   return
               var clip_name := str(player.get_animation_list()[0])
-              var animation := player.get_animation(clip_name)
+              var animation: Animation = player.get_animation(clip_name)
               var before: Array[Transform3D] = []
               for bone_index in range(skeleton.get_bone_count()):
                   before.append(skeleton.get_bone_global_pose(bone_index))
@@ -191,7 +194,7 @@ jobs:
               var changed: Array[String] = []
               var invalid: Array[String] = []
               for bone_index in range(skeleton.get_bone_count()):
-                  var pose := skeleton.get_bone_global_pose(bone_index)
+                  var pose: Transform3D = skeleton.get_bone_global_pose(bone_index)
                   if not pose.origin.is_finite() or not pose.basis.x.is_finite() or not pose.basis.y.is_finite() or not pose.basis.z.is_finite():
                       invalid.append(skeleton.get_bone_name(bone_index))
                   elif pose.origin.distance_to(before[bone_index].origin) > 0.0001 or absf(pose.basis.get_rotation_quaternion().dot(before[bone_index].basis.get_rotation_quaternion())) < 0.99999:
