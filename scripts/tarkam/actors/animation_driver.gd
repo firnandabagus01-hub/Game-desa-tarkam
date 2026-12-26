@@ -43,6 +43,10 @@ func set_motion_from_speed(speed: float, has_ball: bool, sprinting: bool):
         motion = Motion.DRIBBLE
     elif sprinting:
         motion = Motion.SPRINT
+    elif motion == Motion.WALK:
+        motion = Motion.RUN if speed >= movement_speed_walk + 0.2 else Motion.WALK
+    elif motion == Motion.RUN:
+        motion = Motion.WALK if speed <= movement_speed_walk - 0.2 else Motion.RUN
     elif speed < movement_speed_walk:
         motion = Motion.WALK
     else:
