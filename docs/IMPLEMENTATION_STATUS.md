@@ -158,8 +158,11 @@ Do not mark the game complete based only on source changes or a successful GitHu
 - Memperbaiki posisi pemain kelima yang sebelumnya ditimpa spawn tetap sehingga formasi tersimpan tidak dihormati saat mulai pertandingan.
 - Babak kedua kini menukar sisi dan arah serang. Tembakan, operan, clearance, AI, kiper, restart, dan penentuan gol mengikuti arah serang aktif.
 - Menambahkan reset state pemain, skill, animasi, fall/recover, cooldown AI/kiper/tekel, dan kontak bola tertunda saat kick-off, rematch, serta kembali ke menu.
+- Validasi roster sekarang memastikan 5 pemain, nomor punggung unik, dan tepat satu kiper; posisi GK dipetakan ke slot penjaga gawang meski urutan roster diubah. Peran DF/MF/FW juga memengaruhi kedalaman dukungan dan jarak marking AI.
 - Menambahkan tombol kembali ke menu dari panel pause dan membersihkan timer/bola/panel ketika keluar dari pertandingan.
 - Kamera mengikuti pemain terpilih dengan lead bola terbatas; tabrakan bola dengan layer pemain diaktifkan.
 - Shader atlas humanoid sekarang mewarnai kain, kulit, dan tint rambut yang terdeteksi; geometri/model rambut GLB tetap belum memiliki varian bentuk.
 - Workflow ekspor Android sekarang manual saja selama fase perbaikan bug. Perubahan kode tidak otomatis membangun APK.
 - Tes headless mencakup save manager, animasi dan reset state skill, match flow, joystick, import proyek, dan peluncuran scene. Tes ini tidak menggantikan pengujian sentuhan, visual, FPS, suhu, atau black-screen pada perangkat Android.
+
+- Godot Validation terakhir untuk source roster/AI pada commit `e498c45` berhasil: import/parse, headless scene, SaveManager, animasi + reset skill, match flow, dan joystick lulus. Tidak ada APK yang dibangun oleh perubahan ini.
