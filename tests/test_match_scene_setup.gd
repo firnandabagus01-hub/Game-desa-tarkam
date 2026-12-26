@@ -21,6 +21,12 @@ func _send_touch(position: Vector2, finger: int, pressed: bool) -> void:
     event.position = position
     active_game.call("_input", event)
 
+func _send_drag(position: Vector2, finger: int) -> void:
+    var event := InputEventScreenDrag.new()
+    event.index = finger
+    event.position = position
+    active_game.call("_input", event)
+
 func _viewport_center(control: Control) -> Vector2:
     return control.get_global_transform_with_canvas() * (control.size * 0.5)
 
@@ -525,6 +531,20 @@ func _run_contract() -> void:
         game.free()
         quit(1)
         return
+    var directions := [
+        Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN,
+        Vector2(-1, -1).normalized(), Vector2(1, -1).normalized(),
+        Vector2(-1, 1).normalized(), Vector2(1, 1).normalized()
+    ]
+    for direction in directions:
+        var local_drag := game.joystick.size * 0.5 + direction * game.joystick.radius
+        var viewport_drag: Vector2 = game.joystick.get_global_transform_with_canvas() * local_drag
+        _send_drag(viewport_drag, 40)
+        if game.move_axis.dot(direction) < 0.99:
+            push_error("TEST FAILED: main joystick router lost 8-way direction; expected=%s actual=%s" % [direction, game.move_axis])
+            game.free()
+            quit(1)
+            return
     var sprint_center: Vector2 = _viewport_center(game.hud_buttons["SPRINT"])
     _send_touch(sprint_center, 41, true)
     var press_center: Vector2 = _viewport_center(game.hud_buttons["PRESS"])
