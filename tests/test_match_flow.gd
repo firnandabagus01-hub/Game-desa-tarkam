@@ -1,0 +1,58 @@
+extends SceneTree
+
+const FLOW_SCRIPT = preload("res://scripts/tarkam/gameplay/match_flow_controller.gd")
+
+func _initialize() -> void:
+    call_deferred("_run_tests")
+
+func _run_tests() -> void:
+    var flow: Node = FLOW_SCRIPT.new()
+    root.add_child(flow)
+    flow.half_duration_minutes = 1
+
+    flow.start_match()
+    if flow.phase != FLOW_SCRIPT.Phase.FIRST_HALF or not flow.clock_running:
+        push_error("TEST FAILED: start_match must start first half and clock")
+        quit(1)
+        return
+
+    flow._process(12.0)
+    var before_pause := flow.elapsed_seconds
+    flow.pause_match()
+    if flow.phase != FLOW_SCRIPT.Phase.PAUSED or flow.clock_running:
+        push_error("TEST FAILED: pause must stop match clock")
+        quit(1)
+        return
+    flow._process(20.0)
+    if not is_equal_approx(flow.elapsed_seconds, before_pause):
+        push_error("TEST FAILED: elapsed time advanced while paused")
+        quit(1)
+        return
+
+    flow.resume_match()
+    if flow.phase != FLOW_SCRIPT.Phase.FIRST_HALF or not flow.clock_running:
+        push_error("TEST FAILED: resume must restore the current half")
+        quit(1)
+        return
+
+    flow._process(60.0)
+    if flow.phase != FLOW_SCRIPT.Phase.HALF_TIME or flow.clock_running:
+        push_error("TEST FAILED: first-half timer must enter halftime and stop")
+        quit(1)
+        return
+
+    flow.begin_second_half()
+    if flow.phase != FLOW_SCRIPT.Phase.SECOND_HALF or not flow.clock_running:
+        push_error("TEST FAILED: begin_second_half must start second half")
+        quit(1)
+        return
+
+    flow._process(60.0)
+    if flow.phase != FLOW_SCRIPT.Phase.FULL_TIME or flow.clock_running:
+        push_error("TEST FAILED: second-half timer must finish match and stop")
+        quit(1)
+        return
+
+    flow.free()
+    print("PASS: match flow start, pause/resume, halftime and full-time transitions.")
+    quit(0)
