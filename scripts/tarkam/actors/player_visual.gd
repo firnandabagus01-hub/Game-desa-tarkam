@@ -297,6 +297,7 @@ func _apply_rigged_materials_recursive(node: Node, _hair_tint: Color) -> void:
                 var existing_override := mesh_instance.get_surface_override_material(surface)
                 if existing_override is ShaderMaterial and existing_override.get_meta("tarkam_atlas_recolor", false):
                     (existing_override as ShaderMaterial).set_shader_parameter("team_color", shirt_color)
+                    (existing_override as ShaderMaterial).set_shader_parameter("shorts_color", secondary_color)
                     (existing_override as ShaderMaterial).set_shader_parameter("skin_tone_color", skin_color)
                     (existing_override as ShaderMaterial).set_shader_parameter("hair_color", _hair_tint)
                     continue
@@ -317,6 +318,7 @@ shader_type spatial;
 
 uniform sampler2D base_color_texture : source_color, filter_linear_mipmap, repeat_enable;
 uniform vec4 team_color : source_color = vec4(0.08, 0.28, 0.92, 1.0);
+uniform vec4 shorts_color : source_color = vec4(0.15, 0.18, 0.22, 1.0);
 uniform vec4 skin_tone_color : source_color = vec4(0.72, 0.49, 0.34, 1.0);
 uniform vec4 hair_color : source_color = vec4(0.08, 0.06, 0.05, 1.0);
 uniform sampler2D normal_texture : hint_normal, filter_linear_mipmap, repeat_enable;
@@ -340,9 +342,13 @@ void fragment() {
         * (1.0 - smoothstep(0.78, 0.90, luminance));
     float shirt_mask = clamp(neutral_fabric * shirt_value, 0.0, 1.0);
 
-    // Warm, brighter atlas islands are skin; dark brown hair and shorts fall
-    // below the luminance threshold and retain their source appearance.
+    // Separate neutral dark shorts from warm dark hair so the secondary kit color applies.
     float warm_bias = atlas_rgb.r - atlas_rgb.b;
+    float shorts_mask = (1.0 - smoothstep(0.10, 0.22, saturation))
+        * (1.0 - smoothstep(0.10, 0.22, luminance));
+    vec3 shaded_shorts_color = shorts_color.rgb * (0.50 + luminance * 0.90);
+    vec3 shorts_adjusted = mix(atlas_rgb, shaded_shorts_color, shorts_mask);
+
     float skin_mask = smoothstep(0.12, 0.22, saturation)
         * smoothstep(0.03, 0.10, warm_bias)
         * smoothstep(0.24, 0.34, luminance)
@@ -354,7 +360,7 @@ void fragment() {
         * smoothstep(0.015, 0.065, warm_bias)
         * (1.0 - smoothstep(0.15, 0.25, luminance));
     vec3 shaded_hair_color = hair_color.rgb * (0.45 + luminance * 0.85);
-    vec3 hair_adjusted = mix(atlas_rgb, shaded_hair_color, hair_mask);
+    vec3 hair_adjusted = mix(shorts_adjusted, shaded_hair_color, hair_mask);
     vec3 skin_and_hair_adjusted = mix(hair_adjusted, shaded_skin_color, skin_mask);
 
     vec3 shaded_team_color = team_color.rgb * (0.50 + luminance * 0.95);
@@ -373,6 +379,7 @@ void fragment() {
                 recolor_material.set_meta("tarkam_atlas_recolor", true)
                 recolor_material.set_shader_parameter("base_color_texture", standard.albedo_texture)
                 recolor_material.set_shader_parameter("team_color", shirt_color)
+                recolor_material.set_shader_parameter("shorts_color", secondary_color)
                 recolor_material.set_shader_parameter("skin_tone_color", skin_color)
                 recolor_material.set_shader_parameter("hair_color", _hair_tint)
                 recolor_material.set_shader_parameter("material_roughness", standard.roughness)
