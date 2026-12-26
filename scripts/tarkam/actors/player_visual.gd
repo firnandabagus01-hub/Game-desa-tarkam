@@ -56,7 +56,38 @@ var rigged_rest_rotations: Dictionary = {}
 var kinemiq_source_scene: Node3D
 var kinemiq_source_skeleton: Skeleton3D
 var kinemiq_retarget_modifier: RetargetModifier3D
+
 static var _kinemiq_animation_library_cache: Dictionary = {}
+var pack05_source_scene: Node3D
+var pack05_source_skeleton: Skeleton3D
+var pack05_source_player: AnimationPlayer
+var pack05_retarget_modifier: RetargetModifier3D
+var pack05_original_skeleton_parent: Node
+var pack05_original_skeleton_transform := Transform3D.IDENTITY
+var pack05_action_token := 0
+var pack05_previous_animation_player: AnimationPlayer
+var pack05_previous_animation_name := ""
+const PACK05_ACTIONS := {
+    "Side_Foot_Kick": "08_Side_Foot_Kick_ue5.fbx",
+    "Power_Kick": "09_Power_Kick_ue5.fbx",
+    "Defending_01": "18_Defending_01_ue5.fbx",
+    "Defending_02": "19_Defending_02_ue5.fbx",
+    "Goalkeeper_Save_01": "15_Goalkeeper_Save_01_ue5.fbx",
+    "Dribble_01": "01_Dribble_01_ue5.fbx",
+    "Dribble_02": "02_Dribble_02_ue5.fbx"
+}
+const PACK05_SOURCE_MAPPING := {
+    "Hips":"pelvis", "Spine":"spine_01", "Chest":"spine_03",
+    "UpperChest":"spine_05", "Neck":"neck_01", "Head":"head",
+    "LeftShoulder":"clavicle_l", "LeftUpperArm":"upperarm_l",
+    "LeftLowerArm":"lowerarm_l", "LeftHand":"hand_l",
+    "RightShoulder":"clavicle_r", "RightUpperArm":"upperarm_r",
+    "RightLowerArm":"lowerarm_r", "RightHand":"hand_r",
+    "LeftUpperLeg":"thigh_l", "LeftLowerLeg":"calf_l",
+    "LeftFoot":"foot_l", "LeftToes":"ball_l",
+    "RightUpperLeg":"thigh_r", "RightLowerLeg":"calf_r",
+    "RightFoot":"foot_r", "RightToes":"ball_r"
+}
 # Only the licensed man-slim body is currently present in the repository.
 # Keep the runtime on one consistent skinned model until the other variants
 # are actually added and validated; do not silently switch to procedural bodies.
@@ -1127,6 +1158,8 @@ func _build_loose_clothing() -> void:
         shorts_side_flaps.append(shorts_flap)
 
 func set_locomotion(speed: float, requested_state: String = "") -> void:
+    if is_instance_valid(pack05_source_scene):
+        _restore_pack05_action_now()
     var safe_speed := maxf(0.0, speed)
     walk_amount = clampf(safe_speed / 5.8, 0.0, 1.0)
     if not rigged_model_active:
@@ -1168,9 +1201,183 @@ func set_locomotion(speed: float, requested_state: String = "") -> void:
     if rigged_animation_player != null and not rigged_animation_name.is_empty():
         rigged_animation_player.speed_scale = clampf(safe_speed / reference_speed, 0.68, 1.68)
 
+
+func _rename_pack05_animation_tracks(player: AnimationPlayer) -> void:
+    for animation_name in player.get_animation_list():
+        var animation := player.get_animation(animation_name)
+        for track_index in range(animation.get_track_count()):
+            var old_path: NodePath = animation.track_get_path(track_index)
+            if old_path.get_subname_count() != 1:
+                continue
+            var old_bone := str(old_path.get_subname(0))
+            if PACK05_SOURCE_MAPPING.has(old_bone):
+                animation.track_set_path(
+                    track_index,
+                    NodePath("%s:%s" % [
+                        str(old_path.get_concatenated_names()),
+                        str(PACK05_SOURCE_MAPPING.find_key(old_bone))
+                    ])
+                )
+
+
+func _collect_pack05_target_meshes() -> Array[MeshInstance3D]:
+    var meshes: Array[MeshInstance3D] = []
+    if is_instance_valid(rigged_body):
+        _collect_rigged_meshes(rigged_body, meshes)
+    return meshes
+
+
+func _rebind_pack05_target_meshes() -> int:
+    var rebound := 0
+    for mesh in _collect_pack05_target_meshes():
+        if mesh.skin == null:
+            continue
+        var target_path: NodePath = mesh.get_path_to(rigged_skeleton)
+        mesh.skeleton = target_path
+        if mesh.get_node_or_null(target_path) == rigged_skeleton:
+            rebound += 1
+    return rebound
+
+
+func _play_pack05_action(action_name: String, duration: float) -> bool:
+    if not PACK05_ACTIONS.has(action_name):
+        return false
+    if not is_instance_valid(kinemiq_retarget_modifier) or not is_instance_valid(rigged_skeleton):
+        return false
+    if not is_instance_valid(pack05_source_scene):
+        var source_path := "res://assets/_ci_mocap_pack05/" + str(PACK05_ACTIONS[action_name])
+        if not FileAccess.file_exists(source_path):
+            return false
+        var source_pack := ResourceLoader.load(source_path) as PackedScene
+        if source_pack == null:
+            push_warning("TARKAM SORE: FBX Pack 05 gagal dimuat: " + source_path)
+            return false
+        pack05_source_scene = source_pack.instantiate() as Node3D
+        if pack05_source_scene == null:
+            return false
+        pack05_source_scene.name = "SoccerMocapPack05ActionSource"
+        add_child(pack05_source_scene)
+        pack05_source_skeleton = _find_skeleton(pack05_source_scene)
+        pack05_source_player = _find_animation_player(pack05_source_scene)
+        if pack05_source_skeleton == null or pack05_source_player == null:
+            push_warning("TARKAM SORE: skeleton atau AnimationPlayer Pack 05 tidak ditemukan.")
+            _dispose_pack05_source()
+            return false
+        for old_bone in PACK05_SOURCE_MAPPING.values():
+            if pack05_source_skeleton.find_bone(str(old_bone)) < 0:
+                push_warning("TARKAM SORE: tulang Pack 05 tidak ditemukan: " + str(old_bone))
+                _dispose_pack05_source()
+                return false
+        _strip_pack05_source_meshes(pack05_source_scene)
+        for profile_bone in PACK05_SOURCE_MAPPING:
+            var source_index := pack05_source_skeleton.find_bone(str(PACK05_SOURCE_MAPPING[profile_bone]))
+            pack05_source_skeleton.set_bone_name(source_index, str(profile_bone))
+        _rename_pack05_animation_tracks(pack05_source_player)
+        pack05_source_player.root_node = pack05_source_player.get_path_to(pack05_source_scene)
+        pack05_retarget_modifier = RetargetModifier3D.new()
+        pack05_retarget_modifier.name = "Pack05ToManSlimRetarget"
+        pack05_retarget_modifier.profile = SkeletonProfileHumanoid.new()
+        pack05_retarget_modifier.set_position_enabled(false)
+        pack05_retarget_modifier.set_rotation_enabled(true)
+        pack05_retarget_modifier.set_scale_enabled(false)
+        pack05_source_skeleton.add_child(pack05_retarget_modifier)
+
+    if not is_instance_valid(pack05_original_skeleton_parent):
+        pack05_original_skeleton_parent = rigged_skeleton.get_parent()
+        pack05_original_skeleton_transform = rigged_skeleton.global_transform
+    if pack05_original_skeleton_parent == null:
+        return false
+
+    # The target skeleton is driven by exactly one source modifier at a time.
+    # Move it from KinemIQ to Pack 05; never layer two source rigs over one mesh.
+    if rigged_skeleton.get_parent() != pack05_retarget_modifier:
+        var current_parent := rigged_skeleton.get_parent()
+        if current_parent != null:
+            current_parent.remove_child(rigged_skeleton)
+        pack05_retarget_modifier.add_child(rigged_skeleton)
+        rigged_skeleton.global_transform = pack05_original_skeleton_transform
+        if _rebind_pack05_target_meshes() == 0:
+            pack05_retarget_modifier.remove_child(rigged_skeleton)
+            pack05_original_skeleton_parent.add_child(rigged_skeleton)
+            rigged_skeleton.global_transform = pack05_original_skeleton_transform
+            _rebind_pack05_target_meshes()
+            return false
+
+    var animation_names := pack05_source_player.get_animation_list()
+    if animation_names.is_empty():
+        _restore_pack05_action_now()
+        return false
+    var selected_animation := str(animation_names[0])
+    var animation := pack05_source_player.get_animation(selected_animation)
+    if animation == null:
+        _restore_pack05_action_now()
+        return false
+    pack05_previous_animation_player = rigged_animation_player
+    pack05_previous_animation_name = rigged_animation_name
+    rigged_animation_player = pack05_source_player
+    rigged_animation_name = selected_animation
+    pack05_source_player.speed_scale = clampf(
+        animation.length / maxf(duration, 0.05), 0.5, 4.0
+    )
+    pack05_source_player.play(selected_animation, 0.08)
+    pack05_action_token += 1
+    call_deferred("_restore_pack05_action_after", pack05_action_token, maxf(duration, 0.05))
+    return true
+
+
+func _restore_pack05_action_after(token: int, duration: float) -> void:
+    await get_tree().create_timer(duration).timeout
+    if token == pack05_action_token:
+        _restore_pack05_action_now()
+
+
+func _restore_pack05_action_now() -> void:
+    if not is_instance_valid(rigged_skeleton) or not is_instance_valid(pack05_original_skeleton_parent):
+        return
+    if rigged_skeleton.get_parent() == pack05_retarget_modifier:
+        pack05_retarget_modifier.remove_child(rigged_skeleton)
+        pack05_original_skeleton_parent.add_child(rigged_skeleton)
+        rigged_skeleton.global_transform = pack05_original_skeleton_transform
+        _rebind_pack05_target_meshes()
+    if is_instance_valid(pack05_source_player):
+        pack05_source_player.stop()
+    if is_instance_valid(pack05_previous_animation_player):
+        rigged_animation_player = pack05_previous_animation_player
+        rigged_animation_name = ""
+    elif is_instance_valid(kinemiq_source_scene):
+        rigged_animation_player = _find_animation_player(kinemiq_source_scene)
+        rigged_animation_name = ""
+    pack05_previous_animation_player = null
+    pack05_previous_animation_name = ""
+    _dispose_pack05_source()
+
+
+func _strip_pack05_source_meshes(node: Node) -> void:
+    for child in node.get_children().duplicate():
+        if child is MeshInstance3D:
+            node.remove_child(child)
+            child.free()
+        else:
+            _strip_pack05_source_meshes(child)
+
+
+func _dispose_pack05_source() -> void:
+    if is_instance_valid(pack05_source_scene):
+        remove_child(pack05_source_scene)
+        pack05_source_scene.free()
+    pack05_source_scene = null
+    pack05_source_skeleton = null
+    pack05_source_player = null
+    pack05_retarget_modifier = null
+    pack05_original_skeleton_parent = null
+    pack05_action_token += 1
+
+
 func play_authored_action(action_name: String, duration: float) -> bool:
     if not rigged_model_active or rigged_animation_player == null:
         return false
+    if _play_pack05_action(action_name, duration):
+        return true
     var selected := _find_animation_name(PackedStringArray([action_name]))
     if selected.is_empty():
         push_warning("TARKAM SORE: authored action clip tidak tersedia: " + action_name)
