@@ -24,6 +24,7 @@ func _run() -> void:
     _check_converted_animation_playback()
     _check_target_body_topology()
     _check_humanoid_bone_maps()
+    _check_runtime_humanoid_retarget()
 
     if failures == 0:
         print("PASS: KinemIQ mannequin, six clips, and bone-track topology imported.")
@@ -261,6 +262,221 @@ func _check_converted_animation_playback() -> void:
         clip_scene.free()
 
     mannequin.free()
+
+func _check_runtime_humanoid_retarget() -> void:
+    print("--- RUNTIME HUMANOID RETARGET ---")
+    var profile := SkeletonProfileHumanoid.new()
+    var source_mapping := {
+        "Hips": "pelvis",
+        "Spine": "spine_01",
+        "Chest": "spine_02",
+        "UpperChest": "spine_03",
+        "Neck": "neck_01",
+        "Head": "Head",
+        "LeftShoulder": "clavicle_l",
+        "LeftUpperArm": "upperarm_l",
+        "LeftLowerArm": "lowerarm_l",
+        "LeftHand": "hand_l",
+        "RightShoulder": "clavicle_r",
+        "RightUpperArm": "upperarm_r",
+        "RightLowerArm": "lowerarm_r",
+        "RightHand": "hand_r",
+        "LeftUpperLeg": "thigh_l",
+        "LeftLowerLeg": "calf_l",
+        "LeftFoot": "foot_l",
+        "LeftToes": "ball_l",
+        "RightUpperLeg": "thigh_r",
+        "RightLowerLeg": "calf_r",
+        "RightFoot": "foot_r",
+        "RightToes": "ball_r"
+    }
+    var target_mapping := {
+        "Hips": "Hips",
+        "Spine": "Spine",
+        "Chest": "Spine01",
+        "UpperChest": "Spine02",
+        "Neck": "neck",
+        "Head": "Head",
+        "LeftShoulder": "LeftShoulder",
+        "LeftUpperArm": "LeftArm",
+        "LeftLowerArm": "LeftForeArm",
+        "LeftHand": "LeftHand",
+        "RightShoulder": "RightShoulder",
+        "RightUpperArm": "RightArm",
+        "RightLowerArm": "RightForeArm",
+        "RightHand": "RightHand",
+        "LeftUpperLeg": "LeftUpLeg",
+        "LeftLowerLeg": "LeftLeg",
+        "LeftFoot": "LeftFoot",
+        "LeftToes": "LeftToeBase",
+        "RightUpperLeg": "RightUpLeg",
+        "RightLowerLeg": "RightLeg",
+        "RightFoot": "RightFoot",
+        "RightToes": "RightToeBase"
+    }
+
+    var source_document := GLTFDocument.new()
+    var source_state := GLTFState.new()
+    if source_document.append_from_file(ROOT + "KinemIQ_Mannequin.glb", source_state) != OK:
+        _fail("Retarget: mannequin source gagal dimuat")
+        return
+    var source_scene := source_document.generate_scene(source_state)
+    if source_scene == null:
+        _fail("Retarget: mannequin source scene null")
+        return
+    root.add_child(source_scene)
+
+    var source_players: Array[AnimationPlayer] = []
+    var source_skeletons: Array[Skeleton3D] = []
+    _collect(source_scene, source_players, source_skeletons)
+    if source_players.is_empty() or source_skeletons.is_empty():
+        _fail("Retarget: source AnimationPlayer/Skeleton3D tidak ditemukan")
+        source_scene.free()
+        return
+    var source_player := source_players[0]
+    var source_skeleton := source_skeletons[0]
+    source_player.root_node = NodePath("..")
+
+    var source_indices := {}
+    for profile_name in source_mapping:
+        var source_index := source_skeleton.find_bone(source_mapping[profile_name])
+        if source_index < 0:
+            _fail("Retarget: source bone hilang: " + str(source_mapping[profile_name]))
+            continue
+        source_indices[profile_name] = source_index
+        source_skeleton.set_bone_name(source_index, profile_name)
+
+    var target_document := GLTFDocument.new()
+    var target_state := GLTFState.new()
+    if target_document.append_from_file("res://assets/characters/base_bodies/man-slim.glb", target_state) != OK:
+        _fail("Retarget: man-slim target gagal dimuat")
+        source_scene.free()
+        return
+    var target_scene := target_document.generate_scene(target_state)
+    if target_scene == null:
+        _fail("Retarget: target scene null")
+        source_scene.free()
+        return
+    var target_players: Array[AnimationPlayer] = []
+    var target_skeletons: Array[Skeleton3D] = []
+    _collect(target_scene, target_players, target_skeletons)
+    if target_skeletons.is_empty():
+        _fail("Retarget: target Skeleton3D tidak ditemukan")
+        target_scene.free()
+        source_scene.free()
+        return
+    var target_skeleton := target_skeletons[0]
+    var target_indices := {}
+    for profile_name in target_mapping:
+        var target_index := target_skeleton.find_bone(target_mapping[profile_name])
+        if target_index < 0:
+            _fail("Retarget: target bone hilang: " + str(target_mapping[profile_name]))
+            continue
+        target_indices[profile_name] = target_index
+        target_skeleton.set_bone_name(target_index, profile_name)
+
+    var modifier := RetargetModifier3D.new()
+    modifier.name = "KinemIQToManSlimRetarget"
+    modifier.profile = profile
+    # Keep root translation and scaling out of skeletal retargeting.
+    # Gameplay physics remains the sole owner of player/world movement.
+    modifier.set_position_enabled(false)
+    modifier.set_rotation_enabled(true)
+    modifier.set_scale_enabled(false)
+    source_skeleton.add_child(modifier)
+    modifier.add_child(target_skeleton)
+    target_scene.remove_child(target_skeleton)
+    modifier.add_child(target_skeleton)
+
+    var retargeted_clips := ["Walk_forwards.glb", "Run_sprint.glb"]
+    for filename in retargeted_clips:
+        var clip_document := GLTFDocument.new()
+        var clip_state := GLTFState.new()
+        if clip_document.append_from_file(ROOT + filename, clip_state) != OK:
+            _fail("Retarget: gagal memuat clip " + filename)
+            continue
+        var clip_scene := clip_document.generate_scene(clip_state)
+        if clip_scene == null:
+            _fail("Retarget: clip scene null " + filename)
+            continue
+        var clip_players: Array[AnimationPlayer] = []
+        var clip_skeletons: Array[Skeleton3D] = []
+        _collect(clip_scene, clip_players, clip_skeletons)
+        if clip_players.is_empty() or clip_players[0].get_animation_list().is_empty():
+            _fail("Retarget: clip AnimationPlayer/animation kosong " + filename)
+            clip_scene.free()
+            continue
+
+        var source_animation := clip_players[0].get_animation(
+            clip_players[0].get_animation_list()[0]
+        )
+        var converted := TarkamKinemIQAnimationConverter.to_skeleton_tracks(
+            source_animation,
+            NodePath("KinemIQ_Mannequin/Scene/Armature/Skeleton3D"),
+            mannequin_bone_names
+        )
+        if converted == null:
+            _fail("Retarget: konversi gagal " + filename)
+            clip_scene.free()
+            continue
+        for track_index in range(converted.get_track_count()):
+            var old_path: NodePath = converted.track_get_path(track_index)
+            if old_path.get_subname_count() != 1:
+                continue
+            var old_bone := str(old_path.get_subname(0))
+            var profile_name := ""
+            for candidate in source_mapping:
+                if source_mapping[candidate] == old_bone:
+                    profile_name = candidate
+                    break
+            if not profile_name.is_empty():
+                converted.track_set_path(
+                    track_index,
+                    NodePath("%s:%s" % [
+                        str(old_path.get_concatenated_names()), profile_name
+                    ])
+                )
+
+        var library := AnimationLibrary.new()
+        if library.add_animation("retarget_test", converted) != OK:
+            _fail("Retarget: gagal membuat animation library " + filename)
+            clip_scene.free()
+            continue
+        if source_player.has_animation_library("retarget_runtime_test"):
+            source_player.remove_animation_library("retarget_runtime_test")
+        if source_player.add_animation_library("retarget_runtime_test", library) != OK:
+            _fail("Retarget: gagal memasang animation library " + filename)
+            clip_scene.free()
+            continue
+
+        source_skeleton.reset_bone_poses()
+        target_skeleton.reset_bone_poses()
+        source_player.play("retarget_runtime_test/retarget_test")
+        source_player.advance(minf(0.24, converted.length * 0.35))
+        source_skeleton.advance(0.0)
+        target_skeleton.force_update_all_bone_transforms()
+
+        var changed_bones := 0
+        for profile_name in ["LeftUpperLeg", "RightUpperLeg", "LeftUpperArm", "RightUpperArm"]:
+            if not target_indices.has(profile_name):
+                continue
+            var target_index: int = target_indices[profile_name]
+            var target_rotation := target_skeleton.get_bone_pose_rotation(target_index)
+            if not target_rotation.is_equal_approx(
+                    target_skeleton.get_bone_rest(target_index).basis.get_rotation_quaternion()):
+                changed_bones += 1
+        if changed_bones < 2:
+            _fail("Retarget: pose target tidak berubah pada anggota gerak untuk " + filename)
+        else:
+            print("PASS: runtime RetargetModifier3D ", filename,
+                " -> ", changed_bones, " target limb bones changed.")
+        source_player.stop()
+        source_player.remove_animation_library("retarget_runtime_test")
+        clip_scene.free()
+
+    target_scene.free()
+    source_scene.free()
+
 
 func _dump_skeleton_topology(skeletons: Array[Skeleton3D]) -> void:
     for skeleton in skeletons:
