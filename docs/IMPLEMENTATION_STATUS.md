@@ -141,3 +141,11 @@ Do not mark the game complete based only on source changes or a successful GitHu
 - Tes regresi awal menemukan bahwa nama tulang GLB yang memakai huruf kapital tidak cocok dengan fragmen nama tulang aksi yang dinormalisasi ke huruf kecil.
 - Pencocokan nama tulang kini menormalisasi kedua sisi (huruf kecil, spasi, dan garis bawah) sebelum membandingkan. Ini memperbaiki jalur penerapan pose aksi dan mencegah tes bone-pose lolos palsu.
 - Build Godot sebelumnya gagal pada tes animasi, bukan pada impor atau parsing proyek; perbaikan ini sedang divalidasi ulang di CI.
+
+
+## Validasi CI animasi dan APK — 2026-12-26
+
+- Godot headless validation berhasil pada PR merge commit yang memuat perbaikan pencocokan tulang dan tes regresi animasi. Log mengonfirmasi tes pose tulang dan kurva tendangan lulus.
+- Android ARM64 debug APK berhasil diekspor dan tanda tangan debug diverifikasi dengan skema APK v1, v2, dan v3.
+- Artefak CI: `TARKAM-SORE-Android-ARM64-debug`, APK `com.palapa.tarkamsore`, versionName `0.1.3`, versionCode `4`. Ini build debug, bukan rilis produksi.
+- Artefak berasal dari workflow PR #1 (merge commit yang diuji), bukan hasil uji visual perangkat. Instalasi dan pengamatan di HP masih menjadi validasi manual berikutnya.
