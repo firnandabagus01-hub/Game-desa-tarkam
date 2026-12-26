@@ -62,6 +62,11 @@ func _run_contract() -> void:
         return
     await process_frame
     await process_frame
+    if not game.hud_buttons["TEMBAK"].disabled or game.joystick.mouse_filter != Control.MOUSE_FILTER_IGNORE:
+        push_error("TEST FAILED: match controls were active during kickoff restart countdown")
+        game.free()
+        quit(1)
+        return
 
     # Every live roster member must use the production CC0 retarget path,
     # not just the isolated player-visual regression fixture.
@@ -190,6 +195,11 @@ func _run_contract() -> void:
     # Let the kickoff setup finish so the live AI physics path is enabled.
     game.restart_countdown = 0.0
     game._finish_restart()
+    if game.hud_buttons["TEMBAK"].disabled or game.joystick.mouse_filter != Control.MOUSE_FILTER_STOP:
+        push_error("TEST FAILED: match controls did not reactivate after restart countdown")
+        game.free()
+        quit(1)
+        return
     game.ball.freeze = true
     var previous_controlled_player: CharacterBody3D = game.player
     game._switch_player()
