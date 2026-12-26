@@ -81,6 +81,15 @@ jobs:
             exit 1
           fi
 
+      - name: Run match scene setup regression tests
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script tests/test_match_scene_setup.gd 2>&1 | tee /tmp/godot-match-scene-tests.log
+          if ! grep -F "PASS: saved goalkeeper role, formation slot, match start spawn and halftime side swap." /tmp/godot-match-scene-tests.log; then
+            exit 1
+          fi
+
       - name: Run match geometry regression tests
         shell: bash
         run: |
