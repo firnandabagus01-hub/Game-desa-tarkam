@@ -260,6 +260,75 @@ func _run_contract() -> void:
         quit(1)
         return
 
+    # Verify restart ownership at both ends and along the touchline.
+    game.home_score = 0
+    game.away_score = 0
+    game.restart_countdown = 0.0
+    game.ball.freeze = false
+    game.ball.global_position = Vector3(4.0, 0.50, 21.12)
+    game.ball_last_touch_home = true
+    game.check_goal()
+    if game.restart_type != "TENDANGAN SUDUT" or game.restart_team_home:
+        push_error("TEST FAILED: home-end last touch by home did not award an away corner")
+        game.free()
+        quit(1)
+        return
+
+    game.restart_countdown = 0.0
+    game.ball.freeze = false
+    game.ball.global_position = Vector3(4.0, 0.50, 21.12)
+    game.ball_last_touch_home = false
+    game.check_goal()
+    if game.restart_type != "TENDANGAN GAWANG" or not game.restart_team_home:
+        push_error("TEST FAILED: home-end last touch by away did not award a home goal kick")
+        game.free()
+        quit(1)
+        return
+
+    game.restart_countdown = 0.0
+    game.ball.freeze = false
+    game.ball.global_position = Vector3(4.0, 0.50, -21.12)
+    game.ball_last_touch_home = true
+    game.check_goal()
+    if game.restart_type != "TENDANGAN GAWANG" or game.restart_team_home:
+        push_error("TEST FAILED: away-end last touch by home did not award an away goal kick")
+        game.free()
+        quit(1)
+        return
+
+    game.restart_countdown = 0.0
+    game.ball.freeze = false
+    game.ball.global_position = Vector3(4.0, 0.50, -21.12)
+    game.ball_last_touch_home = false
+    game.check_goal()
+    if game.restart_type != "TENDANGAN SUDUT" or not game.restart_team_home:
+        push_error("TEST FAILED: away-end last touch by away did not award a home corner")
+        game.free()
+        quit(1)
+        return
+
+    game.restart_countdown = 0.0
+    game.ball.freeze = false
+    game.ball.global_position = Vector3(12.12, 0.20, 3.0)
+    game.ball_last_touch_home = true
+    game.check_goal()
+    if game.restart_type != "LEMPARAN KE DALAM" or game.restart_team_home:
+        push_error("TEST FAILED: touchline last touch by home did not award an away throw-in")
+        game.free()
+        quit(1)
+        return
+
+    game.restart_countdown = 0.0
+    game.ball.freeze = false
+    game.ball.global_position = Vector3(0.0, 0.50, -21.12)
+    game.ball_last_touch_home = false
+    game.check_goal()
+    if game.home_score != 1 or game.away_score != 0:
+        push_error("TEST FAILED: a valid home goal did not update the score")
+        game.free()
+        quit(1)
+        return
+
     game.ball_last_touch_home = true
     game._refresh_control_mode(true)
     var attacking_buttons := ["UMPAN", "TEMBAK", "TEROBOS", "SKILL", "LAMBUNG"]
@@ -389,5 +458,5 @@ func _run_contract() -> void:
         return
 
     game.free()
-    print("PASS: roster, physics, AI spacing/pass/shot, HUD, Android lifecycle and halftime flow.")
+    print("PASS: roster, physics, AI, goal/restart rules, HUD, Android lifecycle and halftime flow.")
     quit(0)
