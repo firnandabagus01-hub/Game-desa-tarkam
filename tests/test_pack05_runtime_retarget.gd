@@ -27,6 +27,16 @@ func _run() -> void:
         push_error("PACK05 RUNTIME FAILED: base KinemIQ retarget source is unavailable")
         quit(1)
         return
+    visual.set_jersey_number(10)
+    await process_frame
+    if not is_instance_valid(visual.jersey_number_front) or not is_instance_valid(visual.jersey_number_back):
+        push_error("PLAYER VISUAL FAILED: authored body has no front/back jersey number labels")
+        quit(1)
+        return
+    if visual.jersey_number_front.text != "10" or visual.jersey_number_back.text != "10":
+        push_error("PLAYER VISUAL FAILED: jersey number labels did not receive the requested number")
+        quit(1)
+        return
 
     # Every face/head variant must be a real skinned Quaternius mesh,
     # bound to the current player's skeleton with matching rest transforms.
