@@ -124,6 +124,7 @@ func _build_pitch() -> void:
     const PITCH_LENGTH := 42.0
     var vertices := PackedVector3Array()
     var normals := PackedVector3Array()
+    var uvs := PackedVector2Array()
     var indices := PackedInt32Array()
     for z_index in range(GRID_Z):
         var z := -PITCH_LENGTH * 0.5 + PITCH_LENGTH * float(z_index) / float(GRID_Z - 1)
@@ -131,6 +132,7 @@ func _build_pitch() -> void:
             var x := -PITCH_WIDTH * 0.5 + PITCH_WIDTH * float(x_index) / float(GRID_X - 1)
             var h := _pitch_height(x, z)
             vertices.append(Vector3(x, h, z))
+            uvs.append(Vector2(float(x_index) / float(GRID_X - 1), float(z_index) / float(GRID_Z - 1)))
             var dx := (_pitch_height(x + 0.05, z) - _pitch_height(x - 0.05, z)) / 0.1
             var dz := (_pitch_height(x, z + 0.05) - _pitch_height(x, z - 0.05)) / 0.1
             normals.append(Vector3(-dx, 1.0, -dz).normalized())
@@ -146,6 +148,7 @@ func _build_pitch() -> void:
     arrays.resize(Mesh.ARRAY_MAX)
     arrays[Mesh.ARRAY_VERTEX] = vertices
     arrays[Mesh.ARRAY_NORMAL] = normals
+    arrays[Mesh.ARRAY_TEX_UV] = uvs
     arrays[Mesh.ARRAY_INDEX] = indices
     var pitch_mesh := ArrayMesh.new()
     pitch_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
