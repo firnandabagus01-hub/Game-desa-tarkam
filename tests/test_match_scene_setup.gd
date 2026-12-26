@@ -88,6 +88,11 @@ func _run_contract() -> void:
         game.free()
         quit(1)
         return
+    if (game.camera_distance < 8.0 or game.camera_distance > 15.0 or absf(game.camera_distance - 10.5) > 0.01:
+        push_error("TEST FAILED: camera baseline is not the tightened gameplay distance")
+        game.free()
+        quit(1)
+        return
     if (game.ball.collision_mask & 2) == 0 or not game.camera.current:
         push_error("TEST FAILED: ball-player collision or gameplay camera is not active")
         game.free()
