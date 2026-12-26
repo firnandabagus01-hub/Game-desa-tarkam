@@ -107,31 +107,113 @@ jobs:
           func _initialize() -> void:
               call_deferred("_run")
 
+          func _transform_data(value: Transform3D) -> Dictionary:
+              return {
+                  "origin": value.origin.to_array(),
+                  "rotation": value.basis.get_rotation_quaternion().get_euler().to_array(),
+                  "scale": value.basis.get_scale().to_array()
+              }
+
           func _walk(node: Node, result: Dictionary) -> void:
               if node is Skeleton3D:
-                  var bones: Array[String] = []
+                  var bones: Array[Dictionary] = []
+                  var indices := {}
                   for i in range(node.get_bone_count()):
-                      bones.append(node.get_bone_name(i))
-                  result["skeletons"].append({"node": str(node.get_path()), "bone_count": bones.size(), "bones": bones})
+                      indices[node.get_bone_name(i)] = i
+                  var rest_poses: Array[Transform3D] = []
+                  for i in range(node.get_bone_count()):
+                      rest_poses.append(node.get_bone_global_rest(i))
+                  for i in range(node.get_bone_count()):
+                      var parent_index := node.get_bone_parent(i)
+                      var parent_name := node.get_bone_name(parent_index) if parent_index >= 0 else ""
+                      bones.append({
+                          "index": i,
+                          "name": node.get_bone_name(i),
+                          "parent": parent_name,
+                          "rest": _transform_data(node.get_bone_rest(i)),
+                          "global_rest": _transform_data(rest_poses[i])
+                      })
+                  result["skeletons"].append({
+                      "node": str(node.get_path()),
+                      "bone_count": bones.size(),
+                      "bones": bones
+                  })
               if node is AnimationPlayer:
-                  var clips: Array[String] = []
-                  for clip in node.get_animation_list():
-                      clips.append(clip)
-                  result["animation_players"].append({"node": str(node.get_path()), "clips": clips})
+                  var clip_reports: Array[Dictionary] = []
+                  for clip_name in node.get_animation_list():
+                      var animation := node.get_animation(clip_name)
+                      var tracks: Array[Dictionary] = []
+                      for track_index in range(animation.get_track_count()):
+                          tracks.append({
+                              "path": str(animation.track_get_path(track_index)),
+                              "type": animation.track_get_type(track_index),
+                              "key_count": animation.track_get_key_count(track_index)
+                          })
+                      clip_reports.append({
+                          "name": clip_name,
+                          "length": animation.length,
+                          "track_count": animation.get_track_count(),
+                          "tracks": tracks
+                      })
+                  result["animation_players"].append({
+                      "node": str(node.get_path()),
+                      "clips": clip_reports
+                  })
               for child in node.get_children():
                   _walk(child, result)
+
+          func _sample_clip(scene: Node, entry: Dictionary) -> void:
+              var skeletons: Array = entry["skeletons"]
+              var players: Array = entry["animation_players"]
+              if skeletons.size() != 1 or players.size() != 1:
+                  entry["sample"] = {"passed": false, "reason": "Expected exactly one source Skeleton3D and AnimationPlayer"}
+                  return
+              var skeleton := scene.get_node(skeletons[0]["node"]) as Skeleton3D
+              var player := scene.get_node(players[0]["node"]) as AnimationPlayer
+              if skeleton == null or player == null:
+                  entry["sample"] = {"passed": false, "reason": "Could not resolve inspected source nodes"}
+                  return
+              if player.get_animation_list().is_empty():
+                  entry["sample"] = {"passed": false, "reason": "No authored animation clips"}
+                  return
+              var clip_name := str(player.get_animation_list()[0])
+              var animation := player.get_animation(clip_name)
+              var before: Array[Transform3D] = []
+              for bone_index in range(skeleton.get_bone_count()):
+                  before.append(skeleton.get_bone_global_pose(bone_index))
+              player.play(clip_name, 0.0)
+              player.advance(maxf(0.001, animation.length * 0.37))
+              skeleton.force_update_all_bone_transforms()
+              var changed: Array[String] = []
+              var invalid: Array[String] = []
+              for bone_index in range(skeleton.get_bone_count()):
+                  var pose := skeleton.get_bone_global_pose(bone_index)
+                  if not pose.origin.is_finite() or not pose.basis.x.is_finite() or not pose.basis.y.is_finite() or not pose.basis.z.is_finite():
+                      invalid.append(skeleton.get_bone_name(bone_index))
+                  elif pose.origin.distance_to(before[bone_index].origin) > 0.0001 or absf(pose.basis.get_rotation_quaternion().dot(before[bone_index].basis.get_rotation_quaternion())) < 0.99999:
+                      changed.append(skeleton.get_bone_name(bone_index))
+              player.stop()
+              entry["sample"] = {
+                  "clip": clip_name,
+                  "sample_time": animation.length * 0.37,
+                  "changed_bones": changed,
+                  "changed_bone_count": changed.size(),
+                  "invalid_bones": invalid,
+                  "passed": not changed.is_empty() and invalid.is_empty()
+              }
 
           func _run() -> void:
               var report := {"godot_version": Engine.get_version_info().string, "files": []}
               var files := OS.get_cmdline_user_args()
               for path in files:
-                  var entry := {"path": path, "loaded": false, "skeletons": [], "animation_players": [], "error": ""}
+                  var entry := {"path": path, "loaded": false, "skeletons": [], "animation_players": [], "sample": {}, "error": ""}
                   var resource = ResourceLoader.load(path)
                   if resource is PackedScene:
                       var instance = resource.instantiate()
                       if instance != null:
                           root.add_child(instance)
                           _walk(instance, entry)
+                          _sample_clip(instance, entry)
                           instance.queue_free()
                           entry["loaded"] = true
                       else:
@@ -144,11 +226,11 @@ jobs:
                   push_error("Cannot write inspection report")
                   quit(2)
                   return
-              output.store_string(JSON.stringify(report, "\t"))
+              output.store_string(JSON.stringify(report, "\\t"))
               output.close()
               var failed := false
               for entry in report["files"]:
-                  if not entry["loaded"] or entry["skeletons"].is_empty() or entry["animation_players"].is_empty():
+                  if not entry["loaded"] or entry["skeletons"].size() != 1 or entry["animation_players"].size() != 1 or not entry["sample"].get("passed", false):
                       failed = true
               print(JSON.stringify(report))
               quit(1 if failed else 0)
