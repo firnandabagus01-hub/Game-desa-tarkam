@@ -24,7 +24,7 @@ func _send_drag(position: Vector2, finger: int) -> void:
     var event := InputEventScreenDrag.new()
     event.index = finger
     event.position = position
-    active_game._input(event)
+    root.push_input(event, true)
 
 func _viewport_center(control: Control) -> Vector2:
     return control.get_global_transform_with_canvas() * (control.size * 0.5)
