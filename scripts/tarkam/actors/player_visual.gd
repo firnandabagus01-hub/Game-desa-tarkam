@@ -1556,35 +1556,94 @@ func _process_rigged_pose() -> void:
             left_arm_angle = 0.92 * pulse
             right_arm_angle = 0.75 * pulse
             torso_lean = 0.28 * pulse
-        8: # Skills
+        8: # Nine distinct football skill poses, each with its own wind-up/contact/recovery arc.
             match skill_variant:
-                0, 3, 6:
-                    left_leg_angle = -0.42 * pulse
-                    right_leg_angle = 0.58 * pulse
-                    torso_twist = 0.24 * pulse
-                1, 2:
-                    left_leg_angle = -0.68 * pulse
-                    right_leg_angle = 0.72 * pulse
-                    left_arm_angle = 0.75 * pulse
-                    right_arm_angle = -0.65 * pulse
-                    torso_twist = 0.38 * pulse
-                4, 5:
-                    right_leg_angle = -1.12 * pulse
-                    left_arm_angle = 0.55 * pulse
-                    right_arm_angle = 0.70 * pulse
-                    torso_lean = -0.18 * pulse
-                7:
-                    left_leg_angle = -1.30 * pulse
-                    right_leg_angle = 1.28 * pulse
-                    left_arm_angle = 1.05 * pulse
-                    right_arm_angle = -1.05 * pulse
-                    torso_lean = 0.32 * pulse
-                8:
-                    right_leg_angle = -1.35 * pulse
-                    left_leg_angle = 0.28 * pulse
-                    left_arm_angle = -0.55 * pulse
-                    right_arm_angle = 0.72 * pulse
-                    torso_lean = -0.30 * pulse
+                0: # Step Over: circle the striking foot around the ball, then plant.
+                    var step_over := _phase_pulse_at(action_blend, 0.08, 0.38, 0.78)
+                    right_leg_angle = 0.48 * step_over
+                    right_knee_angle = 0.32 * step_over
+                    right_foot_angle = -0.18 * step_over
+                    left_leg_angle = -0.10 * step_over
+                    left_arm_angle = -0.22 * step_over
+                    right_arm_angle = 0.30 * step_over
+                    torso_twist = 0.18 * step_over
+                1: # Body Feint: sell the shoulder and torso one way before the exit.
+                    var body_feint := _phase_pulse_at(action_blend, 0.06, 0.34, 0.72)
+                    left_leg_angle = 0.18 * body_feint
+                    right_leg_angle = -0.26 * body_feint
+                    left_arm_angle = 0.62 * body_feint
+                    right_arm_angle = -0.48 * body_feint
+                    torso_lean = 0.16 * body_feint
+                    torso_twist = 0.48 * body_feint
+                    torso_roll = -0.12 * body_feint
+                2: # Roulette: pivot on the support leg with a full torso counter-rotation.
+                    var roulette := _phase_pulse_at(action_blend, 0.04, 0.52, 0.96)
+                    left_leg_angle = -0.42 * roulette
+                    right_leg_angle = 0.56 * roulette
+                    left_knee_angle = 0.24 * roulette
+                    right_knee_angle = 0.46 * roulette
+                    left_arm_angle = 0.78 * roulette
+                    right_arm_angle = -0.74 * roulette
+                    torso_twist = -0.68 * roulette
+                    torso_roll = 0.18 * roulette
+                3: # Elastico: sharp outside-to-inside ankle and hip snap.
+                    var elastico := _phase_pulse_at(action_blend, 0.10, 0.48, 0.86)
+                    right_leg_angle = -0.38 * elastico
+                    right_knee_angle = 0.62 * elastico
+                    right_foot_angle = 0.34 * elastico
+                    left_leg_angle = 0.12 * elastico
+                    left_arm_angle = -0.46 * elastico
+                    right_arm_angle = 0.56 * elastico
+                    torso_twist = -0.42 * elastico
+                4: # Rainbow Flick: crouch, scoop the ball, then lift the striking leg.
+                    var rainbow := _phase_pulse_at(action_blend, 0.08, 0.56, 0.94)
+                    left_leg_angle = 0.22 * rainbow
+                    right_leg_angle = -0.96 * rainbow
+                    right_knee_angle = 0.72 * rainbow
+                    right_foot_angle = 0.40 * rainbow
+                    left_arm_angle = 0.72 * rainbow
+                    right_arm_angle = 0.86 * rainbow
+                    torso_lean = -0.38 * rainbow
+                5: # Heel Flick: fold the knee and snap the heel behind the body.
+                    var heel_flick := _phase_pulse_at(action_blend, 0.12, 0.46, 0.86)
+                    right_leg_angle = 0.38 * heel_flick
+                    right_knee_angle = 0.92 * heel_flick
+                    right_foot_angle = -0.48 * heel_flick
+                    left_leg_angle = -0.08 * heel_flick
+                    left_arm_angle = 0.42 * heel_flick
+                    right_arm_angle = 0.64 * heel_flick
+                    torso_lean = 0.12 * heel_flick
+                6: # Nutmeg: narrow the stance and punch the ball through the defender's lane.
+                    var nutmeg := _phase_pulse_at(action_blend, 0.10, 0.44, 0.82)
+                    left_leg_angle = -0.18 * nutmeg
+                    right_leg_angle = 0.52 * nutmeg
+                    right_knee_angle = 0.38 * nutmeg
+                    right_foot_angle = -0.24 * nutmeg
+                    left_arm_angle = -0.36 * nutmeg
+                    right_arm_angle = 0.48 * nutmeg
+                    torso_lean = 0.10 * nutmeg
+                    torso_twist = 0.32 * nutmeg
+                7: # Bicycle Kick: scissor the legs while reclining and opening the arms.
+                    var bicycle := _phase_pulse_at(action_blend, 0.08, 0.52, 0.96)
+                    left_leg_angle = -1.28 * bicycle
+                    right_leg_angle = 1.24 * bicycle
+                    left_knee_angle = 0.56 * bicycle
+                    right_knee_angle = 0.62 * bicycle
+                    left_arm_angle = 1.02 * bicycle
+                    right_arm_angle = -1.02 * bicycle
+                    torso_lean = 0.48 * bicycle
+                    torso_twist = 0.16 * bicycle
+                8: # Power Shot: long backswing, braced support leg, and full follow-through.
+                    var power_shot := _phase_pulse_at(action_blend, 0.06, 0.48, 0.94)
+                    right_leg_angle = -1.42 * power_shot
+                    left_leg_angle = 0.28 * power_shot
+                    right_knee_angle = 0.64 * power_shot
+                    right_foot_angle = -0.20 * power_shot
+                    left_knee_angle = 0.10 * power_shot
+                    left_arm_angle = -0.62 * power_shot
+                    right_arm_angle = 0.78 * power_shot
+                    torso_lean = -0.34 * power_shot
+                    torso_twist = 0.18 * power_shot
         9: # Fall
             left_leg_angle = -0.72 * pulse
             right_leg_angle = 0.82 * pulse
