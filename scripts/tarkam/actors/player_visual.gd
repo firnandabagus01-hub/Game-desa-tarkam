@@ -321,6 +321,7 @@ func _load_rigged_body() -> bool:
     rigged_model_active = true
     rigged_animation_name = ""
     _apply_rigged_appearance()
+    _apply_quaternius_head_variant(face_variant_index)
     _hold_rigged_idle_pose()
     return true
 
@@ -721,14 +722,13 @@ func _apply_rigged_appearance() -> void:
     if not rigged_model_active or not is_instance_valid(rigged_body):
         return
     var hair_tint: Color = [Color("#100e0d"), Color("#211712"), Color("#302018")][hair_style_index]
-    _hide_named_footwear(rigged_body)
     if is_instance_valid(kinemiq_retarget_modifier) and is_instance_valid(rigged_skeleton):
-        # The skinned body mesh moves with its Skeleton3D under the retarget
-        # modifier, so apply team/skin materials to that live subtree.
+        # The skinned meshes move with Skeleton3D under the retarget modifier.
+        _hide_named_footwear(rigged_skeleton)
         _apply_rigged_materials_recursive(rigged_skeleton, hair_tint)
     else:
-        _apply_rigged_materials_recursive(rigged_body, hair_tint)
         _hide_named_footwear(rigged_body)
+        _apply_rigged_materials_recursive(rigged_body, hair_tint)
 
 func _hide_named_footwear(root: Node) -> void:
     # Hide only explicitly named footwear nodes; preserve legs and foot meshes.
@@ -754,7 +754,7 @@ func _find_foot_bone(side: String) -> String:
 func _apply_rigged_materials_recursive(node: Node, _hair_tint: Color) -> void:
     if node is MeshInstance3D:
         var mesh_instance := node as MeshInstance3D
-        if mesh_instance.mesh != null:
+        if mesh_instance.mesh != null and not mesh_instance.mesh.resource_name.to_lower().contains("_head"):
             for surface in range(mesh_instance.mesh.get_surface_count()):
                 var existing_override := mesh_instance.get_surface_override_material(surface)
                 if existing_override is ShaderMaterial and existing_override.get_meta("tarkam_atlas_recolor", false):
@@ -854,6 +854,115 @@ void fragment() {
 
     for child in node.get_children():
         _apply_rigged_materials_recursive(child, _hair_tint)
+
+func _find_head_mesh(root: Node) -> MeshInstance3D:
+    if root is MeshInstance3D:
+        var candidate := root as MeshInstance3D
+        if candidate.mesh != null and candidate.mesh.resource_name.to_lower().contains("_head"):
+            return candidate
+    for child in root.get_children():
+        var found := _find_head_mesh(child)
+        if found != null:
+            return found
+    return null
+
+
+func _apply_quaternius_head_variant(variant_index: int) -> bool:
+    if not rigged_model_active or not is_instance_valid(rigged_skeleton):
+        return false
+    var group_index := clampi(body_variant_index, 0, QUATERNIUS_HEAD_VARIANTS.size() - 1)
+    var variants: Array = QUATERNIUS_HEAD_VARIANTS[group_index]
+    if variants.is_empty():
+        return false
+    var selected_index := posmod(variant_index, variants.size())
+    var source_path: String = str(variants[selected_index])
+    if source_path == current_head_variant_path:
+        return true
+
+    var target_head := _find_head_mesh(rigged_skeleton)
+    if target_head == null:
+        push_warning("TARKAM SORE: mesh kepala asli pada model Quaternius tidak ditemukan.")
+        return false
+    var packed := ResourceLoader.load(source_path) as PackedScene
+    if packed == null:
+        push_warning("TARKAM SORE: sumber kepala Quaternius gagal dimuat: " + source_path)
+        return false
+    var source_instance := packed.instantiate()
+    var source_skeleton := _find_skeleton(source_instance)
+    var source_head := _find_head_mesh(source_instance)
+    if source_skeleton == null or source_head == null or source_head.skin == null or source_head.mesh == null:
+        push_warning("TARKAM SORE: sumber kepala tidak memiliki mesh/Skin rigged: " + source_path)
+        source_instance.free()
+        return false
+
+    # Head meshes are reused only across models that share the exact same
+    # 79-bone rest pose. This prevents face offsets and broken neck deformation.
+    if source_skeleton.get_bone_count() != rigged_skeleton.get_bone_count():
+        push_warning("TARKAM SORE: jumlah tulang kepala tidak cocok dengan tubuh: " + source_path)
+        source_instance.free()
+        return false
+    var target_mapping := _kinemiq_target_mapping()
+    var source_to_profile: Dictionary = {}
+    for profile_name in target_mapping:
+        source_to_profile[str(target_mapping[profile_name])] = str(profile_name)
+    for bone_index in range(source_skeleton.get_bone_count()):
+        var source_name := str(source_skeleton.get_bone_name(bone_index))
+        var expected_target_name := str(source_to_profile.get(source_name, source_name))
+        if str(rigged_skeleton.get_bone_name(bone_index)) != expected_target_name:
+            push_warning("TARKAM SORE: nama tulang kepala berbeda pada indeks " + str(bone_index) + ": " + source_path)
+            source_instance.free()
+            return false
+        var source_rest := source_skeleton.get_bone_rest(bone_index)
+        var target_rest := rigged_skeleton.get_bone_rest(bone_index)
+        if source_rest.origin.distance_to(target_rest.origin) > 0.0005 \
+                or source_rest.basis.x.distance_to(target_rest.basis.x) > 0.0005 \
+                or source_rest.basis.y.distance_to(target_rest.basis.y) > 0.0005 \
+                or source_rest.basis.z.distance_to(target_rest.basis.z) > 0.0005:
+            push_warning("TARKAM SORE: rest pose kepala berbeda; varian ditolak agar leher tidak rusak: " + source_path)
+            source_instance.free()
+            return false
+
+    var remapped_skin := source_head.skin.duplicate(true) as Skin
+    for bind_index in range(remapped_skin.get_bind_count()):
+        var old_name := str(remapped_skin.get_bind_name(bind_index))
+        var target_name := str(source_to_profile.get(old_name, old_name))
+        var target_bone_index := rigged_skeleton.find_bone(target_name)
+        if target_bone_index < 0:
+            push_warning("TARKAM SORE: Skin kepala merujuk tulang yang tidak ada: " + old_name)
+            source_instance.free()
+            return false
+        remapped_skin.set_bind_bone(bind_index, target_bone_index)
+        remapped_skin.set_bind_name(bind_index, target_name)
+
+    target_head.mesh = source_head.mesh
+    target_head.skin = remapped_skin
+    target_head.skeleton = target_head.get_path_to(rigged_skeleton)
+    target_head.visible = true
+    target_head.material_override = source_head.material_override
+    for surface in range(target_head.mesh.get_surface_count()):
+        target_head.set_surface_override_material(surface, source_head.get_surface_override_material(surface))
+    _apply_quaternius_head_materials(target_head)
+    current_head_variant_path = source_path
+    source_instance.free()
+    return true
+
+
+func _apply_quaternius_head_materials(head_mesh: MeshInstance3D) -> void:
+    if head_mesh == null or head_mesh.mesh == null:
+        return
+    var hair_tint: Color = [Color("#100e0d"), Color("#211712"), Color("#302018")][hair_style_index]
+    for surface in range(head_mesh.mesh.get_surface_count()):
+        var source_material := head_mesh.mesh.surface_get_material(surface)
+        if not source_material is StandardMaterial3D:
+            continue
+        var material := (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
+        var material_name := str(source_material.resource_name).to_lower()
+        if material_name.contains("skin"):
+            material.albedo_color = skin_color
+        elif material_name.contains("hair") or material_name.contains("eyebrow"):
+            material.albedo_color = hair_tint
+        head_mesh.set_surface_override_material(surface, material)
+
 
 func _make_material(tint: Color) -> StandardMaterial3D:
     var material := StandardMaterial3D.new()
