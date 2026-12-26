@@ -813,7 +813,10 @@ func _on_shoot_charge_up() -> void:
     match_stats["shots"] = int(match_stats.get("shots", 0)) + 1
     audio_manager.play_cue("kick")
     if is_instance_valid(player_animation):
-        player_animation.play_action(TarkamAnimationDriver.Motion.SHOOT, lerpf(0.46, 0.72, charge))
+        # Ball contact is queued 0.20 s after input. Keep the action window at
+        # 0.50 s so the authored strike reaches its 40% contact peak for every
+        # charge level; charge changes impulse power/lift, not contact timing.
+        player_animation.play_action(TarkamAnimationDriver.Motion.SHOOT, 0.50)
     shot_charge_time = 0.0
     shot_release_handled = true
 
