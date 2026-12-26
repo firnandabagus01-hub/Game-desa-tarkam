@@ -941,7 +941,9 @@ func _on_slide_tackle() -> void:
 func _execute_tackle(sliding: bool) -> void:
     if tackle_cooldown > 0.0:
         return
-    var opponent := _find_ball_carrier(3.0 if sliding else 2.55, 1.65)
+    # Only commit a tackle when the opponent is genuinely within body-contact
+    # range and still close to the ball. Long-range lunges caused phantom tackles.
+    var opponent := _find_ball_carrier(1.35 if sliding else 1.10, 1.05)
     if opponent == null:
         game_message = "DEKATI PEMBAWA BOLA UNTUK TEKEL"
         return
@@ -963,10 +965,25 @@ func _execute_tackle(sliding: bool) -> void:
     var opponent_animation := opponent.get_node_or_null("AnimationDriver")
     if opponent_animation != null and opponent_animation.has_method("play_action"):
         opponent_animation.play_action(TarkamAnimationDriver.Motion.FALL, 0.82 if sliding else 0.68)
-    ball.apply_central_impulse(clear_direction * (7.2 if sliding else 5.5) + Vector3.UP * (1.0 if sliding else 0.8))
-    ball_last_touch_home = true
+    # Dislodge the ball only when the animated toe is actually touching it.
+    # A nearby opponent is not enough: never launch the ball from a distance.
+    var ball_was_touched := false
+    var body_visual := player.get_node_or_null("BodyVisual") as TarkamPlayerVisual
+    if body_visual != null and body_visual.has_method("get_foot_contact_positions"):
+        var foot_contacts: Dictionary = body_visual.get_foot_contact_positions()
+        for foot_value in foot_contacts.values():
+            if foot_value is Vector3 and (foot_value as Vector3).distance_to(ball.global_position) <= 0.48:
+                ball_was_touched = true
+                break
+    if ball_was_touched:
+        ball.apply_central_impulse(clear_direction * (3.2 if sliding else 2.3) + Vector3.UP * 0.28)
+        ball.sleeping = false
+        ball_last_touch_home = true
     match_stats["tackles"] = int(match_stats.get("tackles", 0)) + 1
-    game_message = "TEKEL BERHASIL" if not sliding else "SLIDE TACKLE BERHASIL"
+    if ball_was_touched:
+        game_message = "TEKEL BERHASIL" if not sliding else "SLIDE TACKLE BERHASIL"
+    else:
+        game_message = "LAWAN TERGANGGU - BOLA BELUM TERSENTUH"
 
 func _on_skill_pressed() -> void:
     if not is_instance_valid(player_skills) or not is_instance_valid(skill_select):
