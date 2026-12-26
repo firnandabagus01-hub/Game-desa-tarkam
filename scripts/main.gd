@@ -26,7 +26,9 @@ var player_animation: TarkamAnimationDriver
 var skill_select: OptionButton
 var title_label: Label
 var hud_buttons: Dictionary = {}
-var hud_touch_buttons: Dictionary = {}
+var hud_button_actions: Dictionary = {}
+var hud_touch_owners: Dictionary = {}
+var hud_button_touch_counts: Dictionary = {}
 var match_controls_enabled := false
 var pause_panel: PanelContainer
 var pause_button: Button
@@ -572,13 +574,6 @@ func _place_hud_button(caption: String, x: float, y: float, width: float, height
     if button != null:
         button.position = Vector2(x, y)
         button.size = Vector2(width, height)
-    var touch_button: TouchScreenButton = hud_touch_buttons.get(caption)
-    if touch_button != null:
-        touch_button.position = Vector2(x + width * 0.5, y + height * 0.5)
-        var touch_shape := touch_button.shape as CircleShape2D
-        if touch_shape != null:
-            touch_shape.radius = minf(width, height) * 0.50
-
 func add_button(layer: CanvasLayer, caption: String, pos: Vector2, dimensions: Vector2, down: Callable, up: Callable = Callable()):
     var b = Button.new()
     b.text = caption
@@ -623,32 +618,12 @@ func add_button(layer: CanvasLayer, caption: String, pos: Vector2, dimensions: V
     if up.is_valid():
         b.button_up.connect(up)
 
-    # Standard Control Buttons use emulated mouse clicks and cannot handle
-    # concurrent touch pointers. Keep their visuals, but give Android gameplay
-    # input to a real TouchScreenButton (which supports multi-touch natively).
+    # Android touch is routed centrally in _input with per-finger ownership.
+    # Ignore the emulated mouse event on mobile to prevent duplicate callbacks.
     if OS.has_feature("mobile"):
         b.mouse_filter = Control.MOUSE_FILTER_IGNORE
-    var touch_button := TouchScreenButton.new()
-    touch_button.name = caption.replace(" ", "_") + "_Touch"
-    var touch_shape := CircleShape2D.new()
-    touch_shape.radius = minf(dimensions.x, dimensions.y) * 0.50
-    touch_button.shape = touch_shape
-    touch_button.shape_centered = true
-    touch_button.shape_visible = false
-    touch_button.passby_press = false
-    touch_button.position = pos + dimensions * 0.5
-    touch_button.visible = false
-    touch_button.pressed.connect(func() -> void:
-        b.modulate = Color(1.16, 1.16, 1.16, 1.0)
-        down.call()
-    )
-    touch_button.released.connect(func() -> void:
-        b.modulate = Color.WHITE
-        if up.is_valid():
-            up.call()
-    )
-    layer.add_child(touch_button)
-    hud_touch_buttons[caption] = touch_button
+    hud_button_actions[caption] = {"down": down, "up": up}
+    hud_button_touch_counts[caption] = 0
 
 func _refresh_control_mode(force := false) -> void:
     control_mode_refresh += get_physics_process_delta_time()
@@ -659,6 +634,7 @@ func _refresh_control_mode(force := false) -> void:
     # Nearest-player heuristics made controls swap while the ball merely passed nearby.
     var next_control_mode_home := ball_last_touch_home
     if next_control_mode_home != control_mode_home:
+        _release_all_hud_touches()
         # A held action can become hidden during a possession transition. Release
         # its gameplay state here so PRESS/SPRINT cannot remain stuck indefinitely.
         pressure_mode = false
@@ -681,14 +657,6 @@ func _refresh_control_mode(force := false) -> void:
         hud_buttons["SPRINT"].visible = true
     if is_instance_valid(skill_select):
         skill_select.visible = control_mode_home
-    _sync_touch_button_visibility()
-
-func _sync_touch_button_visibility() -> void:
-    for caption in hud_touch_buttons:
-        var touch_button: TouchScreenButton = hud_touch_buttons[caption]
-        var visual_button: Button = hud_buttons.get(caption)
-        touch_button.visible = match_controls_enabled and is_instance_valid(visual_button) and visual_button.visible and not visual_button.disabled
-
 func _clear_control_holds() -> void:
     pressure_mode = false
     sprint_button_down = false
@@ -713,7 +681,7 @@ func _set_match_controls_enabled(enabled: bool) -> void:
         joystick.mouse_filter = Control.MOUSE_FILTER_STOP if can_control else Control.MOUSE_FILTER_IGNORE
         if not can_control:
             joystick.cancel_touch()
-    _sync_touch_button_visibility()
+            _release_all_hud_touches()
 
 func _on_pressure_down() -> void:
     pressure_mode = true
@@ -1053,8 +1021,66 @@ func _is_hud_control_at(screen_position: Vector2) -> bool:
                 return true
     return false
 
+func _get_hud_button_at(screen_position: Vector2) -> String:
+    if not match_controls_enabled:
+        return ""
+    for caption in hud_buttons:
+        var button: Button = hud_buttons[caption]
+        if is_instance_valid(button) and button.visible and not button.disabled and button.get_global_rect().has_point(screen_position):
+            return str(caption)
+    return ""
+
+func _begin_hud_touch(caption: String, finger: int) -> void:
+    if hud_touch_owners.has(finger):
+        return
+    hud_touch_owners[finger] = caption
+    var active_count := int(hud_button_touch_counts.get(caption, 0))
+    hud_button_touch_counts[caption] = active_count + 1
+    if active_count == 0:
+        var button: Button = hud_buttons.get(caption)
+        if is_instance_valid(button):
+            button.modulate = Color(1.16, 1.16, 1.16, 1.0)
+        var action: Dictionary = hud_button_actions.get(caption, {})
+        var down: Callable = action.get("down", Callable())
+        if down.is_valid():
+            down.call()
+
+func _end_hud_touch(finger: int) -> void:
+    if not hud_touch_owners.has(finger):
+        return
+    var caption := str(hud_touch_owners[finger])
+    hud_touch_owners.erase(finger)
+    var active_count := maxi(0, int(hud_button_touch_counts.get(caption, 0)) - 1)
+    hud_button_touch_counts[caption] = active_count
+    if active_count == 0:
+        var button: Button = hud_buttons.get(caption)
+        if is_instance_valid(button):
+            button.modulate = Color.WHITE
+        var action: Dictionary = hud_button_actions.get(caption, {})
+        var up: Callable = action.get("up", Callable())
+        if up.is_valid():
+            up.call()
+
+func _release_all_hud_touches() -> void:
+    var active_fingers: Array = hud_touch_owners.keys()
+    for finger in active_fingers:
+        _end_hud_touch(int(finger))
+
 func _input(event: InputEvent) -> void:
     if event is InputEventScreenTouch:
+        if event.pressed:
+            # Raw screen touches are tracked independently by finger ID. This
+            # lets a joystick finger and an action-button finger stay active.
+            var caption := _get_hud_button_at(event.position)
+            if not caption.is_empty():
+                _begin_hud_touch(caption, event.index)
+                get_viewport().set_input_as_handled()
+                return
+        elif hud_touch_owners.has(event.index):
+            _end_hud_touch(event.index)
+            get_viewport().set_input_as_handled()
+            return
+
         var viewport_size := get_viewport().get_visible_rect().size
         # Camera orbit is restricted to the open upper-right area, excluding
         # every visible HUD control so UI taps are never consumed as gestures.
@@ -1065,8 +1091,16 @@ func _input(event: InputEvent) -> void:
         elif not event.pressed and event.index == camera_touch_index:
             camera_dragging = false
             camera_touch_index = -1
-    elif event is InputEventScreenDrag and camera_dragging and event.index == camera_touch_index:
-        _orbit_camera(event.relative)
+    elif event is InputEventScreenDrag:
+        if hud_touch_owners.has(event.index):
+            var caption := str(hud_touch_owners[event.index])
+            var button: Button = hud_buttons.get(caption)
+            if not is_instance_valid(button) or not button.get_global_rect().has_point(event.position):
+                _end_hud_touch(event.index)
+            get_viewport().set_input_as_handled()
+            return
+        if camera_dragging and event.index == camera_touch_index:
+            _orbit_camera(event.relative)
     elif event is InputEventMouseButton:
         if event.button_index == MOUSE_BUTTON_RIGHT:
             camera_dragging = event.pressed
