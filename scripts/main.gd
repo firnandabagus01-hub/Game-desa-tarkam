@@ -1063,8 +1063,11 @@ func update_camera(delta: float = 0.016) -> void:
     var offset := Vector3(sin(camera_yaw) * horizontal, sin(camera_pitch) * effective_camera_distance, cos(camera_yaw) * horizontal)
     var desired_position := focus_position + offset
     var smooth := 1.0 - exp(-5.5 * maxf(delta, 0.0))
-    camera.global_position = camera.global_position.lerp(desired_position, smooth)
-    camera.look_at(focus_position, Vector3.UP)
+    # Smooth orientation as well as position. An immediate look_at each frame
+    # makes the horizon twitch when the player or ball changes direction quickly.
+    var desired_transform := Transform3D(Basis(), desired_position)
+    desired_transform = desired_transform.looking_at(focus_position, Vector3.UP)
+    camera.global_transform = camera.global_transform.interpolate_with(desired_transform, smooth)
 
 func _control_contains_viewport_point(control: Control, viewport_position: Vector2) -> bool:
     if not is_instance_valid(control) or not control.is_visible_in_tree():
