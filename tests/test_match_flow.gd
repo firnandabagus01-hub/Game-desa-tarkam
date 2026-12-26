@@ -6,7 +6,7 @@ func _initialize() -> void:
     call_deferred("_run_tests")
 
 func _run_tests() -> void:
-    var flow: Node = FLOW_SCRIPT.new()
+    var flow: Variant = FLOW_SCRIPT.new()
     root.add_child(flow)
     flow.half_duration_minutes = 1
 
