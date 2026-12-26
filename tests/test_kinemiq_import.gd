@@ -21,6 +21,7 @@ func _run() -> void:
     _check_gltf("KinemIQ_Mannequin.glb", true)
     for clip in CLIPS:
         _check_gltf(clip, false)
+    _check_converted_animation_playback()
 
     if failures == 0:
         print("PASS: KinemIQ mannequin, six clips, and bone-track topology imported.")
@@ -126,7 +127,7 @@ func _check_gltf(filename: String, require_skeleton: bool) -> void:
 func _check_source_rig_conversion(source: Animation, filename: String) -> void:
     var converted := TarkamKinemIQAnimationConverter.to_skeleton_tracks(
         source,
-        NodePath("KinemIQ_Mannequin/Scene/Armature/Skeleton3D"),
+        NodePath("Scene/Armature/Skeleton3D"),
         mannequin_bone_names
     )
     if converted == null:
@@ -148,6 +149,115 @@ func _check_source_rig_conversion(source: Animation, filename: String) -> void:
             filename, source_bone_tracks
         ])
     # Animation is RefCounted; let reference counting release this resource.
+
+func _check_converted_animation_playback() -> void:
+    print("--- CONVERTED ANIMATION PLAYBACK ---")
+    var mannequin_document := GLTFDocument.new()
+    var mannequin_state := GLTFState.new()
+    if mannequin_document.append_from_file(ROOT + "KinemIQ_Mannequin.glb", mannequin_state) != OK:
+        _fail("Playback: mannequin GLB gagal dimuat")
+        return
+    var mannequin := mannequin_document.generate_scene(mannequin_state)
+    if mannequin == null:
+        _fail("Playback: mannequin scene null")
+        return
+
+    var mannequin_players: Array[AnimationPlayer] = []
+    var mannequin_skeletons: Array[Skeleton3D] = []
+    _collect(mannequin, mannequin_players, mannequin_skeletons)
+    if mannequin_players.is_empty() or mannequin_skeletons.is_empty():
+        _fail("Playback: AnimationPlayer atau Skeleton3D mannequin tidak ditemukan")
+        mannequin.free()
+        return
+
+    var host := mannequin_players[0]
+    var skeleton := mannequin_skeletons[0]
+    host.root_node = NodePath("..")
+    var resolved_skeleton := host.get_node_or_null(
+        NodePath("../Scene/Armature/Skeleton3D")
+    )
+    if resolved_skeleton != skeleton:
+        _fail("Playback: root_node AnimationPlayer tidak menunjuk ke Skeleton3D mannequin")
+        mannequin.free()
+        return
+
+    var pelvis_index := skeleton.find_bone("pelvis")
+    if pelvis_index < 0:
+        _fail("Playback: tulang pelvis tidak ditemukan")
+        mannequin.free()
+        return
+
+    for filename in CLIPS:
+        var clip_document := GLTFDocument.new()
+        var clip_state := GLTFState.new()
+        if clip_document.append_from_file(ROOT + filename, clip_state) != OK:
+            _fail("Playback: gagal memuat " + filename)
+            continue
+        var clip_scene := clip_document.generate_scene(clip_state)
+        if clip_scene == null:
+            _fail("Playback: scene null untuk " + filename)
+            continue
+
+        var clip_players: Array[AnimationPlayer] = []
+        var clip_skeletons: Array[Skeleton3D] = []
+        _collect(clip_scene, clip_players, clip_skeletons)
+        if clip_players.is_empty():
+            _fail("Playback: AnimationPlayer tidak ditemukan untuk " + filename)
+            clip_scene.free()
+            continue
+
+        var clip_player := clip_players[0]
+        var clip_names := clip_player.get_animation_list()
+        if clip_names.is_empty():
+            _fail("Playback: tidak ada klip di " + filename)
+            clip_scene.free()
+            continue
+
+        var source_animation := clip_player.get_animation(clip_names[0])
+        var converted := TarkamKinemIQAnimationConverter.to_skeleton_tracks(
+            source_animation,
+            NodePath("Scene/Armature/Skeleton3D"),
+            mannequin_bone_names
+        )
+        if converted == null or converted.get_track_count() < 18:
+            _fail("Playback: konversi track gagal untuk " + filename)
+            clip_scene.free()
+            continue
+
+        var library := AnimationLibrary.new()
+        if library.add_animation("playback_test", converted) != OK:
+            _fail("Playback: gagal memasukkan animasi " + filename)
+            clip_scene.free()
+            continue
+        if host.has_animation_library("kinemiq_test"):
+            host.remove_animation_library("kinemiq_test")
+        if host.add_animation_library("kinemiq_test", library) != OK:
+            _fail("Playback: gagal memasang library " + filename)
+            clip_scene.free()
+            continue
+
+        skeleton.reset_bone_poses()
+        host.play("kinemiq_test/playback_test")
+        host.advance(minf(0.2, converted.length * 0.35))
+        skeleton.force_update_all_bone_transforms()
+        var pelvis_rotation := skeleton.get_bone_pose_rotation(pelvis_index)
+        var pelvis_position := skeleton.get_bone_pose_position(pelvis_index)
+        var pose_changed := (
+            not pelvis_rotation.is_equal_approx(Quaternion.IDENTITY)
+            or not pelvis_position.is_equal_approx(Vector3.ZERO)
+        )
+        if not pose_changed:
+            _fail("Playback: animasi tidak mengubah pose pelvis untuk " + filename)
+        else:
+            print("PASS: playback ", filename,
+                " -> pelvis rotation=", pelvis_rotation,
+                " position=", pelvis_position)
+
+        host.stop()
+        host.remove_animation_library("kinemiq_test")
+        clip_scene.free()
+
+    mannequin.free()
 
 func _dump_skeleton_topology(skeletons: Array[Skeleton3D]) -> void:
     for skeleton in skeletons:
