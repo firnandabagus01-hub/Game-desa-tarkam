@@ -75,7 +75,7 @@ var control_mode_refresh := 0.0
 var pending_ball_contact_time := 0.0
 var pending_ball_impulse := Vector3.ZERO
 var pending_ball_contact_label := ""
-var pending_ball_contact_action: TarkamAnimationDriver.Motion = TarkamAnimationDriver.Motion.PASS
+var pending_ball_contact_action: int = TarkamAnimationDriver.Motion.PASS
 var pending_ball_contact_actor_id := 0
 var dribble_touch_time := 0.0
 var shot_charge_active := false
@@ -343,7 +343,7 @@ func _connect_action_contact(animation: TarkamAnimationDriver, actor: CharacterB
         animation.action_contact.connect(callback)
 
 
-func _on_animation_action_contact(action: TarkamAnimationDriver.Motion, actor: CharacterBody3D) -> void:
+func _on_animation_action_contact(action: int, actor: CharacterBody3D) -> void:
     if not is_instance_valid(actor) or pending_ball_contact_time <= 0.0:
         return
     if actor.get_instance_id() != pending_ball_contact_actor_id or action != pending_ball_contact_action:
@@ -1029,7 +1029,7 @@ func _on_skill_pressed() -> void:
             match_stats["skills"] = int(match_stats.get("skills", 0)) + 1
             audio_manager.play_cue("skill")
 
-func _queue_ball_contact(impulse: Vector3, delay: float, label: String, action: TarkamAnimationDriver.Motion) -> bool:
+func _queue_ball_contact(impulse: Vector3, delay: float, label: String, action: int) -> bool:
     if not is_instance_valid(ball) or pending_ball_contact_time > 0.0:
         return false
     if not is_instance_valid(player) or player.global_position.distance_to(ball.global_position) > 2.15:
