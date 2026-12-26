@@ -1,0 +1,55 @@
+name: Analyze Original Head Candidate Geometry
+
+on:
+  push:
+    branches:
+      - feat/player-motion-and-head-integration
+    paths:
+      - "tools/analyze_grab3d_head_candidates.py"
+      - ".github/workflows/analyze-grab3d-head-candidates.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout project branch
+        uses: actions/checkout@v4
+
+      - name: Download previously generated candidate artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: grab3d-original-head-candidates
+          run-id: 51992483968
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: candidate-artifact
+
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender python3-numpy
+
+      - name: Analyze topology and render head candidate previews
+        env:
+          CANDIDATE_DIR: candidate-artifact/head-extraction-candidates
+          PREVIEW_DIR: head-candidate-previews
+          REPORT_PATH: head-candidate-analysis.json
+        run: |
+          set -o pipefail
+          export PYTHONPATH="/usr/lib/python3/dist-packages:${PYTHONPATH:-}"
+          blender --background --python tools/analyze_grab3d_head_candidates.py 2>&1 | tee "${RUNNER_TEMP}/head-candidate-analysis.log"
+          grep -F "GRAB3D HEAD CANDIDATE ANALYSIS COMPLETE" "${RUNNER_TEMP}/head-candidate-analysis.log"
+
+      - name: Upload topology report and visual previews
+        uses: actions/upload-artifact@v4
+        with:
+          name: grab3d-head-candidate-analysis
+          path: |
+            head-candidate-analysis.json
+            head-candidate-previews/
+          if-no-files-found: error
