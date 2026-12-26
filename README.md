@@ -8,42 +8,57 @@ Game sepak bola tarkam 3D bergaya street-football Indonesia, dibangun dengan God
 - Android ARM64 dengan renderer Compatibility.
 - Pertandingan 5 lawan 5.
 - Suasana lapangan kampung menjelang sore: rumah, warung, pohon kelapa, penonton, dan cahaya senja.
-- Target karakter stylized-realistic: humanoid ber-skeleton, wajah dan rambut terbaca, variasi proporsi serta warna kulit; model GLB rigged diprioritaskan, procedural hanya fallback sementara.
+- Target karakter stylized-realistic: humanoid berskeleton, wajah dan rambut terbaca, variasi proporsi serta warna kulit.
 - Menu dan presentasi street-football orisinal; tidak menggunakan aset, logo, musik, atau UI FIFA.
+- Semua aset dan layanan harus gratis tanpa billing, langganan, atau trial berbayar.
 
-## Fitur yang sudah masuk ke kode
+## Fitur yang sudah diintegrasikan ke kode
 
-- Menu utama, ikon aplikasi orisinal, pengaturan durasi babak dan kesulitan.
-- Pembuatan nama tim, warna kostum, enam lambang, tiga formasi 5v5, dan penyimpanan lokal.
-- Roster lima pemain; edit nama, umur, posisi, nomor punggung, warna kulit, dan gaya rambut.
-- Loader karakter GLB humanoid 65-bone dengan clip skeletal Idle/Walk/Run jika aset tersedia; fallback procedural masih dipertahankan sampai aset diunduh.
-- Sistem animasi mengarahkan clip locomotion berdasarkan kecepatan aktual dan tidak membiarkan locomotion memotong state aksi.
+- Menu utama, pengaturan tim, warna kostum, emblem, formasi 5v5, dan penyimpanan lokal.
+- Roster pemain dengan pengaturan nama, umur, posisi, nomor punggung, warna kulit, dan gaya rambut.
 - Lapangan kampung, gawang, warung, rumah, pohon kelapa, dan penonton.
-- Bola fisika, dribble, umpan ke rekan yang lebih maju, tembakan, tekel dengan cooldown, dan pergantian pemain.
-- Kick-off, lemparan ke dalam, tendangan sudut, tendangan gawang, dan hitung mundur restart.
-- HUD dan kontrol sentuh responsif, kamera orang ketiga mengikuti bola, serta hasil pertandingan dengan statistik aksi.
-- Efek suara orisinal, ambience penonton kampung, dan volume yang tersimpan lokal.
-- Sembilan skill dengan efek gameplay dan pose animasi.
-- AI rekan tim, lawan, penjaga gawang, dan perilaku penyelamatan sederhana.
-- Skor, jam pertandingan, dua babak, jeda, layar hasil, dan rematch.
+- Bola fisika, dribble, umpan, tembakan, tekel, pergantian pemain, dan restart pertandingan.
+- HUD, kontrol sentuh, kamera mengikuti permainan, statistik, dan layar hasil.
+- Audio orisinal, ambience, serta sembilan entri skill.
+- AI rekan tim, lawan, dan penjaga gawang.
 
-## Status pembangunan
+Daftar ini menjelaskan integrasi kode, bukan bukti bahwa setiap fitur sudah lulus uji perangkat atau memenuhi target visual.
 
-Fitur di atas sudah ditulis dan dihubungkan di repositori. **Godot 4.4.1 berhasil mengimpor proyek dan menjalankan scene utama secara headless melalui GitHub Actions.** APK Android ARM64 versi 0.1.3 sudah berhasil diekspor, ditandatangani untuk debug, dan lolos verifikasi tanda tangan serta metadata paket. Uji langsung pada perangkat Android tetap diperlukan untuk memastikan kontrol sentuh, grafis, dan performa.
+## Status karakter 3D
 
-Lihat:
+- Loader mendukung model humanoid GLB berskeleton; procedural humanoid masih menjadi fallback.
+- Aset yang saat ini tersimpan di repositori: `assets/characters/base_bodies/man-slim.glb`.
+- Model tersebut memiliki 24 joint dan klip animasi Walk serta Run; tidak memiliki klip Idle.
+- Model ini merupakan base mesh generik, bukan karakter final yang sudah disesuaikan dengan seluruh kostum dan variasi pemain TARKAM SORE.
+- Tiga varian lain (`man-average.glb`, `man-heavy.glb`, dan `man-short.glb`) belum tersedia pada aset yang saat ini terlacak di repositori.
+- Kesesuaian tampilan, animasi, material kostum, dan performa model pada perangkat Android belum tervalidasi.
+
+## Validasi
+
+Godot 4.4.1 telah berhasil mengimpor proyek dan menjalankan scene utama secara headless melalui GitHub Actions. Workflow Android juga pernah berhasil mengekspor APK debug ARM64 serta memverifikasi tanda tangan dan metadata paket.
+
+Hasil CI tersebut tidak membuktikan bahwa kontrol sentuh, grafis, gameplay, atau performa sudah benar pada HP. APK debug bukan rilis final; pengujian langsung pada perangkat tetap diperlukan.
+
+## Mengambil aset humanoid gratis
+
+Dari root proyek, jalankan:
+
+```bash
+bash tools/fetch_free_assets.sh
+```
+
+Script mengunduh empat base-body GLB dari vinish.dev dengan lisensi CC BY 4.0, arsip animasi opsional, teks lisensi/kredit, dan membuat checksum. File yang sudah ada tidak ditimpa. Karena itu, model `man-slim.glb` yang sudah ada tetap dipertahankan, sedangkan varian lain dapat diunduh jika belum tersedia.
+
+Sebelum menggunakan aset yang baru diunduh, periksa checksum dan atribusi lisensinya. Arsip animasi tambahan belum otomatis di-retarget ke semua karakter. Jangan menganggap milestone karakter selesai sebelum model, kostum, dan animasinya terlihat benar dalam game pada Android.
+
+## Dokumentasi
+
 - `docs/MASTER_PLAN.md`
 - `docs/IMPLEMENTATION_STATUS.md`
 - `docs/ANIMATION_SKILL_SYSTEM.md`
 - `docs/MATCH_SYSTEM.md`
 - `docs/VILLAGE_ENVIRONMENT.md`
 - `docs/ANDROID_EXPORT.md`
-## Mengambil aset humanoid gratis (wajib untuk mengaktifkan model rigged)\n\nSemua aset proyek harus Rp0 dan tanpa billing. Setelah folder proyek tersedia di Termux, jalankan dari root proyek:\n\n```bash\nbash tools/fetch_free_assets.sh\n```\n\nScript mengunduh empat base-body GLB CC BY 4.0, arsip animasi opsional, menyimpan teks lisensi/kredit, dan membuat `assets/ASSET_SHA256SUMS.txt`. Setelah selesai, buka ulang proyek di Godot agar GLB diimpor. Clip tambahan dari arsip animasi belum otomatis dipasang/di-retarget; baru clip yang tertanam di tiap GLB yang dipakai loader. Jangan menganggap milestone karakter selesai sebelum model terlihat benar di Android.\n\n## Membuka dan menguji di Godot Editor
-
-Panduan untuk mengimpor branch pengembangan, menjalankan scene utama di Godot 4.4.1, dan menguji gameplay secara manual tersedia di [`docs/GODOT_EDITOR_TEST.md`](docs/GODOT_EDITOR_TEST.md). Pengujian di Godot Editor tidak memerlukan APK.
-
-
-## Acuan desain dan kualitas
-
-- [Template Street Football: visual, karakter, animasi, kamera, arena, kontrol, dan acceptance test](docs/STREET_FOOTBALL_TEMPLATE.md)
-\n\nDaftar sumber dan lisensi aset: [`docs/ASSET_CREDITS.md`](docs/ASSET_CREDITS.md).
+- `docs/GODOT_EDITOR_TEST.md`
+- [Template Street Football](docs/STREET_FOOTBALL_TEMPLATE.md)
+- [Daftar sumber dan lisensi aset](docs/ASSET_CREDITS.md)
