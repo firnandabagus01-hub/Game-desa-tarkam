@@ -800,6 +800,23 @@ func _run_contract() -> void:
         game.free()
         quit(1)
         return
+    if float(test_opponent.get_meta("fall_time", 0.0)) <= 0.0:
+        push_error("TEST FAILED: TEKEL did not put the contacted opponent into a fall state")
+        game.free()
+        quit(1)
+        return
+
+    # Reset the same outfield target before SLIDE so the second assertion proves
+    # a fresh sliding tackle, not a repeated hit on the already-fallen opponent.
+    test_opponent.global_position = game.player.global_position + Vector3(0.55, 0.0, 0.0)
+    test_opponent.velocity = Vector3.ZERO
+    test_opponent.set_meta("fall_time", 0.0)
+    var slide_target_animation := test_opponent.get_node_or_null("AnimationDriver")
+    if slide_target_animation != null and slide_target_animation.has_method("reset_motion"):
+        slide_target_animation.reset_motion()
+    game.player.velocity = Vector3.ZERO
+    if is_instance_valid(game.player_animation):
+        game.player_animation.reset_motion()
     game.tackle_cooldown = 0.0
     game.ball_last_touch_home = false
     game._refresh_control_mode(true)
@@ -807,6 +824,11 @@ func _run_contract() -> void:
     _tap_button("SLIDE", 67)
     if int(game.match_stats.get("tackles", 0)) != tackles_before + 1:
         push_error("TEST FAILED: SLIDE touch did not execute a sliding tackle")
+        game.free()
+        quit(1)
+        return
+    if float(test_opponent.get_meta("fall_time", 0.0)) <= 0.0:
+        push_error("TEST FAILED: SLIDE did not put the fresh target into a fall state")
         game.free()
         quit(1)
         return
