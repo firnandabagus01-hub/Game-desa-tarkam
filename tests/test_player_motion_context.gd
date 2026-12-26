@@ -71,10 +71,17 @@ func _initialize() -> void:
     driver.set_motion_from_speed(3.5, true, true)
     assert(driver.motion == ANIMATION_DRIVER.Motion.DRIBBLE, "Possession must retain the dribble loop while sprint is held.")
 
-    driver.play_action(ANIMATION_DRIVER.Motion.SHOOT, 0.08)
+    var contact_events: Array[int] = []
+    driver.action_contact.connect(func(action: int) -> void:
+        contact_events.append(action)
+    )
+    driver.play_action(ANIMATION_DRIVER.Motion.SHOOT, 0.08, 0.04)
     driver.set_motion_from_speed(4.0, false, false)
     assert(driver.motion == ANIMATION_DRIVER.Motion.SHOOT, "Locomotion updates must not interrupt a football action.")
-    driver._process(0.09)
+    driver._process(0.05)
+    assert(contact_events.size() == 1 and contact_events[0] == ANIMATION_DRIVER.Motion.SHOOT, "Shot contact marker must emit once at the configured action time.")
+    driver._process(0.04)
+    assert(contact_events.size() == 1, "Shot contact marker must never emit twice.")
     assert(driver.motion == ANIMATION_DRIVER.Motion.IDLE, "Completed football action must release its animation lock.")
 
     visual.free()
