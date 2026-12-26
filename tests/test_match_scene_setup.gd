@@ -914,7 +914,39 @@ func _run_contract() -> void:
         quit(1)
         return
 
+    # Dribbling must only tap a ball already in front; it must never pull
+    # a ball from behind or from a wide lateral position toward the player.
+    game.player.velocity = Vector3(0.0, 0.0, -4.0)
+    game.ball.linear_velocity = Vector3.ZERO
+    game.ball.angular_velocity = Vector3.ZERO
+    game.dribble_touch_time = 0.0
+    game.ball.global_position = game.player.global_position + Vector3(0.0, 0.2, -0.85)
+    game._update_dribble(0.016)
+    if game.ball.linear_velocity.z >= -0.01 or absf(game.ball.linear_velocity.x) > 0.01:
+        push_error("TEST FAILED: forward dribble did not produce a forward-only foot tap")
+        game.free()
+        quit(1)
+        return
+    game.ball.linear_velocity = Vector3.ZERO
+    game.dribble_touch_time = 0.0
+    game.ball.global_position = game.player.global_position + Vector3(0.0, 0.2, 0.85)
+    game._update_dribble(0.016)
+    if game.ball.linear_velocity.length() > 0.01:
+        push_error("TEST FAILED: dribble pulled a ball from behind the player")
+        game.free()
+        quit(1)
+        return
+    game.ball.linear_velocity = Vector3.ZERO
+    game.dribble_touch_time = 0.0
+    game.ball.global_position = game.player.global_position + Vector3(0.85, 0.2, -0.75)
+    game._update_dribble(0.016)
+    if game.ball.linear_velocity.length() > 0.01:
+        push_error("TEST FAILED: dribble pulled a ball from outside the forward touch lane")
+        game.free()
+        quit(1)
+        return
+
     game.free()
     await process_frame
-    print("PASS: roster, physics, AI, rules/restarts, HUD, Android lifecycle, halftime, rematch and menu.")
+    print("PASS: roster, physics, dribble touch lane, AI, rules/restarts, HUD, Android lifecycle, halftime, rematch and menu.")
     quit(0)
