@@ -209,7 +209,9 @@ Development continues on branch feat/player-motion-and-head-integration, based o
 - AI movement now uses smoother acceleration/deceleration, stronger reversal response, improved turning, and a chase sprint for the selected ball chaser at longer distances.
 - AnimationDriver now passes measured horizontal velocity, facing direction, sprint intent, and possession state to the visual layer. Possession selects the authored dribble loop ahead of generic sprint when the player is carrying the ball.
 - Rigged and procedural visuals receive a counter-lean while turning; stride cadence and amplitude respond to sprint/dribble context.
-- Focused movement-context regression passed on the first implementation revision. The later AI acceleration/type-safety adjustment is awaiting its latest targeted CI result; do not treat the entire movement update as finally validated until that run completes.
+- Latest targeted workflow 51994056514 passed: project import/script parsing, possession locomotion, turning context, walk/run hysteresis, acceleration, braking, reversal, and player ball-contact synchronization.
+- Player pass, through/lofted pass, clearance, and charged shot now emit a one-shot action-timeline contact event. The event is consumed on the next physics tick so the ball impulse is applied by physics, with a short timer fallback if the marker cannot arrive.
+- AI kicks and tackle/goalkeeper physical contacts still need the same event-driven timing treatment; do not claim all action contacts are synchronized yet.
 
 ### Original child/teen head separation
 
@@ -228,7 +230,7 @@ Development continues on branch feat/player-motion-and-head-integration, based o
 
 1. Finish the latest targeted CI run for the player and AI movement changes.
 2. Review the head-candidate topology and rendered previews; reject fragmented or unsafe cuts and retain the original face/hair mesh.
-3. Finish the remaining authored movement/action gaps only with compatible free clips: directional planted turns/strafe, contact-synchronized pass/shot, complete tackle recovery, goalkeeper catch/parry/get-up, and the nine football skill actions. Do not fake missing actions with generic combat poses.
+3. Finish the remaining authored movement/action gaps only with compatible free clips: directional planted turns/strafe, AI kick and tackle/goalkeeper contact timing, complete tackle recovery, goalkeeper catch/parry/get-up, and the nine football skill actions. Do not fake missing actions with generic combat poses.
 4. Validate the final packaged animations and character visuals on the target Android device. Headless CI does not establish foot planting, ball contact, visual quality, frame pacing, or device performance.
 
 Previously passed PACK05, KinemIQ, Godot import/runtime, source-license, and joystick checks are not to be repeated unless a concrete regression in the corresponding area is introduced.
