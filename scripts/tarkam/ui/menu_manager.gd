@@ -183,7 +183,7 @@ func _draw() -> void:
         var gx := float((i * 83) % 1280)
         var gy := 650.0 + float((i * 29) % 70)
         draw_line(Vector2(gx, gy) * scale_xy, Vector2(gx + 5.0, gy - 9.0) * scale_xy, Color(0.66, 0.77, 0.52, 0.22), 1.2 * radius_scale, true)
-    draw_rect(Rect2(Vector2.ZERO, viewport), Color(0.02, 0.04, 0.07, 0.12), false, 26.0 * radius_scale)
+    draw_rect(Rect2(Vector2.ZERO, viewport), Color(0.02, 0.04, 0.07, 0.12))
     draw_line(Vector2(0, 0) * scale_xy, Vector2(390, 0) * scale_xy, Color("#ffb347"), 8.0 * radius_scale, true)
     draw_line(Vector2(0, 0) * scale_xy, Vector2(0, 250) * scale_xy, Color("#e45b3f"), 8.0 * radius_scale, true)
 
