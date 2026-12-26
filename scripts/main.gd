@@ -180,6 +180,7 @@ func make_teams():
     for i in range(home_positions.size()):
         var keeper = i == 0
         var p = make_character(blue, home_positions[i], keeper)
+        p.set_meta("position_name", ["GK", "DF", "DF", "MF"][i])
         _apply_ai_appearance(p, i, blue, Color("#e7e8ec"))
         _attach_player_components(p)
         home_team.append({"node": p, "home": home_positions[i]})
@@ -187,6 +188,7 @@ func make_teams():
     # The controlled player is the fifth member of the home team.
     # Keeping the actor in the roster makes team AI, passing, switching,
     # appearance assignment, and match resets share one consistent lineup.
+    default_player.set_meta("position_name", "FW")
     home_team.append({"node": default_player, "home": Vector3(0, 0.08, 8)})
 
     var away_positions = [
@@ -199,6 +201,7 @@ func make_teams():
     for i in range(away_positions.size()):
         var keeper = i == 0
         var p = make_character(red, away_positions[i], keeper)
+        p.set_meta("position_name", ["GK", "DF", "DF", "MF", "FW"][i])
         _apply_ai_appearance(p, i + 2, red, Color("#252b34"))
         away_team.append({"node": p, "home": away_positions[i]})
 
@@ -935,6 +938,7 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
             continue
         var home: Vector3 = entry["home"]
         var team_attack_sign := home_attack_sign if chasing_team else -home_attack_sign
+        var player_role := str(bot.get_meta("position_name", "MF"))
         var target = home
         if bot.get_meta("keeper", false):
             var own_goal_z: float = home.z
@@ -965,7 +969,12 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
             var ball_side_shift := clampf(ball.global_position.x * 0.22, -1.8, 1.8)
             var support_lane := clampf(home.x * 0.48 + lane_bias + ball_side_shift, -6.2, 6.2)
             var role_depth := clampf((-home.z * attack_sign - 2.0) * 0.11, 0.0, 1.35)
-            var support_depth := 2.6 + role_depth + clampf(absf(home.x) * 0.10, 0.0, 0.65)
+            var role_depth_scale := 1.0
+            if player_role == "DF":
+                role_depth_scale = 0.68
+            elif player_role == "FW":
+                role_depth_scale = 1.28
+            var support_depth := (2.6 + role_depth + clampf(absf(home.x) * 0.10, 0.0, 0.65)) * role_depth_scale
             target = ball.global_position + Vector3(support_lane, 0.0, attack_sign * support_depth)
             target.x = clampf(target.x, -9.2, 9.2)
             target.z = clampf(target.z, -18.5, 18.5)
@@ -998,7 +1007,12 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
                     goal_side.y = 0.0
                     if goal_side.length_squared() > 0.01:
                         goal_side = goal_side.normalized()
-                    var goal_cover := marked_opponent.global_position + goal_side * 2.0
+                    var cover_distance := 2.0
+                    if player_role == "DF":
+                        cover_distance = 2.55
+                    elif player_role == "FW":
+                        cover_distance = 1.45
+                    var goal_cover := marked_opponent.global_position + goal_side * cover_distance
                     var passing_lane_cover := ball.global_position.lerp(marked_opponent.global_position, 0.58)
                     target = goal_cover.lerp(passing_lane_cover, 0.38)
                     target.x = clampf(target.x, -8.5, 8.5)
@@ -1389,6 +1403,8 @@ func _apply_team_appearance(team_data: TeamData) -> void:
         var profile: PlayerProfile = team_data.players[i]
         actor.set_meta("player_name", profile.player_name)
         actor.set_meta("jersey_number", profile.jersey_number)
+        actor.set_meta("position_name", profile.position_name)
+        actor.set_meta("keeper", profile.position_name == "GK")
         var age_scale := profile.height_scale()
         var body_visual := actor.get_node_or_null("BodyVisual") as TarkamPlayerVisual
         var collision := actor.get_node_or_null("PlayerCollision") as CollisionShape3D
