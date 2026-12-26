@@ -57,7 +57,7 @@ func _run() -> void:
     var camera := Camera3D.new()
     camera.projection = Camera3D.PROJECTION_ORTHOGONAL
     camera.size = 2.8
-    camera.position = Vector3(0.0, 0.0, 14.0)
+    camera.position = Vector3(0.0, 0.0, -14.0)
     camera.look_at(Vector3.ZERO, Vector3.UP)
     preview_world.add_child(camera)
     camera.make_current()
@@ -142,7 +142,7 @@ func _add_head_preview(body_group: int, face_index: int, variant: Dictionary, sl
     caption.outline_size = 3
     caption.outline_modulate = Color("#e6edf2")
     caption.rotation.y = PI
-    caption.position = Vector3(slot_x, row_y - 0.62, 0.15)
+    caption.position = Vector3(slot_x, row_y - 0.62, -0.15)
     preview_world.add_child(caption)
     visuals.append(visual as Node3D)
 
