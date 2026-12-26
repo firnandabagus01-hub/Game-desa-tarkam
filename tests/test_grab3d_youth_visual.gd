@@ -33,6 +33,9 @@ func _run_variants() -> void:
             return
         if not _expect(visual.rigged_skeleton != null and visual.rigged_skeleton.get_bone_count() == 24, "Body variant %d must retain its 24-bone source rig." % body_variant):
             return
+        if visual.kinemiq_retarget_modifier == null:
+            for bone_index in range(visual.rigged_skeleton.get_bone_count()):
+                print("GRAB3D ORIGINAL BONE ", bone_index, ": ", visual.rigged_skeleton.get_bone_name(bone_index))
         if not _expect(visual.kinemiq_retarget_modifier != null, "Body variant %d must create the KinemIQ humanoid retarget modifier." % body_variant):
             return
         for bone_name in REQUIRED_HUMANOID_BONES:
