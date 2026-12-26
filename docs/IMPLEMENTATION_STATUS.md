@@ -217,8 +217,9 @@ Development continues on branch feat/player-motion-and-head-integration, based o
 
 - The earlier head-weight report was extended into a non-destructive extraction stage. It creates separate candidate GLBs at three weight thresholds for the five already-approved CC0 child/teen models; the source meshes are never modified.
 - Successful extraction artifact: grab3d-original-head-candidates from workflow run 51992483968.
-- The first topology report shows the candidates occupy the upper head/neck region, but they contain many disconnected components and boundary groups. This is not yet proof of a clean, intact head-and-hair cut.
-- Candidate geometry analysis and front/back preview rendering are a separate follow-up step. No extracted head has been integrated into the production player visual; preserve the existing Quaternius face/head path until a candidate passes geometry and visual review.
+- Front/back Workbench previews now confirm that all five high-threshold candidates visually preserve the original face and hair. The kid-in-snowsuit candidate also retains its hat and bulky collar, so it is not the first choice for an on-field kit.
+- Topology analysis still reports many disconnected components and boundary groups. The visual result is intact, but this is not a clean single-shell head mesh.
+- The original full models use 24-bone rigs and include built-in walk/run clips. They are a better candidate for a separate youth-player visual than a direct head swap into the 79-bone Quaternius rig. No head has been integrated yet; retain the current Quaternius visual until a dedicated 24-bone visual/retarget adapter is ready.
 
 ### Football animation packaging
 
