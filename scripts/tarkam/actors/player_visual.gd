@@ -621,7 +621,7 @@ func _ensure_barefoot_attachments() -> void:
         if foot_bone.is_empty():
             push_warning("TARKAM SORE: tulang telapak %s tidak ditemukan; kaki GLB asli dipertahankan." % side)
             continue
-        var attachment_name := "TarkamBare" + side + "Foot"
+        var attachment_name: String = "TarkamBare" + str(side) + "Foot"
         var attachment := rigged_skeleton.get_node_or_null(attachment_name) as BoneAttachment3D
         if attachment == null:
             attachment = BoneAttachment3D.new()
