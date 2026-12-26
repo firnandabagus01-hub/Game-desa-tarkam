@@ -72,6 +72,68 @@ func _run_contract() -> void:
         quit(1)
         return
 
+    game._layout_hud()
+    game.ball_last_touch_home = true
+    game._refresh_control_mode(true)
+    var attacking_buttons := ["UMPAN", "TEMBAK", "TEROBOS", "SKILL", "LAMBUNG"]
+    var defending_buttons := ["TEKEL", "PRESS", "SAPU", "SLIDE"]
+    for button_name in game.hud_buttons:
+        var button: Button = game.hud_buttons[button_name]
+        if button.get_signal_connection_list("button_down").is_empty():
+            push_error("TEST FAILED: action button has no press handler: " + str(button_name))
+            game.free()
+            quit(1)
+            return
+    if not game.hud_buttons["GANTI"].visible or not game.hud_buttons["SPRINT"].visible:
+        push_error("TEST FAILED: player switch and sprint must remain visible in attack mode")
+        game.free()
+        quit(1)
+        return
+    for button_name in attacking_buttons:
+        if not game.hud_buttons[button_name].visible:
+            push_error("TEST FAILED: attacking action is hidden: " + button_name)
+            game.free()
+            quit(1)
+            return
+    for button_name in defending_buttons:
+        if game.hud_buttons[button_name].visible:
+            push_error("TEST FAILED: defending action overlaps attack mode: " + button_name)
+            game.free()
+            quit(1)
+            return
+    for button_name in attacking_buttons:
+        if game.hud_buttons["GANTI"].get_global_rect().intersects(game.hud_buttons[button_name].get_global_rect()):
+            push_error("TEST FAILED: player switch overlaps an attacking action")
+            game.free()
+            quit(1)
+            return
+
+    game.ball_last_touch_home = false
+    game._refresh_control_mode(true)
+    if not game.hud_buttons["GANTI"].visible or not game.hud_buttons["SPRINT"].visible:
+        push_error("TEST FAILED: player switch and sprint must remain visible in defense mode")
+        game.free()
+        quit(1)
+        return
+    for button_name in defending_buttons:
+        if not game.hud_buttons[button_name].visible:
+            push_error("TEST FAILED: defending action is hidden: " + button_name)
+            game.free()
+            quit(1)
+            return
+    for button_name in attacking_buttons:
+        if game.hud_buttons[button_name].visible:
+            push_error("TEST FAILED: attacking action overlaps defense mode: " + button_name)
+            game.free()
+            quit(1)
+            return
+    for button_name in defending_buttons:
+        if game.hud_buttons["GANTI"].get_global_rect().intersects(game.hud_buttons[button_name].get_global_rect()):
+            push_error("TEST FAILED: player switch overlaps a defending action")
+            game.free()
+            quit(1)
+            return
+
     var first_half_home_z: float = goalkeeper_entry["home"].z
     game._switch_ends_for_second_half()
     if game.home_attack_sign != 1.0 or absf(goalkeeper_entry["home"].z + first_half_home_z) > 0.01:
@@ -88,5 +150,5 @@ func _run_contract() -> void:
         return
 
     game.free()
-    print("PASS: roster roles, formation spawn, physical last touch and halftime side swap.")
+    print("PASS: roster/formation, possession, HUD action routing and halftime side swap.")
     quit(0)
