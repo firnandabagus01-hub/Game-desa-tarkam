@@ -266,18 +266,28 @@ func _hold_rigged_idle_pose() -> void:
 
 func _load_rigged_body() -> bool:
     var model_path: String = RIGGED_BODY_FILES[body_variant_index]
-    if not ResourceLoader.exists(model_path):
+    if not FileAccess.file_exists(model_path):
+        push_warning("TARKAM SORE: file GLB humanoid tidak ditemukan: " + model_path)
         return false
-    var packed := load(model_path) as PackedScene
-    if packed == null:
-        push_warning("TARKAM SORE: GLB humanoid tidak dapat dibaca: " + model_path)
-        return false
-    var instance := packed.instantiate()
-    if not instance is Node3D:
-        instance.queue_free()
-        push_warning("TARKAM SORE: root GLB bukan Node3D: " + model_path)
-        return false
-    rigged_body = instance as Node3D
+
+    var instance: Node3D
+    if ResourceLoader.exists(model_path):
+        var packed := load(model_path) as PackedScene
+        if packed != null:
+            instance = packed.instantiate() as Node3D
+    # Script-only/headless and some Android import-cache paths may not expose
+    # the GLB as a PackedScene yet. GLTFDocument is the deterministic fallback.
+    if instance == null:
+        var document := GLTFDocument.new()
+        var state := GLTFState.new()
+        var parse_error := document.append_from_file(model_path, state)
+        if parse_error == OK:
+            instance = document.generate_scene(state) as Node3D
+        if instance == null:
+            push_warning("TARKAM SORE: GLB humanoid gagal dimuat (error %d): %s" % [
+                parse_error, model_path
+            ])
+            return false
     rigged_body.name = "RiggedHumanoid"
     rigged_body.set_meta("source_path", model_path)
     # Base bodies face +Z; rotate the imported model to match the initial first-half home attack direction.
