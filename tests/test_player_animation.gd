@@ -88,6 +88,31 @@ func _run_tests() -> void:
     kick_skeleton.free()
 
     var driver: Variant = ANIMATION_DRIVER.new()
+    driver.motion = ANIMATION_DRIVER.Motion.IDLE
+    if driver._locomotion_state_name() != "idle":
+        push_error("TEST FAILED: idle gameplay state did not resolve to idle clip intent")
+        quit(1)
+        return
+    driver.motion = ANIMATION_DRIVER.Motion.WALK
+    if driver._locomotion_state_name() != "walk":
+        push_error("TEST FAILED: walk gameplay state did not resolve to walk clip intent")
+        quit(1)
+        return
+    driver.motion = ANIMATION_DRIVER.Motion.RUN
+    if driver._locomotion_state_name() != "run":
+        push_error("TEST FAILED: run gameplay state did not resolve to run clip intent")
+        quit(1)
+        return
+    driver.motion = ANIMATION_DRIVER.Motion.SPRINT
+    if driver._locomotion_state_name() != "sprint":
+        push_error("TEST FAILED: sprint gameplay state did not resolve to sprint clip intent")
+        quit(1)
+        return
+    driver.motion = ANIMATION_DRIVER.Motion.DRIBBLE
+    if driver._locomotion_state_name() != "dribble":
+        push_error("TEST FAILED: dribble gameplay state did not resolve to dribble clip intent")
+        quit(1)
+        return
     driver.motion = ANIMATION_DRIVER.Motion.SHOOT
     driver.action_time = 0.4
     driver.movement_speed = 5.0
