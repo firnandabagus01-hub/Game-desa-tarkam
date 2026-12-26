@@ -1434,7 +1434,7 @@ func _apply_team_appearance(team_data: TeamData) -> void:
         if collision != null and collision.shape is CapsuleShape3D:
             var capsule_shape := collision.shape as CapsuleShape3D
             capsule_shape.height = 1.7 * age_scale
-            capsule_shape.radius = 0.42 * age_scale
+            capsule_shape.radius = 0.30 * age_scale
             collision.position.y = 0.85 * age_scale
         var old_tag := actor.get_node_or_null("NameTag")
         if old_tag != null:
