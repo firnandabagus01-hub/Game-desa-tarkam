@@ -631,6 +631,7 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
         bot.move_and_slide()
         if bot.is_on_floor() and bot.global_position.y < 0.02:
             bot.global_position.y = 0.02
+        var bot_animation := bot.get_node_or_null("AnimationDriver") as TarkamAnimationDriver
         var bot_id := bot.get_instance_id()
         var kick_cooldown := maxf(0.0, float(ai_kick_cooldowns.get(bot_id, 0.0)) - delta)
         ai_kick_cooldowns[bot_id] = kick_cooldown
@@ -664,7 +665,6 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
                 ai_kick_cooldowns[bot_id] = 0.9
         var bot_visual = bot.get_node_or_null("BodyVisual")
         var bot_speed := Vector2(bot.velocity.x, bot.velocity.z).length()
-        var bot_animation := bot.get_node_or_null("AnimationDriver") as TarkamAnimationDriver
         if bot_animation != null:
             bot_animation.set_motion_from_speed(bot_speed, bot.global_position.distance_to(ball.global_position) < 1.7, bot_speed > 4.0)
         elif bot_visual != null and bot_visual.has_method("set_locomotion"):
