@@ -5,7 +5,6 @@ const MATCH_CONFIG = preload("res://scripts/tarkam/data/match_config.gd")
 const TEAM_DATA = preload("res://scripts/tarkam/data/team_data.gd")
 const PLAYER_PROFILE = preload("res://scripts/tarkam/data/player_profile.gd")
 const MATCH_FLOW = preload("res://scripts/tarkam/gameplay/match_flow_controller.gd")
-var active_game: Variant
 
 func _initialize() -> void:
     call_deferred("_run_contract")
@@ -33,7 +32,6 @@ func _viewport_center(control: Control) -> Vector2:
 func _run_contract() -> void:
     create_timer(30.0).timeout.connect(_on_test_timeout)
     var game: Variant = MAIN_SCENE.instantiate()
-    active_game = game
     root.add_child(game)
     var menu_manager: Variant = game.get_node_or_null("MenuLayer/MenuManager")
     if menu_manager == null:
