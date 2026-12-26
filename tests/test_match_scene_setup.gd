@@ -556,11 +556,14 @@ func _run_contract() -> void:
             quit(1)
             return
     var sprint_center: Vector2 = _viewport_center(game.hud_buttons["SPRINT"])
+    var sprint_hit: String = game._get_hud_button_at(sprint_center)
     _send_touch(sprint_center, 41, true)
     var press_center: Vector2 = _viewport_center(game.hud_buttons["PRESS"])
+    var press_hit: String = game._get_hud_button_at(press_center)
     _send_touch(press_center, 42, true)
+    print("HUD MULTITOUCH DIAGNOSTIC sprint_hit=", sprint_hit, " press_hit=", press_hit, " owners=", game.hud_touch_owners, " counts=", game.hud_button_touch_counts, " sprint=", game.sprint_button_down, " pressure=", game.pressure_mode, " moving=", game.move_axis)
     if not game.sprint_button_down or not game.pressure_mode or not game.sprinting or game.move_axis.y >= -0.99:
-        push_error("TEST FAILED: joystick, SPRINT and PRESS did not stay active across three touch pointers")
+        push_error("TEST FAILED: joystick, SPRINT and PRESS did not stay active across three touch pointers; hits=%s/%s owners=%s states=%s/%s/%s axis=%s" % [sprint_hit, press_hit, game.hud_touch_owners, game.sprint_button_down, game.pressure_mode, game.sprinting, game.move_axis])
         game.free()
         quit(1)
         return
