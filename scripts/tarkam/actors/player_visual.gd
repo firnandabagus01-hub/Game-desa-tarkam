@@ -635,17 +635,23 @@ func set_motion_intensity(value: float) -> void:
 
 func set_action_pose(action_id: int, progress: float) -> void:
     if action_id != action_pose_id:
+        var entering_action := action_id >= 0 and action_pose_id < 0
         _restore_rigged_action_base_pose()
         rigged_action_base_poses.clear()
         if action_id >= 0 and rigged_skeleton != null:
             for bone_name in rigged_bone_indices.keys():
                 var bone_index: int = int(rigged_bone_indices[bone_name])
                 rigged_action_base_poses[bone_index] = rigged_skeleton.get_bone_pose_rotation(bone_index)
+        # Freeze the current walk/run frame before layering a football action.
+        # Otherwise the animated gait keeps cycling underneath the kick pose,
+        # making the player look as if they are walking while striking the ball.
+        if entering_action and rigged_animation_player != null and rigged_animation_player.is_playing():
+            rigged_animation_player.pause()
     action_pose_id = action_id
     action_blend = clampf(progress, 0.0, 1.0)
     rigged_idle_breathing = action_id < 0 or action_blend <= 0.0
-    # The supplied GLB pack has no football action clips. Keep its real
-    # locomotion animation and layer football-specific bone poses procedurally.
+    # Locomotion is resumed by set_locomotion() when the action driver exits
+    # the action state; football-specific poses are layered over the frozen frame.
 
 func _restore_rigged_action_base_pose() -> void:
     if rigged_skeleton == null:
@@ -698,6 +704,11 @@ func _process_rigged_pose() -> void:
     var pulse := sin(action_blend * PI)
     var left_leg_angle := 0.0
     var right_leg_angle := 0.0
+    var left_knee_angle := 0.0
+    var right_knee_angle := 0.0
+    var left_foot_angle := 0.0
+    var right_foot_angle := 0.0
+    var right_toe_angle := 0.0
     var left_arm_angle := 0.0
     var right_arm_angle := 0.0
     var torso_lean := 0.0
@@ -710,6 +721,10 @@ func _process_rigged_pose() -> void:
             var pass_follow := _phase_pulse(action_blend, 0.62, 1.0)
             right_leg_angle = -0.38 * pass_windup - 0.72 * pass_contact - 0.20 * pass_follow
             left_leg_angle = 0.12 * pass_contact + 0.08 * pass_follow
+            right_knee_angle = 0.30 * pass_contact + 0.12 * pass_follow
+            right_foot_angle = -0.12 * pass_contact + 0.05 * pass_follow
+            right_toe_angle = -0.035 * pass_contact
+            left_knee_angle = 0.07 * pass_contact
             left_arm_angle = -0.18 * pass_contact - 0.12 * pass_follow
             right_arm_angle = 0.24 * pass_contact + 0.12 * pass_follow
             torso_lean = -0.08 * pass_contact - 0.04 * pass_follow
@@ -721,6 +736,13 @@ func _process_rigged_pose() -> void:
             right_leg_angle = -0.58 * shot_windup - 1.18 * shot_contact - 0.34 * shot_follow
             # The planted leg counters the striking leg instead of hanging neutral.
             left_leg_angle = 0.18 * shot_contact + 0.24 * shot_follow
+            # Bend the striking knee and articulate ankle/toe through contact;
+            # the support knee remains softly flexed to avoid a rigid straight leg.
+            right_knee_angle = 0.48 * shot_contact + 0.16 * shot_follow
+            right_foot_angle = -0.20 * shot_contact + 0.08 * shot_follow
+            right_toe_angle = -0.06 * shot_contact
+            left_knee_angle = 0.09 * shot_contact + 0.05 * shot_follow
+            left_foot_angle = -0.035 * shot_contact
             left_arm_angle = -0.30 * shot_contact - 0.18 * shot_follow
             right_arm_angle = 0.42 * shot_contact + 0.24 * shot_follow
             torso_lean = -0.18 * shot_contact - 0.08 * shot_follow
@@ -793,6 +815,11 @@ func _process_rigged_pose() -> void:
             torso_lean = 0.75 * pulse
     _set_rigged_bone_pose("leftupleg", Vector3.RIGHT, left_leg_angle)
     _set_rigged_bone_pose("rightupleg", Vector3.RIGHT, right_leg_angle)
+    _set_rigged_bone_pose("leftleg", Vector3.RIGHT, left_knee_angle)
+    _set_rigged_bone_pose("rightleg", Vector3.RIGHT, right_knee_angle)
+    _set_rigged_bone_pose("leftfoot", Vector3.RIGHT, left_foot_angle)
+    _set_rigged_bone_pose("rightfoot", Vector3.RIGHT, right_foot_angle)
+    _set_rigged_bone_pose("righttoebase", Vector3.RIGHT, right_toe_angle)
     _set_rigged_bone_pose("leftarm", Vector3.RIGHT, left_arm_angle)
     _set_rigged_bone_pose("rightarm", Vector3.RIGHT, right_arm_angle)
     _set_rigged_bone_pose("spine", Vector3.RIGHT, torso_lean)
