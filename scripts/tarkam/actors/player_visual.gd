@@ -209,10 +209,40 @@ func _play_rigged_animation(candidates: PackedStringArray, fade := 0.16) -> void
     if not rigged_model_active or rigged_animation_player == null:
         return
     var selected := _find_animation_name(candidates)
-    if selected.is_empty() or selected == rigged_animation_name:
+    if selected.is_empty():
+        return
+    if selected == rigged_animation_name:
+        if not rigged_animation_player.is_playing():
+            rigged_animation_player.play(selected, fade)
         return
     rigged_animation_name = selected
     rigged_animation_player.play(selected, fade)
+
+func _hold_rigged_idle_pose() -> void:
+    if not rigged_model_active or rigged_animation_player == null:
+        return
+
+    var idle_clip := _find_animation_name(PackedStringArray(["Idle"]))
+    if not idle_clip.is_empty():
+        _play_rigged_animation(PackedStringArray(["Idle"]), 0.0)
+        rigged_animation_player.seek(0.0, true)
+        rigged_animation_player.pause()
+        return
+
+    # This GLB has Walk and Run but no Idle. Hold the first Walk frame.
+    var walk_clip := _find_animation_name(PackedStringArray(["Walk"]))
+    if walk_clip.is_empty():
+        push_warning("TARKAM SORE: GLB tidak memiliki klip Idle atau Walk.")
+        return
+
+    if rigged_animation_name != walk_clip:
+        rigged_animation_name = walk_clip
+        rigged_animation_player.play(walk_clip, 0.0)
+    elif not rigged_animation_player.is_playing():
+        rigged_animation_player.play(walk_clip, 0.0)
+
+    rigged_animation_player.seek(0.0, true)
+    rigged_animation_player.pause()
 
 func _load_rigged_body() -> bool:
     var model_path: String = RIGGED_BODY_FILES[body_variant_index]
@@ -239,7 +269,7 @@ func _load_rigged_body() -> bool:
     rigged_model_active = true
     rigged_animation_name = ""
     _apply_rigged_appearance()
-    _play_rigged_animation(PackedStringArray(["Idle"]))
+    _hold_rigged_idle_pose()
     return true
 
 
@@ -504,7 +534,7 @@ func set_locomotion(speed: float) -> void:
     walk_amount = clampf(speed / 5.8, 0.0, 1.0)
     if rigged_model_active:
         if speed < 0.15:
-            _play_rigged_animation(PackedStringArray(["Idle"]))
+            _hold_rigged_idle_pose()
         elif speed > 4.8:
             _play_rigged_animation(PackedStringArray(["Run", "Sprint"]))
         else:
@@ -631,7 +661,7 @@ func _process_rigged_pose() -> void:
     _set_rigged_bone_pose("leftarm", Vector3.RIGHT, left_arm_angle)
     _set_rigged_bone_pose("rightarm", Vector3.RIGHT, right_arm_angle)
     _set_rigged_bone_pose("spine", Vector3.RIGHT, torso_lean)
-    _set_rigged_bone_pose("spine1", Vector3.UP, torso_twist)
+    _set_rigged_bone_pose("spine01", Vector3.UP, torso_twist)
 
 func _process(delta: float) -> void:
     if rigged_model_active:
