@@ -1081,6 +1081,7 @@ func _resolve_ball_contact(delta: float) -> void:
 
 func _queue_ai_contact(
         actor: CharacterBody3D,
+        animation: TarkamAnimationDriver,
         impulse: Vector3,
         action: int,
         duration: float,
@@ -1091,12 +1092,12 @@ func _queue_ai_contact(
         return false
     if pending_ball_contact_time > 0.0 or not pending_ai_contacts.is_empty():
         return false
-    var animation := actor.get_node_or_null("AnimationDriver") as TarkamAnimationDriver
     if animation == null:
         ball.apply_central_impulse(impulse)
         ball.sleeping = false
         ball_last_touch_home = home_team_contact
         return true
+    _connect_action_contact(animation, actor)
     var actor_id := actor.get_instance_id()
     pending_ai_contacts[actor_id] = {
         "impulse": impulse,
@@ -1559,6 +1560,7 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
         if bot.is_on_floor() and bot.global_position.y < 0.02:
             bot.global_position.y = 0.02
         var bot_id := bot.get_instance_id()
+        var bot_animation := bot.get_node_or_null("AnimationDriver") as TarkamAnimationDriver
         var tackle_timer := maxf(0.0, float(ai_tackle_cooldowns.get(bot_id, 0.0)) - delta)
         ai_tackle_cooldowns[bot_id] = tackle_timer
         # A controlled, close-range tackle: only challenge a reachable ground ball.
@@ -1573,7 +1575,7 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
             var side_pressure := signf(bot.global_position.x - ball.global_position.x) * 0.18
             clearance_direction.x = side_pressure
             var tackle_impulse := clearance_direction.normalized() * 3.2 + Vector3.UP * 0.28
-            if _queue_ai_contact(bot, tackle_impulse, TarkamAnimationDriver.Motion.TACKLE, 0.42, 0.16, is_home_team):
+            if _queue_ai_contact(bot, bot_animation, tackle_impulse, TarkamAnimationDriver.Motion.TACKLE, 0.42, 0.16, is_home_team):
                 bot.velocity.x -= clearance_direction.x * 1.0
                 bot.velocity.z += clearance_direction.z * 0.65
                 ai_tackle_cooldowns[bot_id] = 1.15
@@ -1624,7 +1626,7 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
                 var kick_duration := 0.48 if is_pass else 0.62
                 var kick_contact_time := 0.20 if is_pass else 0.24
                 var kick_impulse := attack_direction.normalized() * kick_power + Vector3.UP * (0.65 if is_pass else 1.0)
-                if _queue_ai_contact(bot, kick_impulse, kick_action, kick_duration, kick_contact_time, is_home_team):
+                if _queue_ai_contact(bot, bot_animation, kick_impulse, kick_action, kick_duration, kick_contact_time, is_home_team):
                     ai_kick_cooldowns[bot_id] = 0.9
         # Route AI locomotion through its AnimationDriver as well as player actions.
         # Directly calling BodyVisual.set_locomotion() was overwritten on the next
