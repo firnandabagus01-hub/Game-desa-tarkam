@@ -1,70 +1,41 @@
-# Authored child and teen face sources
+# TARKAM SORE — authored player faces and hairstyles
 
-This folder is reserved for **real, pre-existing 3D mesh assets** used for TARKAM SORE player heads and hairstyles.
+This project uses **pre-existing, hand-authored 3D mesh assets** for player faces and hair. No procedural head construction, primitive-based facial parts, runtime-generated hair, or AI-generated face geometry is used.
 
-## Selection rules
+## Active source: Quaternius Ultimate Modular Characters
 
-- No procedural face, hair, head, or character generation.
-- No runtime-generated geometry or primitive-based substitutes.
-- Only downloadable mesh assets with a clear license and free commercial use.
-- Head variants must be checked from front, side, and back before gameplay use.
-- Preserve the source mesh and textures; do not paint a face onto a flat plane.
-- Any head converted for the game must attach to the existing player head bone and pass Android performance checks.
+Official sources:
+- Men: https://quaternius.com/packs/ultimatemodularcharacters.html
+- Women: https://quaternius.com/packs/ultimatemodularwomen.html
 
-## Rejected first-pass sources
+License: CC0 1.0 Universal. Commercial use and redistribution are allowed; attribution is optional. The models are authored Quaternius assets, not output from a runtime character generator.
 
-The earlier Mint GLBs were imported successfully but are **not used in gameplay**:
+The selected files are stored in `assets/characters/quaternius/` with source and SHA-256 records. The source pack is modular: each character GLB contains separate skinned mesh nodes for the head, body, legs and feet. The head is a genuine mesh with face, eyes, eyebrows and hairstyle materials.
 
-- Six child/teen full-body files are static one-mesh models with no skeleton.
-- The two catalog entries labelled as teen heads also imported as single static meshes with full-character-height bounds (about 1.9 m), not isolated head meshes.
-- Therefore they cannot safely replace only the animated player's head. They remain excluded from the game.
+### Verified head variants
 
-## Selected authored source: Quaternius Universal Base Characters
+- Male/body group A: Casual Character, Hoodie Character, Punk, Business Man, Adventurer and Beach Character.
+- Female/body group B: Animated Woman, Animated Woman alternate, Suit and Soldier.
 
-Official pack: https://quaternius.com/packs/universalbasecharacters
+The two body groups have different rest-pose signatures, so the game keeps their head variants in matching groups. Within each group, the 79-bone skeleton hierarchy and rest pose are identical. The head mesh uses only the relevant upper-body bones (Chest, Neck, Head, and in some variants the shoulders). At runtime the game swaps the original head Mesh and Skin resources and remaps Skin bind names to the player's existing skeleton. It does not create or reshape vertices.
 
-Download page: https://quaternius.itch.io/universal-base-characters
+## Runtime validation
 
-The free **Standard** pack is CC0 1.0, explicitly allows commercial use, and says no generative AI was used. It contains six rigged base characters across Superhero, Regular and Teen proportions (male and female), plus 20 mix-and-match hairstyles and customizable eye/skin colors. Average model complexity is about 13k triangles.
+Godot 4.4.1 runtime test passed:
+- 10/10 authored head meshes loaded and replaced the base head.
+- All Skin bind names resolved to the live player skeleton.
+- Both body/rest-pose groups passed the head-skeleton compatibility check.
+- All seven Pack 05 football action clips retargeted and restored the KinemIQ locomotion source.
+- Dribble_01 continued looping beyond its original clip duration.
+- The runtime log contained no unresolved animation tracks or stale named Skin binds.
 
-Only the free 122 MB Standard archive is used. The 600 MB Source archive is paid and is explicitly excluded. A byte-verified copy of the Standard archive is available at:
+Validation run:
+https://github.com/firnandabagus01-hub/Game-desa-tarkam/actions/runs/51987679006
 
-https://github.com/WaviestSun/atelier-packs/releases/download/packs-2/Universal-Base-Characters-Standard.zip
+## Rejected candidates
 
-Expected SHA-256:
-`fdbf1804c90dfc1ea03e992bff7da2dfd1a79318e13270a660180f9308455f40`
+Mint child/teen GLBs were inspected but are **not used**. They imported as static meshes without skeletons, so they cannot replace an animated player head safely. The earlier Universal Base Characters Standard archive was also inspected; its imported full-body and hair subset did not provide enough face variants for this task. No paid Source archive is used.
 
-The archive is inspected in a temporary GitHub Actions runner. Only selected rigged character meshes and hairstyle assets that pass import, skeleton, material and performance checks may be added to the game. The original archive and temporary extracted files are removed after inspection.
+## Current limitations
 
-## Source-generation disclosure
-
-The selected Quaternius pack explicitly states that no generative AI was used. The game uses the supplied authored meshes and hair assets directly; it does not generate face or hair geometry at runtime.
-
-## Additional head-shape source under inspection
-
-The Standard Universal Base Characters archive contains two rigged full-body variants (Superhero male/female) and four separately rigged hairstyle/eyebrow meshes. That is useful for the 65-bone humanoid rig and initial hair options, but it does not provide enough face variants by itself.
-
-For broader face/head variety, two additional official Quaternius CC0 packs are now being inspected:
-
-- [Ultimate Modular Men Pack](https://quaternius.com/packs/ultimatemodularcharacters.html): 11 characters, each divided into four swappable models, with 24 animations.
-- [Ultimate Modular Women Pack](https://quaternius.com/packs/ultimatemodularwomen.html): 10 characters, each divided into four swappable models, with 24 animations.
-
-Creator download folders (free, public CC0):
-- Men: https://drive.google.com/drive/folders/1USAAquX2JJWuA2m6zol0KUkFe3UkZ8zX
-- Women: https://drive.google.com/drive/folders/1720N9IGyQHXYvtvZJzazhxtTTlz-y2Vf
-
-These packs are candidates only until Godot confirms the head, hair, body and skeleton parts are separate and compatible. No paid source files or Patreon tiers are used.
-
-## License
-
-Quaternius Universal Base Characters is CC0 1.0 Universal. The free Standard archive is used; no paid Source archive, paid credits, subscriptions, trials, or billing are used.
-
-- CC0 deed: https://creativecommons.org/publicdomain/zero/1.0/
-- Mint library: https://mint.gg/free-3d-models
-
-## Current status
-
-- `MINT_CANDIDATES_REJECTED`: static full-body meshes; not used in the game.
-- `QUATERNIUS_SOURCE_SELECTED`: CC0, no generative AI, six rigged models and 20 hairstyles.
-- `GODOT_IMPORT_VERIFIED`: two full-body Standard variants and four rigged hairstyle/eyebrow assets imported successfully; additional 11 male and 10 female modular characters are under inspection.
-- `GAMEPLAY_APPROVED`: not yet. Rig compatibility, head/hairstyle nodes, visual inspection, and Android performance validation remain required.
+The 10 mesh variants provide distinct face shapes and hair styles, but the source pack is stylized young-adult character art rather than a dedicated pack of child-specific faces. The game scales the selected bodies to its child/teen age groups. Visual review from front, side and back, facial seam inspection, and Android performance validation remain before calling the final look complete.
