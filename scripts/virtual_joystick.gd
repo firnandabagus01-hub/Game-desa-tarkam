@@ -9,11 +9,13 @@ var radius := 68.0
 var deadzone := 0.12
 
 func _ready() -> void:
-    custom_minimum_size = Vector2(180, 180)
     mouse_filter = Control.MOUSE_FILTER_STOP
     focus_mode = Control.FOCUS_NONE
-    resized.connect(_sync_geometry)
     _sync_geometry()
+
+func _notification(what: int) -> void:
+    if what == NOTIFICATION_RESIZED:
+        _sync_geometry()
 
 func _sync_geometry() -> void:
     # The HUD changes joystick size between portrait and landscape layouts.
