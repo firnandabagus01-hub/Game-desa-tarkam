@@ -1056,6 +1056,7 @@ func _apply_pending_ball_contact() -> void:
     pending_ball_impulse = Vector3.ZERO
     pending_ball_contact_label = ""
     pending_ball_contact_actor_id = 0
+    pending_ball_contact_action = TarkamAnimationDriver.Motion.PASS
 
 func _resolve_ball_contact(delta: float) -> void:
     if pending_ball_contact_time <= 0.0:
@@ -2016,6 +2017,8 @@ func _return_to_menu() -> void:
     pending_ball_contact_time = 0.0
     pending_ball_impulse = Vector3.ZERO
     pending_ball_contact_label = ""
+    pending_ball_contact_actor_id = 0
+    pending_ball_contact_action = TarkamAnimationDriver.Motion.PASS
     if is_instance_valid(ball):
         ball.freeze = false
         ball.linear_velocity = Vector3.ZERO
