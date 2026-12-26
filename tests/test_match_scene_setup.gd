@@ -538,7 +538,7 @@ func _run_contract() -> void:
     game._refresh_control_mode(true)
     var player_before_switch: CharacterBody3D = game.player
     var ganti_center: Vector2 = game.hud_buttons["GANTI"].get_global_rect().get_center()
-    _send_touch(ganti_center, 43, false)
+    _send_touch(press_center, 43, false)
     _send_touch(ganti_center, 44, true)
     _send_touch(ganti_center, 44, false)
     if game.player == player_before_switch:
@@ -555,6 +555,7 @@ func _run_contract() -> void:
         game.free()
         quit(1)
         return
+    _send_touch(pause_center, 51, false)
     var switch_center: Vector2 = game.hud_buttons["GANTI"].get_global_rect().get_center()
     _send_touch(switch_center, 52, true)
     if game.camera_dragging or game.camera_touch_index != -1:
@@ -562,6 +563,7 @@ func _run_contract() -> void:
         game.free()
         quit(1)
         return
+    _send_touch(switch_center, 52, false)
     var viewport_size: Vector2 = game.get_viewport().get_visible_rect().size
     var open_camera_point := Vector2(viewport_size.x * 0.76, viewport_size.y * 0.30)
     if game._is_hud_control_at(open_camera_point):
