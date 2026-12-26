@@ -35,7 +35,7 @@ Dokumen ini menjadi sumber acuan arsitektur dan pemeriksaan. Status tidak boleh 
 | 17 | Audio | Cue sesuai aksi; ambience hidup hanya saat laga; volume tersimpan. | `AudioManager`, menu slider. | Terintegrasi; uji perangkat, lifecycle, dan volume perlu dilakukan. |
 | 18 | Pause/hasil/rematch | Pause menghentikan input/fisika/jam; resume pulihkan state; rematch reset semua state. | Panel pause/hasil dan fungsi main. | Ada jalur utama; tombol kembali ke menu dari pause belum tersedia pada audit. |
 | 19 | Android/performa | Landscape, safe-area, kontrol responsif, FPS/memori stabil. | Godot Compatibility renderer; orientation landscape. | CI tidak membuktikan sentuhan, FPS, panas, atau black screen di perangkat. |
-| 20 | Tutorial/cara bermain | Menjelaskan joystick, tombol aksi, pergantian pemain, skill, aturan dan tujuan laga. | Belum ada halaman tutorial khusus; halaman Skill hanya menampilkan nama dan tingkat kesulitan. | BELUM ADA; perlu dibuat setelah kontrak kontrol stabil. |
+| 20 | Tutorial/cara bermain | Menjelaskan joystick, tombol aksi, pergantian pemain, skill, aturan dan tujuan laga. | `show_tutorial()` kini menjelaskan joystick, kamera, aksi serang/bertahan, sprint, aturan, dan jeda. | Terintegrasi; keterbacaan dan layout perlu uji Android. |
 | 21 | Pengujian/regresi | Setiap kontrak punya tes yang gagal bila perilaku rusak. | Godot headless + SaveManager, animasi/skill reset, joystick, match flow, geometry, roster/formation, possession, dan HUD. | Cakupan masih perlu diperluas untuk AI, rules last-touch/restart, dan transisi scene. |
 
 ## Perbaikan audit langsung
