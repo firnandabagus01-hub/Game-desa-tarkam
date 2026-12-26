@@ -66,9 +66,9 @@ Dokumen ini menjadi sumber acuan arsitektur dan pemeriksaan. Status tidak boleh 
 - Geometri bola dan kepemilikan restart kini diuji pada kedua garis gawang serta garis samping; timing restart dan skenario pantulan/last-touch berulang dalam pertandingan panjang masih perlu diuji.
 - Tidak ada bukti runtime Android untuk keluhan layar hitam/jatuh, kualitas latar, orientasi saat start, FPS, atau panas.
 
-- Godot run `51903773687` (#311) lulus setelah cleanup audio diperbaiki dan tes penyelamatan kiper kedua sisi ditambahkan. Tes memastikan bola dibersihkan menjauh dari gawang dan last-touch diperbarui sesuai tim penjaga gawang. Mekanisme save tetap prosedural, bukan interaksi tangkapan/defleksi fisik.
-- Tes scene tidak lagi melaporkan kebocoran `AudioStreamWAV`/`AudioStreamPlaybackWAV`; audio sintetis dilewati hanya pada DisplayServer `headless`, sementara runtime normal tetap memakai audio.
-- Impor GLB `man-slim.glb` masih mencatat `ERROR: Parameter "t" is null` pada dummy renderer headless (`texture_2d_get`). Ini belum ditutup; perlu pembuktian melalui renderer grafis sebelum kualitas visual model dinyatakan aman.
+- Godot run `51904203804` (#315) lulus seluruh langkah setelah tes save kiper home/away ditambahkan. Tes memverifikasi bola dibersihkan menjauh dari masing-masing gawang dan last-touch diperbarui. Save tetap prosedural, bukan tangkapan/defleksi fisik berbasis kontak.
+- Kebocoran audio WAV pada tes scene telah hilang dengan mematikan audio sintetis khusus pada DisplayServer `headless`; runtime normal tetap menggunakan audio.
+- Impor `man-slim.glb` melalui Xvfb + software OpenGL Compatibility selesai tanpa error `texture_2d_get` dari dummy renderer. Runner tetap mengeluarkan error `VK_KHR_surface` karena backend Vulkan tidak tersedia, tetapi OpenGL berhasil aktif dan seluruh tes lulus. Kualitas visual GPU/Android belum terbukti.
 
 ## Urutan penyelesaian
 
