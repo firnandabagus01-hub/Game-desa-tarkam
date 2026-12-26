@@ -107,3 +107,10 @@ Do not mark the game complete based only on source changes or a successful GitHu
 - GLB dasar yang aktif tetap hanya menyediakan klip `Walk` dan `Run`; belum ada klip skeletal `Idle` asli.
 - Saat kecepatan nol, visual kini mempertahankan frame netral dan menambahkan gerak napas serta sway akar model yang sangat halus. Gerak ini hanya pada visual, bukan root fisika pemain, dan dihentikan saat pose aksi aktif.
 - Ini adalah idle prosedural ringan, bukan pengganti animasi Idle skeletal penuh. Kesesuaian pose, kaki yang tetap menapak, dan performa harus tetap diperiksa pada runtime Android.
+
+
+## Fase animasi oper dan tembak — 2026-12-26
+
+- Pose oper dan tembak GLB kini memakai kurva waktu terpisah untuk ancang-ancang, ayunan/kontak, dan follow-through, bukan satu pulsa simetris.
+- Kaki tumpu diberi offset kecil selama fase serang untuk membantu membedakan peran kaki tumpu dan kaki penendang. Ini belum merupakan foot IK atau deteksi kontak bola berbasis animasi.
+- Besar sudut dan hasil visual tetap perlu ditinjau di perangkat Android; validasi headless hanya memeriksa integritas skrip dan runtime dasar.
