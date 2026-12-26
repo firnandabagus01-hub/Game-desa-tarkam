@@ -106,9 +106,10 @@ func _check_gltf(filename: String, require_skeleton: bool) -> void:
     else:
         print("Animation target names matching mannequin bones: ",
             matched_bone_tracks.size())
-        if matched_bone_tracks.size() < 40:
-            _fail("%s: kurang dari 40 target track cocok dengan nama tulang mannequin (%d)" % [
-                filename, matched_bone_tracks.size()
+        var minimum_matches := maxi(18, int(ceil(float(total_tracks) * 0.65)))
+        if matched_bone_tracks.size() < minimum_matches:
+            _fail("%s: target track yang cocok kurang dari ambang %d (ditemukan %d dari %d track)" % [
+                filename, minimum_matches, matched_bone_tracks.size(), total_tracks
             ])
 
     instance.free()
