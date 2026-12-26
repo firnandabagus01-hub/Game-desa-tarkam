@@ -57,6 +57,11 @@ func _initialize() -> void:
     ball.sleeping = true
     if not _expect(controller._queue_ai_contact(ai_actor, ai_driver, Vector3(-5.0, 0.6, 0.0), ANIMATION_DRIVER.Motion.SHOOT, 0.62, 0.24, false), "AI shot contact must queue."):
         return
+    if not _expect(ai_driver.motion == ANIMATION_DRIVER.Motion.SHOOT and is_equal_approx(ai_driver.action_contact_time, 0.24), "AI shot action timeline must be configured."):
+        return
+    var ai_callback := Callable(controller, "_on_animation_action_contact").bind(ai_actor)
+    if not _expect(ai_driver.action_contact.is_connected(ai_callback), "AI animation contact signal must be connected."):
+        return
     if not _expect(not controller._queue_ball_contact(Vector3(1.0, 0.0, 0.0), 0.18, "BLOCKED", ANIMATION_DRIVER.Motion.PASS), "Player and AI contacts must not overlap."):
         return
     ai_driver._process(0.24)
