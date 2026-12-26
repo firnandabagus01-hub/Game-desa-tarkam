@@ -4,6 +4,7 @@ const MAIN_SCENE = preload("res://scenes/main.tscn")
 const MATCH_CONFIG = preload("res://scripts/tarkam/data/match_config.gd")
 const TEAM_DATA = preload("res://scripts/tarkam/data/team_data.gd")
 const PLAYER_PROFILE = preload("res://scripts/tarkam/data/player_profile.gd")
+const MATCH_FLOW = preload("res://scripts/tarkam/gameplay/match_flow_controller.gd")
 
 func _initialize() -> void:
     call_deferred("_run_contract")
@@ -207,7 +208,7 @@ func _run_contract() -> void:
     game.camera_dragging = true
     game.camera_touch_index = 2
     game._notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
-    if game.match_flow.phase != game.match_flow.Phase.PAUSED or game.move_axis != Vector2.ZERO or game.sprinting or game.pressure_mode or game.camera_dragging or game.camera_touch_index != -1:
+    if game.match_flow.phase != MATCH_FLOW.Phase.PAUSED or game.move_axis != Vector2.ZERO or game.sprinting or game.pressure_mode or game.camera_dragging or game.camera_touch_index != -1:
         push_error("TEST FAILED: Android focus loss did not pause and clear held inputs")
         game.free()
         quit(1)
@@ -216,7 +217,7 @@ func _run_contract() -> void:
     back_event.action = "ui_cancel"
     back_event.pressed = true
     game._unhandled_key_input(back_event)
-    if game.match_flow.phase != game.match_flow.Phase.FIRST_HALF:
+    if game.match_flow.phase != MATCH_FLOW.Phase.FIRST_HALF:
         push_error("TEST FAILED: Back key did not resume a paused match")
         game.free()
         quit(1)
