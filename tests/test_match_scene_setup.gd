@@ -2,6 +2,8 @@ extends SceneTree
 
 const MAIN_SCENE = preload("res://scenes/main.tscn")
 const MATCH_CONFIG = preload("res://scripts/tarkam/data/match_config.gd")
+const TEAM_DATA = preload("res://scripts/tarkam/data/team_data.gd")
+const PLAYER_PROFILE = preload("res://scripts/tarkam/data/player_profile.gd")
 
 func _initialize() -> void:
     call_deferred("_run_contract")
@@ -10,17 +12,23 @@ func _run_contract() -> void:
     var game: Variant = MAIN_SCENE.instantiate()
     root.add_child(game)
     var menu_manager: Variant = game.get_node_or_null("MenuLayer/MenuManager")
-    if menu_manager == null or menu_manager.team == null or menu_manager.team.players.size() != 5:
-        push_error("TEST FAILED: main menu did not provide a five-player team")
+    if menu_manager == null:
+        push_error("TEST FAILED: main menu manager is missing")
         game.free()
         quit(1)
         return
-
-    # Move the goalkeeper to roster slot five to verify that role, not array order,
-    # determines the goalkeeper formation position.
-    for profile in menu_manager.team.players:
+    # Use an isolated deterministic roster; the save-manager test may leave
+    # an intentionally partial active team in the test user's data directory.
+    var team: Variant = TEAM_DATA.new()
+    team.team_name = "Audit Test FC"
+    for i in range(5):
+        var profile: Variant = PLAYER_PROFILE.new()
+        profile.player_name = "Test Player %d" % (i + 1)
+        profile.jersey_number = i + 1
         profile.position_name = "DF"
-    menu_manager.team.players[4].position_name = "GK"
+        team.players.append(profile)
+    team.players[4].position_name = "GK"
+    menu_manager.team = team
     var config: Variant = MATCH_CONFIG.new()
     game._on_match_requested(config)
 
