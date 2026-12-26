@@ -17,7 +17,7 @@ Dokumen ini menjadi sumber acuan arsitektur dan pemeriksaan. Status tidak boleh 
 | # | Sistem | Kontrak perilaku yang wajib | Implementasi aktif yang ditemukan | Status audit |
 |---:|---|---|---|---|
 | 1 | Menu utama | Navigasi berfungsi; mulai hanya jika roster valid; kembali dari laga aman. | `MenuManager`, `main.tscn`. | Terintegrasi; navigasi sentuh dan layout perangkat perlu uji Android. |
-| 2 | Transisi/loading | Menunjukkan status persiapan, mencegah input ganda, tidak pernah menyisakan layar hitam. | Belum ditemukan layar loading/transisi khusus; arena dibuat sejak startup. | BELUM ADA; perlu dirancang. |
+| 2 | Transisi/loading | Menunjukkan status persiapan, mencegah input ganda, tidak pernah menyisakan layar hitam. | Overlay transisi animasi tampil sebelum setup pertandingan/kick-off; arena tetap dipersiapkan sejak startup (bukan progress loading aset async). | Terintegrasi; durasi dan tampilan perlu uji Android. |
 | 3 | Profil dan simpanan | Data tim/pemain valid, tersimpan atomik, dapat dibaca kembali tanpa tertukar. | `SaveManager`, `TeamData`, `PlayerProfile`. | Tes simpan bernama tersedia; validasi data rusak dan round-trip roster perlu diperluas. |
 | 4 | Pembentukan tim | 5 pemain tiap sisi, 1 kiper + 4 outfield; formasi tidak ditimpa spawn lama. | `main.gd.make_teams()` dan `_apply_team_appearance()`. | Roster kini divalidasi (5 pemain, nomor unik, tepat 1 kiper); slot kiper mengikuti profil walau urutan roster berubah; perlu regression test. |
 | 5 | Karakter 3D | Semua profil menampilkan model konsisten, proporsi dan identitas cocok. | `player_visual.gd`, satu GLB humanoid tersedia; fallback prosedural. | Parsial; satu GLB generik, variasi tubuh/sepatu/slot material masih belum setara target. |
