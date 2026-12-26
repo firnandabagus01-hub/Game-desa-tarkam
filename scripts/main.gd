@@ -616,9 +616,7 @@ func _on_clearance() -> void:
     if pending_ball_contact_time > 0.0 or player.global_position.distance_to(ball.global_position) > 2.15:
         game_message = "DEKATI BOLA UNTUK SAPUAN"
         return
-    var clear_direction := Vector3(0.0, 0.0, 1.0)
-    if player.global_position.z > 0.0:
-        clear_direction.z = -1.0
+    var clear_direction := Vector3(0.0, 0.0, home_attack_sign)
     if not _queue_ball_contact(clear_direction * 10.0 + Vector3.UP * 1.8, 0.20, "BOLA DISAPU JAUH"):
         return
     audio_manager.play_cue("kick")
@@ -780,7 +778,7 @@ func _on_pass():
             fallback_receiver = teammate
         if teammate.get_meta("keeper", false) or separation < 2.0 or separation > 12.0:
             continue
-        var forward_progress := player.global_position.z - teammate.global_position.z
+        var forward_progress := (teammate.global_position.z - player.global_position.z) * home_attack_sign
         var lateral_offset := absf(player.global_position.x - teammate.global_position.x)
         var pass_score := forward_progress * 1.35 - lateral_offset * 0.42 - separation * 0.12
         if forward_progress > 0.6 and pass_score > best_score:
@@ -940,7 +938,8 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
         if bot.get_meta("keeper", false):
             var own_goal_z: float = home.z
             var predicted_ball_x: float = ball.global_position.x
-            var moving_toward_goal := (chasing_team and ball.linear_velocity.z > 0.35) or (not chasing_team and ball.linear_velocity.z < -0.35)
+            var team_attack_sign := home_attack_sign if chasing_team else -home_attack_sign
+            var moving_toward_goal := ball.linear_velocity.z * -team_attack_sign > 0.35
             if moving_toward_goal:
                 var time_to_goal := (own_goal_z - ball.global_position.z) / ball.linear_velocity.z
                 if time_to_goal > 0.0 and time_to_goal < 1.8:
@@ -1275,9 +1274,9 @@ func _start_restart(kind: String, awarded_home: bool, location: Vector3) -> void
         var opponent: CharacterBody3D = entry["node"]
         opponent.velocity = Vector3.ZERO
     if is_instance_valid(restart_taker):
-        var own_side_offset := Vector3(0, 0, 1.15 if awarded_home else -1.15)
-        restart_taker.global_position = location + own_side_offset
         var restart_attack_sign := home_attack_sign if awarded_home else -home_attack_sign
+        var own_side_offset := Vector3(0, 0, -restart_attack_sign * 1.15)
+        restart_taker.global_position = location + own_side_offset
         restart_taker.rotation.y = PI if restart_attack_sign > 0.0 else 0.0
         if awarded_home:
             player = restart_taker
