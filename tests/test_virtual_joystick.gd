@@ -7,7 +7,7 @@ func _initialize() -> void:
 
 func _run_test() -> void:
     var joystick: Control = JOYSTICK_SCRIPT.new()
-    joystick.position = Vector2(25, 500)
+    joystick.position = Vector2(25, 120)
     joystick.size = Vector2(180, 180)
     root.add_child(joystick)
     await process_frame
@@ -17,34 +17,44 @@ func _run_test() -> void:
         latest_axis[0] = value
     )
 
-    var center := joystick.position + joystick.size * 0.5
+    # _gui_input coordinates are local to the Control, not viewport-global.
+    var center := joystick.size * 0.5
     var touch := InputEventScreenTouch.new()
     touch.index = 7
     touch.pressed = true
     touch.position = center + Vector2(0, -joystick.radius)
     joystick._gui_input(touch)
-    assert(latest_axis[0].y < -0.99, "Touch above the joystick center must produce upward input.")
+    assert(latest_axis[0].y < -0.99 and absf(latest_axis[0].x) < 0.01,
+        "Touch above the joystick center must produce upward input.")
 
-    var drag := InputEventScreenDrag.new()
-    drag.index = 7
-    drag.position = center + Vector2(joystick.radius, 0)
-    joystick._gui_input(drag)
-    assert(latest_axis[0].x > 0.99, "Dragging right must produce rightward input.")
-    assert(absf(latest_axis[0].y) < 0.01, "Horizontal drag must not retain vertical input.")
+    var directions := [
+        Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN,
+        Vector2(-1, -1).normalized(), Vector2(1, -1).normalized(),
+        Vector2(-1, 1).normalized(), Vector2(1, 1).normalized()
+    ]
+    for direction in directions:
+        var drag := InputEventScreenDrag.new()
+        drag.index = 7
+        drag.position = center + direction * joystick.radius
+        joystick._gui_input(drag)
+        assert(latest_axis[0].dot(direction) > 0.99,
+            "Joystick must preserve each cardinal and diagonal direction: %s got %s" % [direction, latest_axis[0]])
 
-    # A second finger must not steal joystick ownership or release the first finger.
+    # A second finger must not steal joystick ownership or release the first.
     var second_touch := InputEventScreenTouch.new()
     second_touch.index = 8
     second_touch.pressed = true
     second_touch.position = center + Vector2(0, joystick.radius)
     joystick._gui_input(second_touch)
-    assert(latest_axis[0].x > 0.99, "A second finger must not hijack the active joystick pointer.")
+    assert(latest_axis[0].x > 0.70 and latest_axis[0].y > 0.70,
+        "A second finger must not hijack the active joystick pointer.")
     var second_release := InputEventScreenTouch.new()
     second_release.index = 8
     second_release.pressed = false
     second_release.position = second_touch.position
     joystick._gui_input(second_release)
-    assert(latest_axis[0].x > 0.99, "Releasing a non-owner finger must not reset the joystick.")
+    assert(latest_axis[0].x > 0.70 and latest_axis[0].y > 0.70,
+        "Releasing a non-owner finger must not reset the joystick.")
 
     var release := InputEventScreenTouch.new()
     release.index = 7
@@ -53,11 +63,18 @@ func _run_test() -> void:
     joystick._gui_input(release)
     assert(latest_axis[0] == Vector2.ZERO, "Releasing the active finger must reset the joystick.")
 
+    joystick.size = Vector2(150, 150)
+    await process_frame
+    assert(is_equal_approx(joystick.radius, 60.0),
+        "Joystick movement radius must update when the HUD resizes the control.")
+
+    center = joystick.size * 0.5
+    touch.position = center + Vector2(0, -joystick.radius)
     joystick._gui_input(touch)
-    assert(latest_axis[0].y < -0.99, "Joystick should accept a new owner after release.")
+    assert(latest_axis[0].y < -0.99, "Joystick should accept a new owner after release and resize.")
     joystick.cancel_touch()
     assert(joystick.finger_id == -1 and latest_axis[0] == Vector2.ZERO,
         "Focus loss/pause cancellation must release pointer ownership and reset movement.")
 
-    print("PASS: virtual joystick converts viewport touch coordinates, handles multi-touch ownership, release and focus cancellation.")
+    print("PASS: virtual joystick preserves 8-way local touch direction, resize, multi-touch ownership, release and focus cancellation.")
     quit()
