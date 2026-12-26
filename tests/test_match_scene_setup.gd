@@ -84,6 +84,12 @@ func _run_contract() -> void:
             game.free()
             quit(1)
             return
+    for hold_name in ["SPRINT", "PRESS"]:
+        if game.hud_buttons[hold_name].get_signal_connection_list("button_up").is_empty():
+            push_error("TEST FAILED: hold control has no release handler: " + hold_name)
+            game.free()
+            quit(1)
+            return
     if not game.hud_buttons["GANTI"].visible or not game.hud_buttons["SPRINT"].visible:
         push_error("TEST FAILED: player switch and sprint must remain visible in attack mode")
         game.free()
@@ -101,6 +107,15 @@ func _run_contract() -> void:
             game.free()
             quit(1)
             return
+    for i in range(attacking_buttons.size()):
+        for j in range(i + 1, attacking_buttons.size()):
+            var first_rect: Rect2 = game.hud_buttons[attacking_buttons[i]].get_global_rect()
+            var second_rect: Rect2 = game.hud_buttons[attacking_buttons[j]].get_global_rect()
+            if first_rect.intersects(second_rect):
+                push_error("TEST FAILED: attacking action buttons overlap")
+                game.free()
+                quit(1)
+                return
     for button_name in attacking_buttons:
         if game.hud_buttons["GANTI"].get_global_rect().intersects(game.hud_buttons[button_name].get_global_rect()):
             push_error("TEST FAILED: player switch overlaps an attacking action")
@@ -127,6 +142,15 @@ func _run_contract() -> void:
             game.free()
             quit(1)
             return
+    for i in range(defending_buttons.size()):
+        for j in range(i + 1, defending_buttons.size()):
+            var first_rect: Rect2 = game.hud_buttons[defending_buttons[i]].get_global_rect()
+            var second_rect: Rect2 = game.hud_buttons[defending_buttons[j]].get_global_rect()
+            if first_rect.intersects(second_rect):
+                push_error("TEST FAILED: defending action buttons overlap")
+                game.free()
+                quit(1)
+                return
     for button_name in defending_buttons:
         if game.hud_buttons["GANTI"].get_global_rect().intersects(game.hud_buttons[button_name].get_global_rect()):
             push_error("TEST FAILED: player switch overlaps a defending action")
