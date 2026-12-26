@@ -259,14 +259,18 @@ func _earth_ring(label: String, radius: float, y: float) -> void:
         _earth_line("%s_%02d" % [label, i], Vector3(cos(a) * radius, 0, sin(a) * radius), Vector3(cos(b) * radius, 0, sin(b) * radius), 0.09)
 
 func _build_ground_patches() -> void:
-    # Irregular shallow puddles and dusty patches sit flush with the earth surface.
-    var puddles := [Vector3(-8.2, 0.096, -12.0), Vector3(7.4, 0.096, -7.0), Vector3(-5.8, 0.096, 5.5), Vector3(8.8, 0.096, 15.0), Vector3(1.8, 0.096, -18.0)]
-    for i in range(puddles.size()):
-        var wet := _sphere(self, "WetMudPatch_%02d" % i, 1.0, 0.12, puddles[i], materials["mud"])
+    # Wet and dusty patches sit on the same uneven height field as the pitch.
+    var puddle_points := [Vector2(-8.2, -12.0), Vector2(7.4, -7.0), Vector2(-5.8, 5.5), Vector2(8.8, 15.0), Vector2(1.8, -18.0)]
+    for i in range(puddle_points.size()):
+        var point: Vector2 = puddle_points[i]
+        var patch_y := 0.083 + _pitch_height(point.x, point.y) + 0.008
+        var wet := _sphere(self, "WetMudPatch_%02d" % i, 1.0, 0.12, Vector3(point.x, patch_y, point.y), materials["mud"])
         wet.scale = Vector3(1.8 + float(i % 3) * 0.55, 0.16, 0.75 + float(i % 2) * 0.3)
-    var dry_spots := [Vector3(-9.0, 0.095, 2.0), Vector3(5.0, 0.095, 10.0), Vector3(-2.5, 0.095, -5.0), Vector3(9.0, 0.095, -17.0)]
-    for i in range(dry_spots.size()):
-        var dry := _sphere(self, "DryDustPatch_%02d" % i, 1.0, 0.10, dry_spots[i], materials["sand"])
+    var dry_points := [Vector2(-9.0, 2.0), Vector2(5.0, 10.0), Vector2(-2.5, -5.0), Vector2(9.0, -17.0)]
+    for i in range(dry_points.size()):
+        var point: Vector2 = dry_points[i]
+        var patch_y := 0.083 + _pitch_height(point.x, point.y) + 0.006
+        var dry := _sphere(self, "DryDustPatch_%02d" % i, 1.0, 0.10, Vector3(point.x, patch_y, point.y), materials["sand"])
         dry.scale = Vector3(1.4, 0.12, 0.9)
 
 func _build_pitch_boundaries() -> void:
