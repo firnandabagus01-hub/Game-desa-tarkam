@@ -1,0 +1,331 @@
+name: Validate Soccer Mocap Retarget on Game Player
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/validate-pack05-retarget.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mocap-pack05-retarget-validation
+  cancel-in-progress: false
+
+jobs:
+  retarget:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout game project
+        uses: actions/checkout@v4
+        with:
+          ref: feat/realistic-player-textures-animation
+          path: game
+
+      - name: Download private mocap source
+        env:
+          GH_TOKEN: ${{ secrets.MOCAP_INTAKE_READ_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "${GH_TOKEN:-}" || { echo "::error::Missing read-only private-repo secret"; exit 1; }
+          curl --fail --location --silent --show-error \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github.raw+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/firnandabagus01-hub/tarkam-mocap-intake/contents/Tarkam-Soccer-Mocap-Evaluation.zip" \
+            --output "${RUNNER_TEMP}/Tarkam-Soccer-Mocap-Evaluation.zip"
+          unset GH_TOKEN
+
+      - name: Extract approved FBX clips
+        working-directory: game
+        run: |
+          set -euo pipefail
+          mkdir -p assets/_ci_mocap_pack05
+          python3 - <<'PY'
+          import zipfile,os
+          wanted={"01_Dribble_01_ue5.fbx","02_Dribble_02_ue5.fbx","08_Side_Foot_Kick_ue5.fbx","09_Power_Kick_ue5.fbx","15_Goalkeeper_Save_01_ue5.fbx","18_Defending_01_ue5.fbx","19_Defending_02_ue5.fbx"}
+          z=zipfile.ZipFile(os.path.join(os.environ["RUNNER_TEMP"],"Tarkam-Soccer-Mocap-Evaluation.zip"))
+          found={}
+          for n in z.namelist():
+              b=n.rsplit("/",1)[-1]
+              if b in wanted and not n.endswith("/"): found.setdefault(b,[]).append(n)
+          if set(found)!=wanted or any(len(v)!=1 for v in found.values()): raise SystemExit("FBX archive members missing/ambiguous")
+          for b in sorted(wanted):
+              data=z.read(found[b][0])
+              if not data.startswith(b"Kaydara FBX Binary"): raise SystemExit("Invalid FBX: "+b)
+              open("assets/_ci_mocap_pack05/"+b,"wb").write(data)
+          PY
+
+      - name: Set up Godot 4.4.1
+        uses: chickensoft-games/setup-godot@v1
+        with:
+          version: 4.4.1
+          use-dotnet: false
+
+      - name: Retarget test against actual man-slim player
+        working-directory: game
+        run: |
+          set -euo pipefail
+          godot --headless --editor --path . --import
+          cat > scripts/ci_validate_pack05_retarget.gd <<'GD'
+          extends SceneTree
+
+          const TARGET_PATH := "res://assets/characters/base_bodies/man-slim.glb"
+          const CLIPS := [
+              "01_Dribble_01_ue5.fbx",
+              "02_Dribble_02_ue5.fbx",
+              "08_Side_Foot_Kick_ue5.fbx",
+              "09_Power_Kick_ue5.fbx",
+              "15_Goalkeeper_Save_01_ue5.fbx",
+              "18_Defending_01_ue5.fbx",
+              "19_Defending_02_ue5.fbx"
+          ]
+          const SOURCE_MAP := {
+              "Hips":"pelvis", "Spine":"spine_01", "Chest":"spine_03",
+              "UpperChest":"spine_05", "Neck":"neck_01", "Head":"head",
+              "LeftShoulder":"clavicle_l", "LeftUpperArm":"upperarm_l",
+              "LeftLowerArm":"lowerarm_l", "LeftHand":"hand_l",
+              "RightShoulder":"clavicle_r", "RightUpperArm":"upperarm_r",
+              "RightLowerArm":"lowerarm_r", "RightHand":"hand_r",
+              "LeftUpperLeg":"thigh_l", "LeftLowerLeg":"calf_l",
+              "LeftFoot":"foot_l", "LeftToes":"ball_l",
+              "RightUpperLeg":"thigh_r", "RightLowerLeg":"calf_r",
+              "RightFoot":"foot_r", "RightToes":"ball_r"
+          }
+          const TARGET_MAP := {
+              "Hips":"Hips", "Spine":"Spine", "Chest":"Spine01",
+              "UpperChest":"Spine02", "Neck":"neck", "Head":"Head",
+              "LeftShoulder":"LeftShoulder", "LeftUpperArm":"LeftArm",
+              "LeftLowerArm":"LeftForeArm", "LeftHand":"LeftHand",
+              "RightShoulder":"RightShoulder", "RightUpperArm":"RightArm",
+              "RightLowerArm":"RightForeArm", "RightHand":"RightHand",
+              "LeftUpperLeg":"LeftUpLeg", "LeftLowerLeg":"LeftLeg",
+              "LeftFoot":"LeftFoot", "LeftToes":"LeftToeBase",
+              "RightUpperLeg":"RightUpLeg", "RightLowerLeg":"RightLeg",
+              "RightFoot":"RightFoot", "RightToes":"RightToeBase"
+          }
+
+          func _initialize() -> void:
+              call_deferred("_run")
+
+          func _find_skeleton(node: Node) -> Skeleton3D:
+              if node is Skeleton3D:
+                  return node as Skeleton3D
+              for child in node.get_children():
+                  var found := _find_skeleton(child)
+                  if found != null:
+                      return found
+              return null
+
+          func _find_player(node: Node) -> AnimationPlayer:
+              if node is AnimationPlayer:
+                  return node as AnimationPlayer
+              for child in node.get_children():
+                  var found := _find_player(child)
+                  if found != null:
+                      return found
+              return null
+
+          func _collect_meshes(node: Node, out: Array[MeshInstance3D]) -> void:
+              if node is MeshInstance3D:
+                  out.append(node as MeshInstance3D)
+              for child in node.get_children():
+                  _collect_meshes(child, out)
+
+          func _remove_source_meshes(node: Node) -> void:
+              for child in node.get_children().duplicate():
+                  if child is MeshInstance3D:
+                      node.remove_child(child)
+                      child.free()
+                  else:
+                      _remove_source_meshes(child)
+
+          func _rename_animation_tracks(player: AnimationPlayer, source_to_profile: Dictionary) -> void:
+              for animation_name in player.get_animation_list():
+                  var animation := player.get_animation(animation_name)
+                  for track_index in range(animation.get_track_count()):
+                      var old_path: NodePath = animation.track_get_path(track_index)
+                      if old_path.get_subname_count() != 1:
+                          continue
+                      var old_bone := str(old_path.get_subname(0))
+                      if source_to_profile.has(old_bone):
+                          animation.track_set_path(
+                              track_index,
+                              NodePath("%s:%s" % [str(old_path.get_concatenated_names()), str(source_to_profile[old_bone])])
+                          )
+
+          func _run() -> void:
+              var report := {"godot":Engine.get_version_info().string,"target":TARGET_PATH,"results":[]}
+              var failed := false
+              for filename in CLIPS:
+                  var source_path := "res://assets/_ci_mocap_pack05/" + filename
+                  var source_pack := ResourceLoader.load(source_path) as PackedScene
+                  var target_pack := ResourceLoader.load(TARGET_PATH) as PackedScene
+                  var item := {"clip":filename,"retarget_ready":false,"changed_target_bones":0}
+                  if source_pack == null or target_pack == null:
+                      item["error"] = "Could not load source FBX or target GLB"
+                      report["results"].append(item)
+                      failed = true
+                      continue
+                  var source_scene := source_pack.instantiate()
+                  var target_scene := target_pack.instantiate()
+                  root.add_child(source_scene)
+                  root.add_child(target_scene)
+                  var source_skeleton := _find_skeleton(source_scene)
+                  var target_skeleton := _find_skeleton(target_scene)
+                  var source_player := _find_player(source_scene)
+                  if source_skeleton == null or target_skeleton == null or source_player == null:
+                      item["error"] = "Missing source skeleton, target skeleton, or AnimationPlayer"
+                      report["results"].append(item)
+                      source_scene.free()
+                      target_scene.free()
+                      failed = true
+                      continue
+
+                  var source_old_to_profile := {}
+                  var target_old_to_profile := {}
+                  var valid := true
+                  for profile_name in SOURCE_MAP:
+                      var old_name := str(SOURCE_MAP[profile_name])
+                      if source_skeleton.find_bone(old_name) < 0:
+                          item["error"] = "Source bone missing: " + old_name
+                          valid = false
+                          break
+                      source_old_to_profile[old_name] = str(profile_name)
+                  for profile_name in TARGET_MAP:
+                      var old_name := str(TARGET_MAP[profile_name])
+                      if target_skeleton.find_bone(old_name) < 0:
+                          item["error"] = "Target bone missing: " + old_name
+                          valid = false
+                          break
+                      target_old_to_profile[old_name] = str(profile_name)
+                  if not valid:
+                      report["results"].append(item)
+                      source_scene.free()
+                      target_scene.free()
+                      failed = true
+                      continue
+
+                  var target_meshes: Array[MeshInstance3D] = []
+                  _collect_meshes(target_scene, target_meshes)
+                  var skin_bindings: Array[Dictionary] = []
+                  for mesh in target_meshes:
+                      if mesh.skin != null:
+                          skin_bindings.append({"mesh":mesh,"skin":mesh.skin.duplicate() as Skin})
+                          mesh.skin = null
+
+                  _remove_source_meshes(source_scene)
+                  for old_name in source_old_to_profile:
+                      source_skeleton.set_bone_name(source_skeleton.find_bone(old_name), str(source_old_to_profile[old_name]))
+                  for old_name in target_old_to_profile:
+                      target_skeleton.set_bone_name(target_skeleton.find_bone(old_name), str(target_old_to_profile[old_name]))
+                  for binding in skin_bindings:
+                      var mesh := binding["mesh"] as MeshInstance3D
+                      var skin := binding["skin"] as Skin
+                      for bind_index in range(skin.get_bind_count()):
+                          var old_bind := str(skin.get_bind_name(bind_index))
+                          var profile_bind := str(target_old_to_profile.get(old_bind, old_bind))
+                          var target_index := target_skeleton.find_bone(profile_bind)
+                          if target_index >= 0:
+                              skin.set_bind_bone(bind_index, target_index)
+                              skin.set_bind_name(bind_index, profile_bind)
+                      mesh.skin = skin
+
+                  _rename_animation_tracks(source_player, source_old_to_profile)
+                  source_player.root_node = source_player.get_path_to(source_scene)
+                  var modifier := RetargetModifier3D.new()
+                  modifier.name = "Pack05ToManSlimRetarget"
+                  modifier.profile = SkeletonProfileHumanoid.new()
+                  modifier.set_position_enabled(false)
+                  modifier.set_rotation_enabled(true)
+                  modifier.set_scale_enabled(false)
+                  source_skeleton.add_child(modifier)
+
+                  var target_global := target_skeleton.global_transform
+                  var target_parent := target_skeleton.get_parent()
+                  if target_parent == null:
+                      item["error"] = "Target skeleton has no parent"
+                      report["results"].append(item)
+                      source_scene.free()
+                      target_scene.free()
+                      failed = true
+                      continue
+                  target_parent.remove_child(target_skeleton)
+                  modifier.add_child(target_skeleton)
+                  target_skeleton.global_transform = target_global
+                  var rebound := 0
+                  for mesh in target_meshes:
+                      if mesh.skin != null:
+                          mesh.skeleton = mesh.get_path_to(target_skeleton)
+                          if mesh.get_node_or_null(mesh.skeleton) == target_skeleton:
+                              rebound += 1
+                  if rebound == 0:
+                      item["error"] = "Target skinned mesh could not bind to retarget skeleton"
+                      report["results"].append(item)
+                      source_scene.free()
+                      target_scene.free()
+                      failed = true
+                      continue
+
+                  var animation_names := source_player.get_animation_list()
+                  if animation_names.is_empty():
+                      item["error"] = "Source AnimationPlayer has no clips"
+                      report["results"].append(item)
+                      source_scene.free()
+                      target_scene.free()
+                      failed = true
+                      continue
+                  var animation_name := str(animation_names[0])
+                  var before := {}
+                  for profile_name in TARGET_MAP:
+                      var index := target_skeleton.find_bone(str(profile_name))
+                      before[str(profile_name)] = target_skeleton.get_bone_pose_rotation(index)
+                  source_player.play(animation_name, 0.0)
+                  for frame in range(45):
+                      await process_frame
+                  target_skeleton.force_update_all_bone_transforms()
+                  var changed := []
+                  for profile_name in TARGET_MAP:
+                      var index := target_skeleton.find_bone(str(profile_name))
+                      var after := target_skeleton.get_bone_pose_rotation(index)
+                      if before[str(profile_name)].angle_to(after) > 0.015:
+                          changed.append(str(profile_name))
+                  item["source_animation"] = animation_name
+                  item["source_track_count"] = source_player.get_animation(animation_name).get_track_count()
+                  item["target_skinned_meshes_rebound"] = rebound
+                  item["changed_target_bones"] = changed.size()
+                  item["changed_bone_names"] = changed
+                  item["retarget_ready"] = changed.size() >= 5
+                  if not item["retarget_ready"]:
+                      item["error"] = "Retarget did not animate enough target bones"
+                      failed = true
+                  report["results"].append(item)
+                  source_scene.free()
+                  target_scene.free()
+
+              var output := FileAccess.open(OS.get_environment("REPORT_PATH"), FileAccess.WRITE)
+              output.store_string(JSON.stringify(report, "  "))
+              output.close()
+              print(JSON.stringify(report))
+              quit(1 if failed else 0)
+          GD
+          REPORT_PATH="${RUNNER_TEMP}/pack05-retarget-validation.json" godot --headless --path . --script res://scripts/ci_validate_pack05_retarget.gd
+
+      - name: Upload retarget validation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pack05-retarget-validation
+          path: ${{ runner.temp }}/pack05-retarget-validation.json
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Remove private mocap source
+        if: always()
+        working-directory: game
+        run: |
+          rm -rf assets/_ci_mocap_pack05 scripts/ci_validate_pack05_retarget.gd
+          rm -f "${RUNNER_TEMP}/Tarkam-Soccer-Mocap-Evaluation.zip"
