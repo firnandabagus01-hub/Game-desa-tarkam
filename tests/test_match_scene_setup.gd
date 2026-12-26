@@ -220,12 +220,8 @@ func _run_contract() -> void:
         return
 
     # With a forward teammate and nearby pressure, the same AI must choose a pass.
-    var ai_receiver: CharacterBody3D
-    for entry in game.home_team:
-        var candidate_receiver: CharacterBody3D = entry["node"]
-        if candidate_receiver != ai_kicker and candidate_receiver != game.player and not candidate_receiver.get_meta("keeper", false):
-            ai_receiver = candidate_receiver
-            break
+    # Use the controlled player as the receiver so AI movement cannot alter the test lane.
+    var ai_receiver: CharacterBody3D = game.player
     var pressure_defender: CharacterBody3D
     for entry in game.away_team:
         var candidate_defender: CharacterBody3D = entry["node"]
@@ -247,7 +243,7 @@ func _run_contract() -> void:
         if defending_actor != pressure_defender:
             defending_actor.global_position = Vector3(-10.0, 0.08, 10.0)
             defending_actor.velocity = Vector3.ZERO
-    game.player.global_position = Vector3(10.0, 0.08, 10.0)
+    game.player.global_position = Vector3(4.0, 0.08, -5.0)
     ai_kicker.global_position = Vector3(0.0, 0.08, 0.50)
     ai_kicker.velocity = Vector3.ZERO
     ai_kicker.rotation.y = 0.0
