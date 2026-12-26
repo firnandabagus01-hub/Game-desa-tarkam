@@ -4,6 +4,17 @@ const PLAYER_VISUAL = preload("res://scripts/tarkam/actors/player_visual.gd")
 const ANIMATION_DRIVER = preload("res://scripts/tarkam/actors/animation_driver.gd")
 const SKILL_CONTROLLER = preload("res://scripts/tarkam/gameplay/skill_controller.gd")
 
+class AuthoredActionProbe:
+    extends Node3D
+    var started_actions: Array[String] = []
+
+    func play_authored_action(action_name: String, _duration: float) -> bool:
+        started_actions.append(action_name)
+        return true
+
+    func set_action_pose(_action_id: int, _progress: float) -> void:
+        pass
+
 func _initialize() -> void:
     call_deferred("_run_tests")
 
@@ -115,12 +126,38 @@ func _run_tests() -> void:
         push_error("TEST FAILED: dribble gameplay state did not resolve to dribble clip intent")
         quit(1)
         return
+    # Authored fall/get-up clips must start once per state, not restart on
+    # every process frame while the gameplay recovery timer is still active.
+    var authored_probe := AuthoredActionProbe.new()
+    driver.visual = authored_probe
+    driver.motion = ANIMATION_DRIVER.Motion.FALL
+    driver.action_time = 0.0
+    driver.action_duration = 1.0
+    driver._process(0.1)
+    driver._process(0.1)
+    if authored_probe.started_actions != ["Fall"]:
+        push_error("TEST FAILED: authored fall clip restarted while the fall state remained active")
+        quit(1)
+        return
+    driver.action_time = 0.9
+    driver._process(0.2)
+    if authored_probe.started_actions != ["Fall", "GetUp"]:
+        push_error("TEST FAILED: authored get-up clip did not start exactly once after fall recovery")
+        quit(1)
+        return
+    driver._process(0.1)
+    if authored_probe.started_actions != ["Fall", "GetUp"]:
+        push_error("TEST FAILED: authored get-up clip restarted during the recovery window")
+        quit(1)
+        return
+
     driver.motion = ANIMATION_DRIVER.Motion.SHOOT
     driver.action_time = 0.4
     driver.movement_speed = 5.0
     driver.visual = visual
     visual.set_action_pose(8, 0.5)
     driver.reset_motion()
+    authored_probe.free()
     if driver.motion != ANIMATION_DRIVER.Motion.IDLE or driver.action_time != 0.0 or driver.movement_speed != 0.0:
         push_error("TEST FAILED: match reset did not clear animation action state")
         quit(1)
