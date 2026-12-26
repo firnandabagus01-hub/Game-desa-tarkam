@@ -937,6 +937,15 @@ func _run_contract() -> void:
         game.free()
         quit(1)
         return
+    game.ball.linear_velocity = Vector3(0.0, 0.0, -8.0)
+    game.dribble_touch_time = 0.0
+    game.ball.global_position = game.player.global_position + Vector3(0.0, 0.2, -0.85)
+    game._update_dribble(0.016)
+    if game.ball.linear_velocity.z < -8.01:
+        push_error("TEST FAILED: dribble added excessive impulse to a ball already moving faster than its target")
+        game.free()
+        quit(1)
+        return
     game.ball.linear_velocity = Vector3.ZERO
     game.dribble_touch_time = 0.0
     game.ball.global_position = game.player.global_position + Vector3(0.85, 0.2, -0.75)
