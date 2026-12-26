@@ -7,6 +7,7 @@ const ANIMATION_SCRIPT = preload("res://scripts/tarkam/actors/animation_driver.g
 const SKILL_CATALOG_SCRIPT = preload("res://scripts/tarkam/gameplay/skill_catalog.gd")
 const VILLAGE_ENVIRONMENT_SCRIPT = preload("res://scripts/tarkam/world/village_environment.gd")
 const AUDIO_SCRIPT = preload("res://scripts/tarkam/core/audio_manager.gd")
+const MATCH_GEOMETRY_SCRIPT = preload("res://scripts/tarkam/gameplay/match_geometry.gd")
 
 var player: CharacterBody3D
 var default_player: CharacterBody3D
@@ -1168,10 +1169,8 @@ func check_goal():
     if restart_countdown > 0.0 or ball.freeze:
         return
     var position := ball.global_position
-    # The goal line is at 21.0 m. The whole 24 cm ball must cross it,
-    # fit between the inner post edges, and stay below the crossbar.
-    if absf(position.z) > 21.12:
-        if absf(position.x) <= 3.27 and position.y >= 0.18 and position.y <= 2.17:
+    if MATCH_GEOMETRY_SCRIPT.has_fully_crossed_goal_line(position):
+        if MATCH_GEOMETRY_SCRIPT.is_inside_goal_frame(position):
             var home_scored := position.z * home_attack_sign > 0.0
             if home_scored:
                 home_score += 1
@@ -1208,7 +1207,7 @@ func check_goal():
                     restart_position = Vector3(signf(position.x) * 10.8, 0.20, -home_attack_sign * 19.0)
             _start_restart(kind, awarded_home, restart_position)
         return
-    if absf(position.x) > 12.12:
+    if MATCH_GEOMETRY_SCRIPT.has_fully_crossed_touchline(position):
         var restart_z := clampf(position.z, -19.5, 19.5)
         var restart_x := signf(position.x) * 11.35
         _start_restart("LEMPARAN KE DALAM", not ball_last_touch_home, Vector3(restart_x, 0.65, restart_z))
