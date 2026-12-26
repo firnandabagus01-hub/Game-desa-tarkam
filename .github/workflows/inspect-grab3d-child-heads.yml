@@ -46,7 +46,7 @@ jobs:
               data = json.loads(manifest.read_text())
               license_id = data.get("extras", {}).get("license")
               origin = data.get("origin", {}).get("method")
-              if license_id != "CC0-1.0" or origin == "procedural":
+              if license_id != "CC0-1.0" or origin != "ai-assisted":
                   raise SystemExit(f"Rejected source manifest: {manifest.name}: license={license_id}, origin={origin}")
               print(f"Verified {data.get('slug')}: {license_id}, origin={origin}, triangles={data.get('triangles')}")
           PY
