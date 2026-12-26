@@ -9,11 +9,11 @@ Semua aset harus gratis tanpa biaya atau billing. Jangan menyalin aset ke proyek
 | Base Bodies (12 humanoids) | https://vinish.dev/free-3d-models/base-bodies | CC BY 4.0 | Integration scaffold committed; GLBs not yet downloaded | 65-bone rig, separate eyes/teeth/brows/hair materials, 4 starter clips; four male variants are referenced by the loader. Required attribution is in the fetch script. |
 | Animation Library (143 clips) | https://vinish.dev/free-3d-models/animation-library | CC BY 4.0 | Candidate only | Requires attribution; inspect each clip; no assumption of football-specific moves. |
 | KinemIQ Free Game Animations | https://github.com/Kinemiq/free-game-animations | CC0 1.0 (as stated by repository) | Candidate only | Generic locomotion/reactions; not a substitute for football clips. |
-| Free mocap pack 05: Soccer — Anderson Rohr | https://andersonrohr.gumroad.com/l/mocap_pack5 | Free commercial use; no attribution; no standalone redistribution | Candidate only | 21 FBX clips at 60 fps, including dribble, side-foot/power/penalty kicks, goalkeeper saves, defending and celebrations. Free checkout is $0+; obtain and inspect the actual archive before integration. |
+| Free mocap pack 05: Soccer — Anderson Rohr | https://andersonrohr.gumroad.com/l/mocap_pack5 | Free commercial use; no attribution; no standalone redistribution | Seven approved clips staged only in authorized CI | The private intake archive is never committed or published. The manual APK workflow extracts only the seven approved FBX clips into a temporary build directory and removes the source archive afterward. |
 
-## Football animation candidate — not yet integrated
+## Football animation source — private CI staging
 
-Anderson Rohr's Soccer pack is the strongest currently identified football-specific motion source: 21 FBX clips at 60 fps. The creator states that personal and commercial use is free, attribution is not required, and standalone redistribution/repackaging is prohibited. Use only after obtaining the archive through the $0 checkout (never enter payment details or pay), verifying the bundled terms and file hashes, and testing the source skeleton against the game's KinemIQ 66-bone target. Keep only the imported/retargeted animation data needed inside the game; do not redistribute the original pack as a standalone download. No clip from this pack is currently committed or enabled in the game.
+The authorized private intake workflow has already inspected the selected Soccer Pack 05 source and the runtime maps seven approved clips: two dribble loops, side-foot pass, power shot, goalkeeper save, and two defending clips. The source pack is not tracked in the public game repository. The manual-only Android export workflow now downloads the private archive using the read-only `MOCAP_INTAKE_READ_TOKEN`, extracts only those seven approved FBX files for the duration of the build, and removes the source archive afterward. This keeps the original pack from being redistributed as a standalone download. The final APK has deliberately not been built yet; packaged-resource availability and visual action timing remain unverified on Android.
 
 ## Integration gate
 
@@ -28,7 +28,7 @@ For every imported asset, record:
 ## Current integration status
 
 - `scripts/tarkam/actors/player_visual.gd` now prefers the four skinned GLB base-body files when present and falls back to the old procedural figure only when the files are absent.
-- `scripts/tarkam/actors/animation_driver.gd` now sends movement speed to the visual and avoids interrupting action states with locomotion clips.
+- `scripts/tarkam/actors/animation_driver.gd` now sends measured movement speed and locomotion intent to the visual and avoids interrupting action states with locomotion clips.
 - Run `bash tools/fetch_free_assets.sh` from the project root to fetch the referenced free GLBs and the optional Vinish animation archive. The animation archive is not yet retargeted; only clips embedded in each body GLB are currently selected automatically.
 - Do not consider the model milestone accepted until the GLBs are imported in Godot and inspected in the running Android game.
 
