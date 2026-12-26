@@ -827,6 +827,16 @@ func _apply_rigged_materials_recursive(node: Node, _hair_tint: Color) -> void:
                     (existing_override as ShaderMaterial).set_shader_parameter("skin_tone_color", skin_color)
                     (existing_override as ShaderMaterial).set_shader_parameter("hair_color", _hair_tint)
                     continue
+                if existing_override is StandardMaterial3D and existing_override.get_meta("tarkam_team_recolor", false):
+                    var existing_team_material := existing_override as StandardMaterial3D
+                    match str(existing_team_material.get_meta("tarkam_team_role", "")):
+                        "skin":
+                            existing_team_material.albedo_color = skin_color
+                        "shirt":
+                            existing_team_material.albedo_color = shirt_color
+                        "shorts":
+                            existing_team_material.albedo_color = secondary_color
+                    continue
 
                 var source_material := mesh_instance.mesh.surface_get_material(surface)
                 if source_material == null:
@@ -836,6 +846,27 @@ func _apply_rigged_materials_recursive(node: Node, _hair_tint: Color) -> void:
 
                 var standard := source_material as StandardMaterial3D
                 if standard.albedo_texture == null:
+                    var material_name := str(standard.resource_name).to_lower()
+                    var mesh_name := mesh_instance.mesh.resource_name.to_lower()
+                    var team_role := ""
+                    var team_tint := standard.albedo_color
+                    if material_name.contains("skin"):
+                        team_role = "skin"
+                        team_tint = skin_color
+                    elif mesh_name.contains("_body") and (
+                            material_name.contains("lightbrown") or material_name.contains("white")
+                            or material_name.contains("red") or material_name.contains("blue")):
+                        team_role = "shirt"
+                        team_tint = shirt_color
+                    elif mesh_name.contains("_legs") or mesh_name.contains("_feet"):
+                        team_role = "shorts"
+                        team_tint = secondary_color
+                    if not team_role.is_empty():
+                        var team_material := standard.duplicate() as StandardMaterial3D
+                        team_material.albedo_color = team_tint
+                        team_material.set_meta("tarkam_team_recolor", true)
+                        team_material.set_meta("tarkam_team_role", team_role)
+                        mesh_instance.set_surface_override_material(surface, team_material)
                     continue
 
                 var shader := Shader.new()
