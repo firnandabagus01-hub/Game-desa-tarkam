@@ -86,7 +86,7 @@ jobs:
         run: |
           set -o pipefail
           godot --headless --path . --script tests/test_kinemiq_import.gd 2>&1 | tee /tmp/godot-kinemiq-import.log
-          if grep -E "SCRIPT ERROR:|ERROR: Failed to load script|Attempted to free a RefCounted object" /tmp/godot-kinemiq-import.log; then
+          if grep -E "SCRIPT ERROR:|ERROR:|Attempted to free a RefCounted object" /tmp/godot-kinemiq-import.log; then
             echo "KinemIQ regression emitted a runtime/script error."
             exit 1
           fi
