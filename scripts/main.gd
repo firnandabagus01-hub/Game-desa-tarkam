@@ -654,6 +654,22 @@ func _clear_control_holds() -> void:
     if is_instance_valid(joystick) and joystick.has_method("cancel_touch"):
         joystick.call("cancel_touch")
 
+func _set_match_controls_enabled(enabled: bool) -> void:
+    var active_phase := match_flow != null and match_flow.phase in [
+        TarkamMatchFlowController.Phase.FIRST_HALF,
+        TarkamMatchFlowController.Phase.SECOND_HALF
+    ]
+    var can_control := enabled and active_phase and restart_countdown <= 0.0
+    for button in hud_buttons.values():
+        if is_instance_valid(button):
+            button.disabled = not can_control
+    if is_instance_valid(skill_select):
+        skill_select.disabled = not can_control
+    if is_instance_valid(joystick):
+        joystick.mouse_filter = Control.MOUSE_FILTER_STOP if can_control else Control.MOUSE_FILTER_IGNORE
+        if not can_control:
+            joystick.cancel_touch()
+
 func _on_pressure_down() -> void:
     pressure_mode = true
     sprinting = true
@@ -1430,6 +1446,7 @@ func _start_restart(kind: String, awarded_home: bool, location: Vector3) -> void
     restart_type = kind
     restart_team_home = awarded_home
     restart_countdown = 2.6
+    _set_match_controls_enabled(false)
     if match_flow != null:
         match_flow.clock_running = false
     restart_taker = null
@@ -1477,6 +1494,7 @@ func _finish_restart() -> void:
         ai_kick_cooldowns[restart_taker.get_instance_id()] = 0.0
     restart_type = ""
     restart_taker = null
+    _set_match_controls_enabled(true)
 
 func _reset_ball_to(position: Vector3) -> void:
     ball.linear_velocity = Vector3.ZERO
@@ -1598,6 +1616,7 @@ func _on_match_phase_changed(phase: String) -> void:
         move_axis = Vector2.ZERO
         _clear_control_holds()
         set_physics_process(false)
+        _set_match_controls_enabled(false)
         halftime_button.visible = true
         game_message = "ISTIRAHAT BABAK PERTAMA"
     elif phase == "SECOND_HALF":
@@ -1611,6 +1630,7 @@ func _on_match_phase_changed(phase: String) -> void:
         move_axis = Vector2.ZERO
         _clear_control_holds()
         set_physics_process(false)
+        _set_match_controls_enabled(false)
         halftime_button.visible = false
         game_message = "PERTANDINGAN SELESAI"
         var outcome := "KAMU MENANG!"
@@ -1656,6 +1676,7 @@ func _toggle_pause() -> void:
     ball_frozen_before_pause = ball.freeze
     ball.freeze = true
     set_physics_process(false)
+    _set_match_controls_enabled(false)
     pause_panel.visible = true
 
 func _restart_match() -> void:
@@ -1713,6 +1734,7 @@ func _return_to_menu() -> void:
     _clear_control_holds()
     camera_dragging = false
     camera_touch_index = -1
+    _set_match_controls_enabled(false)
     if is_instance_valid(pause_panel):
         pause_panel.visible = false
     if is_instance_valid(result_panel):
@@ -1732,6 +1754,7 @@ func _resume_match() -> void:
             ball.linear_velocity = paused_ball_linear_velocity
             ball.angular_velocity = paused_ball_angular_velocity
         set_physics_process(true)
+        _set_match_controls_enabled(restart_countdown <= 0.0)
     pause_panel.visible = false
 
 func _begin_second_half() -> void:
