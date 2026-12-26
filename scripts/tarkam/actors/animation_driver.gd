@@ -110,11 +110,15 @@ func _process(delta: float):
                     # Authored clips drive the skeleton; do not layer procedural fall/recover offsets.
                     visual.call("set_action_pose", -1, 0.0)
                 else:
-                    visual.call("set_action_pose", int(motion), action_progress)
+                    # Never synthesize a procedural fall/recovery pose when an
+                    # authored clip is missing. Resume natural locomotion instead.
+                    visual.call("set_action_pose", -1, 0.0)
+                    if visual.has_method("set_locomotion"):
+                        visual.call("set_locomotion", movement_speed, _locomotion_state_name())
             elif motion in [Motion.PASS, Motion.SHOOT, Motion.TACKLE, Motion.KEEPER_CATCH, Motion.KEEPER_DIVE] and visual.has_method("play_authored_action"):
-                # Prefer the Soccer Mocap Pack 05 clip when it has been imported
-                # into the active AnimationPlayer. Start it once per action state;
-                # retain the existing procedural pose as a safe fallback.
+                # Soccer Mocap Pack 05 is mandatory for these football actions.
+                # Start once per state; if unavailable, do not fake the action
+                # with procedural posing. Keep natural locomotion visible instead.
                 if authored_action_motion != motion:
                     authored_action_motion = motion
                     var mocap_clip := _soccer_mocap_clip_for_motion(motion)
@@ -124,7 +128,9 @@ func _process(delta: float):
                 if authored_action_started:
                     visual.call("set_action_pose", -1, 0.0)
                 else:
-                    visual.call("set_action_pose", int(motion), action_progress)
+                    visual.call("set_action_pose", -1, 0.0)
+                    if visual.has_method("set_locomotion"):
+                        visual.call("set_locomotion", movement_speed, _locomotion_state_name())
             elif motion == Motion.SKILL and visual.has_method("set_skill_pose"):
                 authored_action_motion = Motion.IDLE
                 authored_action_started = false
