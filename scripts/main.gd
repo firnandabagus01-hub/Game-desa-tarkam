@@ -964,11 +964,25 @@ func update_camera(delta: float = 0.016) -> void:
     camera.global_position = camera.global_position.lerp(desired_position, smooth)
     camera.look_at(focus_position, Vector3.UP)
 
+func _is_hud_control_at(screen_position: Vector2) -> bool:
+    # _input runs before GUI dispatch. Do not let a camera gesture steal taps
+    # intended for visible buttons (notably PAUSE and portrait GANTI).
+    for control in hud_buttons.values():
+        if is_instance_valid(control) and control.is_visible_in_tree():
+            if control.get_global_rect().has_point(screen_position):
+                return true
+    for control in [pause_button, halftime_button, skill_select, pause_panel, result_panel]:
+        if is_instance_valid(control) and control.is_visible_in_tree():
+            if control.get_global_rect().has_point(screen_position):
+                return true
+    return false
+
 func _input(event: InputEvent) -> void:
     if event is InputEventScreenTouch:
         var viewport_size := get_viewport().get_visible_rect().size
-        # Keep the lower action-pad zone reserved for buttons; camera orbit uses the open upper-right area.
-        if event.pressed and camera_touch_index == -1 and event.position.x > viewport_size.x * 0.48 and event.position.y < viewport_size.y * 0.62:
+        # Camera orbit is restricted to the open upper-right area, excluding
+        # every visible HUD control so UI taps are never consumed as gestures.
+        if event.pressed and camera_touch_index == -1 and event.position.x > viewport_size.x * 0.48 and event.position.y < viewport_size.y * 0.62 and not _is_hud_control_at(event.position):
             camera_dragging = true
             camera_touch_index = event.index
             camera_last_pointer = event.position
