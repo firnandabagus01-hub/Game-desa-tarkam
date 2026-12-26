@@ -208,10 +208,12 @@ func material(color: Color, roughness := 0.9) -> StandardMaterial3D:
     m.roughness = roughness
     return m
 
-func make_character(tint: Color, at: Vector3, is_keeper := false) -> CharacterBody3D:
+func make_character(tint: Color, at: Vector3, is_keeper := false, body_variant: int = 0, age_group: int = 2) -> CharacterBody3D:
     var body = CharacterBody3D.new()
     body.position = at
     body.set_meta("keeper", is_keeper)
+    body.set_meta("body_variant", body_variant)
+    body.set_meta("age_group", age_group)
     # Player capsules collide with the pitch, not with one another.
     # This prevents stacked capsules from being pushed vertically into the air.
     body.collision_layer = 2
@@ -221,7 +223,8 @@ func make_character(tint: Color, at: Vector3, is_keeper := false) -> CharacterBo
 
     var visual := TarkamPlayerVisual.new()
     visual.name = "BodyVisual"
-    visual.configure(2, tint)
+    visual.configure(age_group, tint)
+    visual.set_appearance(age_group, tint, Color("#e7e8ec"), 1, 0, body_variant, 0)
     body.add_child(visual)
 
     var collision = CollisionShape3D.new()
@@ -285,11 +288,13 @@ func make_teams():
         Vector3(5, 0.08, 9),
         Vector3(-3, 0.08, 1)
     ]
+    var home_body_variants := [0, 2, 5, 3]
+    var home_age_groups := [2, 1, 0, 1]
     for i in range(home_positions.size()):
         var keeper = i == 0
-        var p = make_character(blue, home_positions[i], keeper)
+        var p = make_character(blue, home_positions[i], keeper, home_body_variants[i], home_age_groups[i])
         p.set_meta("position_name", ["GK", "DF", "DF", "MF"][i])
-        _apply_ai_appearance(p, i, blue, Color("#e7e8ec"))
+        _apply_ai_appearance(p, i, blue, Color("#e7e8ec"), home_body_variants[i], home_age_groups[i])
         _attach_player_components(p)
         home_team.append({"node": p, "home": home_positions[i]})
 
@@ -306,20 +311,29 @@ func make_teams():
         Vector3(-3, 0.08, -3),
         Vector3(3, 0.08, -3)
     ]
+    var away_body_variants := [1, 2, 5, 3, 4]
+    var away_age_groups := [2, 1, 0, 1, 1]
     for i in range(away_positions.size()):
         var keeper = i == 0
-        var p = make_character(red, away_positions[i], keeper)
+        var p = make_character(red, away_positions[i], keeper, away_body_variants[i], away_age_groups[i])
         p.set_meta("position_name", ["GK", "DF", "DF", "MF", "FW"][i])
-        _apply_ai_appearance(p, i + 2, red, Color("#252b34"))
+        _apply_ai_appearance(p, i + 2, red, Color("#252b34"), away_body_variants[i], away_age_groups[i])
         away_team.append({"node": p, "home": away_positions[i]})
 
-func _apply_ai_appearance(actor: CharacterBody3D, index: int, primary: Color, secondary: Color) -> void:
+func _apply_ai_appearance(
+        actor: CharacterBody3D,
+        index: int,
+        primary: Color,
+        secondary: Color,
+        body_variant: int = 0,
+        age_group: int = 2
+    ) -> void:
     var visual := actor.get_node_or_null("BodyVisual") as TarkamPlayerVisual
     if visual == null:
         return
     var skin_tones := [0, 1, 2, 3]
     var hair_styles := [0, 1, 2]
-    visual.set_appearance(2, primary, secondary, skin_tones[index % skin_tones.size()], hair_styles[index % hair_styles.size()])
+    visual.set_appearance(age_group, primary, secondary, skin_tones[index % skin_tones.size()], hair_styles[index % hair_styles.size()], body_variant, index)
     visual.set_jersey_number(index + 1)
 
 func _attach_player_components(actor: CharacterBody3D) -> void:
