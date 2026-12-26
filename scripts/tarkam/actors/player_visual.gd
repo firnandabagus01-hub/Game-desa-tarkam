@@ -1301,6 +1301,7 @@ func _play_pack05_action(action_name: String, duration: float) -> bool:
             pack05_original_skeleton_parent.add_child(rigged_skeleton)
             rigged_skeleton.global_transform = pack05_original_skeleton_transform
             _rebind_pack05_target_meshes()
+            _dispose_pack05_source()
             return false
 
     var animation_names := pack05_source_player.get_animation_list()
