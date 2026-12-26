@@ -105,8 +105,7 @@ const RIGGED_BODY_FILES := [
     "res://assets/_ci_grab3d_children/teen-character-rigged.glb",
     "res://assets/_ci_grab3d_children/teen-girl-rigged.glb",
     "res://assets/_ci_grab3d_children/hoodie-teen-rigged.glb",
-    "res://assets/_ci_grab3d_children/child-rigged.glb",
-    "res://assets/_ci_grab3d_children/kid-in-snowsuit-rigged.glb"
+    "res://assets/_ci_grab3d_children/child-rigged.glb"
 ]
 const QUATERNIUS_HEAD_VARIANTS := [
     [
