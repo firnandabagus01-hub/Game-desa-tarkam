@@ -28,6 +28,78 @@ func _run() -> void:
         quit(1)
         return
 
+    # Every face/head variant must be a real skinned Quaternius mesh,
+    # bound to the current player's skeleton with matching rest transforms.
+    var procedural_tokens := [
+        "SphereMesh.new()", "CapsuleMesh.new()", "BoxMesh.new()",
+        "ArrayMesh.new()", "SurfaceTool.new()", "_build_character()",
+        "_ensure_rigged_hair_style()"
+    ]
+    var visual_source := FileAccess.get_file_as_string("res://scripts/tarkam/actors/player_visual.gd")
+    for token in procedural_tokens:
+        if visual_source.contains(token):
+            push_error("AUTHORED HEAD FAILED: procedural geometry token remains: " + token)
+            quit(1)
+            return
+
+    var male_variants := [
+        "casual_character.glb", "hoodie_character.glb", "punk.glb",
+        "business_man.glb", "adventurer.glb", "beach_character.glb"
+    ]
+    for face_index in range(male_variants.size()):
+        visual.set_appearance(1, Color("#174a9a"), Color("#25354a"), 1, face_index % 3, 0, face_index)
+        await process_frame
+        var head := visual._find_head_mesh(visual.rigged_skeleton)
+        if head == null or head.mesh == null or head.skin == null:
+            push_error("AUTHORED HEAD FAILED: male face mesh did not load: " + male_variants[face_index])
+            quit(1)
+            return
+        if not visual.current_head_variant_path.ends_with(male_variants[face_index]):
+            push_error("AUTHORED HEAD FAILED: wrong male head selected: " + visual.current_head_variant_path)
+            quit(1)
+            return
+        if head.get_node_or_null(head.skeleton) != visual.rigged_skeleton:
+            push_error("AUTHORED HEAD FAILED: male head Skin is not bound to the live player skeleton")
+            quit(1)
+            return
+        for bind_index in range(head.skin.get_bind_count()):
+            var bind_name := str(head.skin.get_bind_name(bind_index))
+            if visual.rigged_skeleton.find_bone(bind_name) < 0:
+                push_error("AUTHORED HEAD FAILED: unresolved male head Skin bind: " + bind_name)
+                quit(1)
+                return
+
+    var female_variants := [
+        "animated_woman_alt.glb", "suit.glb", "soldier.glb", "animated_woman.glb"
+    ]
+    for face_index in range(female_variants.size()):
+        visual.set_appearance(1, Color("#8b2d45"), Color("#25354a"), 2, face_index % 3, 1, face_index)
+        for _frame in range(4):
+            await process_frame
+        var head := visual._find_head_mesh(visual.rigged_skeleton)
+        if head == null or head.mesh == null or head.skin == null:
+            push_error("AUTHORED HEAD FAILED: female face mesh did not load: " + female_variants[face_index])
+            quit(1)
+            return
+        if not visual.current_head_variant_path.ends_with(female_variants[face_index]):
+            push_error("AUTHORED HEAD FAILED: wrong female head selected: " + visual.current_head_variant_path)
+            quit(1)
+            return
+        if head.get_node_or_null(head.skeleton) != visual.rigged_skeleton:
+            push_error("AUTHORED HEAD FAILED: female head Skin is not bound to the live player skeleton")
+            quit(1)
+            return
+        for bind_index in range(head.skin.get_bind_count()):
+            var bind_name := str(head.skin.get_bind_name(bind_index))
+            if visual.rigged_skeleton.find_bone(bind_name) < 0:
+                push_error("AUTHORED HEAD FAILED: unresolved female head Skin bind: " + bind_name)
+                quit(1)
+                return
+
+    # Return to the male body group before testing the full football animation set.
+    visual.set_appearance(1, Color("#174a9a"), Color("#25354a"), 1, 0, 0, 0)
+    for _frame in range(4):
+        await process_frame
     var target := visual.rigged_skeleton
     var original_parent := target.get_parent()
     for action_name in ACTIONS:
@@ -95,6 +167,6 @@ func _run() -> void:
         quit(1)
         return
 
-    print("PACK05 RUNTIME PASS: all seven clips retargeted onto man-slim and restored the KinemIQ locomotion source")
+    print("PACK05 RUNTIME PASS: all seven clips and looping dribble retargeted onto Quaternius players; 10 authored face meshes passed Skin binding.")
     visual.queue_free()
     quit(0)
