@@ -613,9 +613,32 @@ func _check_production_player_visual_retarget() -> void:
         _fail("Production visual: authored Fall clip tidak mulai diputar")
     if not visual.kinemiq_retarget_modifier.active:
         _fail("Production visual: retarget modifier harus tetap aktif selama authored Fall")
+    player.advance(0.18)
+    await process_frame
+    var fall_pose_changed := false
+    for bone_index in limb_indices:
+        if bone_index >= 0:
+            var rest_rotation := visual.rigged_skeleton.get_bone_rest(bone_index).basis.get_rotation_quaternion()
+            if visual.rigged_skeleton.get_bone_pose_rotation(bone_index).angle_to(rest_rotation) > 0.015:
+                fall_pose_changed = true
+    if not fall_pose_changed:
+        _fail("Production visual: authored Fall clip tidak mengubah pose target")
+
     visual.play_authored_action("GetUp", 0.34)
     if not player.current_animation.ends_with("/GetUp"):
         _fail("Production visual: authored GetUp clip tidak mulai diputar")
+    player.advance(0.18)
+    await process_frame
+    var getup_pose_changed := false
+    for bone_index in limb_indices:
+        if bone_index >= 0:
+            var rest_rotation := visual.rigged_skeleton.get_bone_rest(bone_index).basis.get_rotation_quaternion()
+            if visual.rigged_skeleton.get_bone_pose_rotation(bone_index).angle_to(rest_rotation) > 0.015:
+                getup_pose_changed = true
+    if not getup_pose_changed:
+        _fail("Production visual: authored GetUp clip tidak mengubah pose target")
+    else:
+        print("PASS: production player visual authored Fall and GetUp clips retarget into target limbs.")
 
     visual.set_action_pose(5, 0.5)
     if visual.kinemiq_retarget_modifier.active:
