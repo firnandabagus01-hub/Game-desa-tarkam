@@ -879,6 +879,10 @@ func _on_ball_body_entered(body: Node) -> void:
             return
 
 func _find_ball_carrier(max_player_distance: float, max_ball_distance: float) -> CharacterBody3D:
+    # A tackle must be reachable from the controlled player as well as from the opponent.
+    # Without this guard, an opponent near the ball could be tackled from several metres away.
+    if not is_instance_valid(player) or not is_instance_valid(ball) or player.global_position.distance_to(ball.global_position) > 2.15:
+        return null
     var target: CharacterBody3D
     var best_score := INF
     for entry in away_team:
@@ -902,7 +906,7 @@ func _on_slide_tackle() -> void:
 func _execute_tackle(sliding: bool) -> void:
     if tackle_cooldown > 0.0:
         return
-    var opponent := _find_ball_carrier(3.0 if sliding else 2.55, 2.35)
+    var opponent := _find_ball_carrier(3.0 if sliding else 2.55, 1.65)
     if opponent == null:
         game_message = "DEKATI PEMBAWA BOLA UNTUK TEKEL"
         return
