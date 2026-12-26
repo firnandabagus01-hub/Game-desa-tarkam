@@ -53,6 +53,21 @@ func _gui_input(event: InputEvent) -> void:
         update_axis(event.position)
         accept_event()
 
+func handle_viewport_touch(event: InputEventScreenTouch) -> void:
+    var local_position := get_global_transform_with_canvas().affine_inverse() * event.position
+    if event.pressed and finger_id == -1:
+        finger_id = event.index
+        update_axis(local_position)
+    elif not event.pressed and event.index == finger_id:
+        finger_id = -1
+        reset_axis()
+
+func handle_viewport_drag(event: InputEventScreenDrag) -> void:
+    if event.index != finger_id:
+        return
+    var local_position := get_global_transform_with_canvas().affine_inverse() * event.position
+    update_axis(local_position)
+
 func update_axis(pos: Vector2) -> void:
     var center := size * 0.5
     var offset := pos - center
