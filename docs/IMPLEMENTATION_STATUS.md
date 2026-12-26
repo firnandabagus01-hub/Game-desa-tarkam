@@ -100,3 +100,10 @@ Do not mark the game complete based only on source changes or a successful GitHu
 - Audit menemukan bahwa AI mengirim kecepatan langsung ke `BodyVisual`, tetapi `AnimationDriver` pada aktor yang sama kemudian menimpa nilai itu menggunakan kecepatan internal yang tidak pernah diperbarui (tetap nol). Akibatnya pemain AI dapat kembali ke pose diam setelah aksi selesai meskipun masih bergerak.
 - Jalur AI kini mengirim kecepatan, status dekat bola, dan status sprint ke `AnimationDriver.set_motion_from_speed()`, sehingga locomotion dan animasi aksi memakai satu pengendali yang konsisten.
 - Perubahan ini memperbaiki integrasi state animasi di kode aktif; hasil visual tetap perlu diverifikasi melalui runtime dan perangkat Android.
+
+
+## Idle humanoid sementara — 2026-12-26
+
+- GLB dasar yang aktif tetap hanya menyediakan klip `Walk` dan `Run`; belum ada klip skeletal `Idle` asli.
+- Saat kecepatan nol, visual kini mempertahankan frame netral dan menambahkan gerak napas serta sway akar model yang sangat halus. Gerak ini hanya pada visual, bukan root fisika pemain, dan dihentikan saat pose aksi aktif.
+- Ini adalah idle prosedural ringan, bukan pengganti animasi Idle skeletal penuh. Kesesuaian pose, kaki yang tetap menapak, dan performa harus tetap diperiksa pada runtime Android.
