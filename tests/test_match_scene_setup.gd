@@ -59,6 +59,35 @@ func _run_contract() -> void:
         quit(1)
         return
 
+    var ball_shape := game.ball.get_node("CollisionShape3D").shape as SphereShape3D
+    if ball_shape == null or absf(ball_shape.radius - 0.11) > 0.001 or absf(game.ball.mass - 0.43) > 0.001 or not game.ball.continuous_cd:
+        push_error("TEST FAILED: football size, mass or continuous collision configuration is incorrect")
+        game.free()
+        quit(1)
+        return
+    if (game.ball.collision_mask & 2) == 0 or not game.camera.current:
+        push_error("TEST FAILED: ball-player collision or gameplay camera is not active")
+        game.free()
+        quit(1)
+        return
+    if int(ProjectSettings.get_setting("display/window/handheld/orientation", -1)) != 0:
+        push_error("TEST FAILED: Android game orientation is not landscape")
+        game.free()
+        quit(1)
+        return
+
+    var fall_probe := CharacterBody3D.new()
+    game.add_child(fall_probe)
+    fall_probe.global_position = Vector3(50.0, -1.0, 50.0)
+    fall_probe.velocity = Vector3(4.0, -2.0, 4.0)
+    game._clamp_actor_to_pitch(fall_probe)
+    if absf(fall_probe.global_position.x) > 11.55 or absf(fall_probe.global_position.z) > 20.55 or absf(fall_probe.global_position.y - 0.08) > 0.001 or fall_probe.velocity.length() > 0.001:
+        push_error("TEST FAILED: below-pitch or out-of-bounds recovery did not reset player safely")
+        game.free()
+        quit(1)
+        return
+    fall_probe.queue_free()
+
     var goalkeeper_entry: Dictionary = game.home_team[goalkeeper_index]
     var goalkeeper: CharacterBody3D = goalkeeper_entry["node"]
     if absf(goalkeeper.global_position.z - 16.0) > 0.01 or goalkeeper.global_position.distance_to(goalkeeper_entry["home"]) > 0.01:
@@ -188,5 +217,5 @@ func _run_contract() -> void:
         return
 
     game.free()
-    print("PASS: roster/formation, possession, HUD action routing and halftime side swap.")
+    print("PASS: roster, pitch recovery, football physics, landscape, HUD, possession and halftime swap.")
     quit(0)
