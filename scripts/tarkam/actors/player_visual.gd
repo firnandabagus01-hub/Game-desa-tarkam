@@ -849,6 +849,8 @@ func set_locomotion(speed: float, requested_state: String = "") -> void:
         rigged_idle_breathing = false
         var dribble_clip := "Dribble_01" if body_variant_index % 2 == 0 else "Dribble_02"
         if play_authored_loop_action(dribble_clip):
+            if is_instance_valid(pack05_source_player):
+                pack05_source_player.speed_scale = clampf(safe_speed / 3.8, 0.68, 1.68)
             return
     if pack05_loop_action_active or (is_instance_valid(pack05_source_scene) and not pack05_loop_action_active):
         _restore_pack05_action_now()
@@ -1087,6 +1089,11 @@ func _restore_pack05_action_now() -> void:
 func _strip_pack05_source_meshes(node: Node) -> void:
     for child in node.get_children().duplicate():
         if child is MeshInstance3D:
+            # Keep the hidden Manny facial mesh so authored blend-shape tracks
+            # resolve cleanly; it is never rendered over the actual game face.
+            if child.name == "HeadFace":
+                child.visible = false
+                continue
             node.remove_child(child)
             child.free()
         else:
