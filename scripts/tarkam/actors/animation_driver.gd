@@ -91,6 +91,16 @@ func _process(delta: float):
     var target_blend = 0.0 if motion == Motion.IDLE else 1.0
     blend_amount = move_toward(blend_amount, target_blend, blend_speed * delta)
     if is_instance_valid(visual):
+        var actor := get_parent() as CharacterBody3D
+        if actor != null and visual.has_method("set_movement_context"):
+            var horizontal_velocity := Vector3(actor.velocity.x, 0.0, actor.velocity.z)
+            visual.call(
+                "set_movement_context",
+                horizontal_velocity,
+                -actor.global_transform.basis.z,
+                motion == Motion.SPRINT,
+                motion == Motion.DRIBBLE
+            )
         # A replacement visual has its own AnimationPlayer/action state. Do not
         # inherit the previous rig's one-shot latch when visuals are swapped.
         var current_visual_id := visual.get_instance_id()
