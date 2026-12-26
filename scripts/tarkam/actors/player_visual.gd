@@ -943,10 +943,10 @@ func _set_rigged_bone_pose(fragment: String, axis: Vector3, angle: float) -> voi
         "leftarm": "leftupperarm", "rightarm": "rightupperarm",
         "righttoebase": "righttoes"
     }
-    wanted = str(profile_aliases.get(wanted, wanted))
+    var profile_wanted := str(profile_aliases.get(wanted, wanted))
     for bone_name in rigged_bone_indices.keys():
         var normalized_bone_name := str(bone_name).to_lower().replace(" ", "").replace("_", "")
-        if normalized_bone_name.ends_with(wanted) or normalized_bone_name == wanted:
+        if normalized_bone_name.ends_with(wanted) or normalized_bone_name.ends_with(profile_wanted):
             var bone_index: int = int(rigged_bone_indices[bone_name])
             var base_pose: Quaternion = rigged_skeleton.get_bone_pose_rotation(bone_index)
             if rigged_action_base_poses.has(bone_index):
