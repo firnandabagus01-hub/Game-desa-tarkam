@@ -352,13 +352,11 @@ func _setup_kinemiq_retarget() -> bool:
             _clear_kinemiq_retarget()
             return false
 
-    # Every retained skinned mesh must use the same profile bone names as
-    # its Skeleton3D. Remap both rigs before renaming their bones; otherwise
-    # Skin keeps stale bind names and Godot reports missing-bone runtime errors.
-    _remap_kinemiq_skin_binds(kinemiq_source_scene, kinemiq_source_skeleton, source_mapping)
-    # man-slim's exported Skin resources include both its humanoid names and
-    # legacy KinemIQ bind names; support both when renaming the target rig.
-    _remap_kinemiq_skin_binds(rigged_body, rigged_skeleton, target_mapping, source_mapping)
+    # Detach Skin resources while bone names are changed. Skeleton3D validates
+    # attached Skin names on every rename, so remapping in place causes transient
+    # missing-bone errors while only part of the rig has been renamed.
+    var source_skin_bindings := _detach_kinemiq_skin_binds(kinemiq_source_scene)
+    var target_skin_bindings := _detach_kinemiq_skin_binds(rigged_body)
     for profile_name in source_mapping:
         kinemiq_source_skeleton.set_bone_name(
             kinemiq_source_skeleton.find_bone(source_mapping[profile_name]),
@@ -369,6 +367,10 @@ func _setup_kinemiq_retarget() -> bool:
             rigged_skeleton.find_bone(target_mapping[profile_name]),
             str(profile_name)
         )
+    # Restore the now-consistent Skin resources only after both skeletons
+    # have completed their Humanoid renaming.
+    _restore_kinemiq_skin_binds(source_skin_bindings, source_mapping)
+    _restore_kinemiq_skin_binds(target_skin_bindings, target_mapping, source_mapping)
 
     source_player.root_node = source_player.get_path_to(kinemiq_source_scene)
     var animation_root := source_player.get_node_or_null(source_player.root_node)
@@ -505,42 +507,38 @@ func _has_skinned_mesh(root: Node) -> bool:
     return false
 
 
-func _remap_kinemiq_skin_binds(root: Node, skeleton: Skeleton3D,
-        bone_mapping: Dictionary, alias_mapping: Dictionary = {}) -> void:
-    if not is_instance_valid(skeleton):
-        return
-    var old_to_profile: Dictionary = {}
-    for profile_name in bone_mapping:
-        old_to_profile[str(bone_mapping[profile_name])] = str(profile_name)
-    for profile_name in alias_mapping:
-        old_to_profile[str(alias_mapping[profile_name])] = str(profile_name)
+func _detach_kinemiq_skin_binds(root: Node) -> Array[Dictionary]:
+    var detached: Array[Dictionary] = []
     var meshes: Array[MeshInstance3D] = []
     _collect_rigged_meshes(root, meshes)
     for mesh in meshes:
         if mesh.skin == null:
             continue
-        var remapped_skin := mesh.skin.duplicate() as Skin
-        var changed := false
+        detached.append({
+            "mesh": mesh,
+            "skin": mesh.skin.duplicate() as Skin
+        })
+        mesh.skin = null
+    return detached
+
+
+func _restore_kinemiq_skin_binds(detached: Array[Dictionary],
+        bone_mapping: Dictionary, alias_mapping: Dictionary = {}) -> void:
+    var old_to_profile: Dictionary = {}
+    for profile_name in bone_mapping:
+        old_to_profile[str(bone_mapping[profile_name])] = str(profile_name)
+    for profile_name in alias_mapping:
+        old_to_profile[str(alias_mapping[profile_name])] = str(profile_name)
+    for binding in detached:
+        var mesh := binding.get("mesh") as MeshInstance3D
+        var remapped_skin := binding.get("skin") as Skin
+        if not is_instance_valid(mesh) or remapped_skin == null:
+            continue
         for bind_index in range(remapped_skin.get_bind_count()):
             var old_name := remapped_skin.get_bind_name(bind_index)
-            # Some GLBs store a legacy named bind (for example "pelvis")
-            # while the bind's numeric bone index correctly points at "Hips".
-            # Resolve through the Skin bind index first, then translate the
-            # actual Skeleton3D bone name into the Humanoid profile slot.
-            var bind_bone_index := remapped_skin.get_bind_bone(bind_index)
-            var resolved_name := old_name
-            if bind_bone_index >= 0 and bind_bone_index < skeleton.get_bone_count():
-                resolved_name = skeleton.get_bone_name(bind_bone_index)
-            # Named Skin binds commonly report no numeric bone index (-1).
-            # Fall back to the authored bind name and include both GLB rigs'
-            # aliases so each skinned mesh resolves against the renamed target.
-            if old_to_profile.has(resolved_name):
-                var profile_name := str(old_to_profile[resolved_name])
-                if old_name != profile_name:
-                    remapped_skin.set_bind_name(bind_index, profile_name)
-                    changed = true
-        if changed:
-            mesh.skin = remapped_skin
+            if old_to_profile.has(old_name):
+                remapped_skin.set_bind_name(bind_index, str(old_to_profile[old_name]))
+        mesh.skin = remapped_skin
 
 
 func _strip_kinemiq_source_meshes(node: Node) -> void:
