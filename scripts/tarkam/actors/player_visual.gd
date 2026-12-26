@@ -926,12 +926,16 @@ func _rename_pack05_animation_tracks(player: AnimationPlayer) -> void:
             if old_path.get_subname_count() != 1:
                 continue
             var old_bone := str(old_path.get_subname(0))
-            if PACK05_SOURCE_MAPPING.has(old_bone):
+            # The dictionary is Humanoid profile name -> UE5 Manny source bone.
+            # Animation tracks still reference the original UE5 Manny bone name,
+            # so reverse-lookup its profile name before renaming the track.
+            if PACK05_SOURCE_MAPPING.values().has(old_bone):
+                var profile_name: String = str(PACK05_SOURCE_MAPPING.find_key(old_bone))
                 animation.track_set_path(
                     track_index,
                     NodePath("%s:%s" % [
                         str(old_path.get_concatenated_names()),
-                        str(PACK05_SOURCE_MAPPING.find_key(old_bone))
+                        profile_name
                     ])
                 )
 
@@ -963,6 +967,7 @@ func _play_pack05_action(action_name: String, duration: float) -> bool:
     if not is_instance_valid(pack05_source_scene):
         var source_path := "res://assets/_ci_mocap_pack05/" + str(PACK05_ACTIONS[action_name])
         if not FileAccess.file_exists(source_path):
+            push_warning("TARKAM SORE: file Pack 05 tidak ditemukan: " + source_path)
             return false
         var source_pack := ResourceLoader.load(source_path) as PackedScene
         if source_pack == null:
@@ -970,6 +975,7 @@ func _play_pack05_action(action_name: String, duration: float) -> bool:
             return false
         pack05_source_scene = source_pack.instantiate() as Node3D
         if pack05_source_scene == null:
+            push_warning("TARKAM SORE: PackedScene Pack 05 tidak dapat di-instance: " + source_path)
             return false
         pack05_source_scene.name = "SoccerMocapPack05ActionSource"
         add_child(pack05_source_scene)
@@ -1002,6 +1008,7 @@ func _play_pack05_action(action_name: String, duration: float) -> bool:
         pack05_original_skeleton_parent = rigged_skeleton.get_parent()
         pack05_original_skeleton_transform = rigged_skeleton.global_transform
     if pack05_original_skeleton_parent == null:
+        push_warning("TARKAM SORE: parent awal skeleton pemain tidak ditemukan sebelum retarget Pack 05.")
         return false
 
     # The target skeleton is driven by exactly one source modifier at a time.
@@ -1012,7 +1019,9 @@ func _play_pack05_action(action_name: String, duration: float) -> bool:
             current_parent.remove_child(rigged_skeleton)
         pack05_retarget_modifier.add_child(rigged_skeleton)
         rigged_skeleton.global_transform = pack05_original_skeleton_transform
-        if _rebind_pack05_target_meshes() == 0:
+        var rebound_mesh_count: int = _rebind_pack05_target_meshes()
+        if rebound_mesh_count == 0:
+            push_warning("TARKAM SORE: mesh pemain tidak berhasil diikat ulang ke skeleton Pack 05; periksa Skin dan jalur Skeleton.")
             pack05_retarget_modifier.remove_child(rigged_skeleton)
             pack05_original_skeleton_parent.add_child(rigged_skeleton)
             rigged_skeleton.global_transform = pack05_original_skeleton_transform
@@ -1022,11 +1031,13 @@ func _play_pack05_action(action_name: String, duration: float) -> bool:
 
     var animation_names := pack05_source_player.get_animation_list()
     if animation_names.is_empty():
+        push_warning("TARKAM SORE: FBX Pack 05 tidak memiliki klip animasi yang dapat diputar: " + action_name)
         _restore_pack05_action_now()
         return false
     var selected_animation := str(animation_names[0])
     var animation := pack05_source_player.get_animation(selected_animation)
     if animation == null:
+        push_warning("TARKAM SORE: resource animasi Pack 05 kosong: " + selected_animation)
         _restore_pack05_action_now()
         return false
     pack05_previous_animation_player = rigged_animation_player
@@ -1095,6 +1106,9 @@ func play_authored_action(action_name: String, duration: float) -> bool:
         return false
     if _play_pack05_action(action_name, duration):
         return true
+    if PACK05_ACTIONS.has(action_name):
+        push_warning("TARKAM SORE: aksi Pack 05 gagal disiapkan; tidak menggantinya dengan pose prosedural: " + action_name)
+        return false
     var selected := _find_animation_name(PackedStringArray([action_name]))
     if selected.is_empty():
         push_warning("TARKAM SORE: authored action clip tidak tersedia: " + action_name)
