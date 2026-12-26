@@ -1534,7 +1534,9 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
         var locomotion_animation := bot.get_node_or_null("AnimationDriver") as TarkamAnimationDriver
         if locomotion_animation != null:
             var bot_speed := Vector2(bot.velocity.x, bot.velocity.z).length()
-            var bot_has_ball := bot.global_position.distance_to(ball.global_position) < 1.8
+            var bot_was_dribbling := locomotion_animation.motion == TarkamAnimationDriver.Motion.DRIBBLE
+            var bot_ball_distance := 1.95 if bot_was_dribbling else 1.65
+            var bot_has_ball := bot.global_position.distance_to(ball.global_position) < bot_ball_distance
             locomotion_animation.set_motion_from_speed(bot_speed, bot_has_ball, ai_sprinting)
         var bot_visual = bot.get_node_or_null("BodyVisual")
         if bot.get_meta("keeper", false):
@@ -2115,7 +2117,9 @@ func _physics_process(_delta):
         direction = direction.normalized()
 
     var ball_distance := player.global_position.distance_to(ball.global_position)
-    var has_ball_control := ball_distance < 1.65
+    var was_dribbling := is_instance_valid(player_animation) and player_animation.motion == TarkamAnimationDriver.Motion.DRIBBLE
+    var ball_control_distance := 1.85 if was_dribbling else 1.55
+    var has_ball_control := ball_distance < ball_control_distance
     var player_speed := 5.2 if not sprinting else 8.0
     if has_ball_control:
         player_speed = 4.5 if not sprinting else 6.35
