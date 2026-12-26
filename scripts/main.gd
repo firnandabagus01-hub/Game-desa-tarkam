@@ -2157,6 +2157,7 @@ func _return_to_menu() -> void:
     pending_ball_contact_action = TarkamAnimationDriver.Motion.PASS
     pending_ball_contact_marker_fired = false
     pending_ai_contacts.clear()
+    pending_player_tackle.clear()
     if is_instance_valid(ball):
         ball.freeze = false
         ball.linear_velocity = Vector3.ZERO
