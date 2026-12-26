@@ -1038,7 +1038,7 @@ func _on_skill_pressed() -> void:
             audio_manager.play_cue("skill")
 
 func _queue_ball_contact(impulse: Vector3, delay: float, label: String, action: int) -> bool:
-    if not is_instance_valid(ball) or pending_ball_contact_time > 0.0:
+    if not is_instance_valid(ball) or pending_ball_contact_time > 0.0 or not pending_ai_contacts.is_empty():
         return false
     if not is_instance_valid(player) or player.global_position.distance_to(ball.global_position) > 2.15:
         game_message = "BOLA TERLALU JAUH UNTUK MENENDANG"
