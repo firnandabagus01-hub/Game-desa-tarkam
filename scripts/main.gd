@@ -1396,10 +1396,27 @@ func _apply_team_appearance(team_data: TeamData) -> void:
             controlled_player_is_listed = true
     if not controlled_player_is_listed:
         actors.append(player)
+    # The single goalkeeper always occupies the keeper slot, regardless of roster order.
+    # Remaining four players fill the outfield slots in their saved roster order.
+    var profile_home_positions: Dictionary = {}
+    var goalkeeper_index := -1
+    for i in range(team_data.players.size()):
+        if team_data.players[i] != null and team_data.players[i].position_name == "GK":
+            goalkeeper_index = i
+            break
+    if goalkeeper_index >= 0 and not formation_positions.is_empty():
+        profile_home_positions[goalkeeper_index] = formation_positions[0]
+    var next_field_slot := 1
+    for i in range(team_data.players.size()):
+        if i == goalkeeper_index:
+            continue
+        if next_field_slot < formation_positions.size():
+            profile_home_positions[i] = formation_positions[next_field_slot]
+            next_field_slot += 1
     for i in range(mini(actors.size(), team_data.players.size())):
         var actor := actors[i]
-        if i < formation_positions.size() and i < home_team.size():
-            home_team[i]["home"] = formation_positions[i]
+        if i < home_team.size() and profile_home_positions.has(i):
+            home_team[i]["home"] = profile_home_positions[i]
         var profile: PlayerProfile = team_data.players[i]
         actor.set_meta("player_name", profile.player_name)
         actor.set_meta("jersey_number", profile.jersey_number)
