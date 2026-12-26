@@ -16,7 +16,7 @@ func _initialize() -> void:
 
 func _run() -> void:
     for filename in SOURCES:
-        var path := "res://assets/_ci_child_models/" + filename
+        var path: String = "res://assets/_ci_child_models/" + filename
         if not FileAccess.file_exists(path):
             push_error("AUTHORED HEAD SOURCE FAILED: missing " + filename)
             quit(1)
