@@ -257,6 +257,7 @@ func make_ball():
     var shape = SphereShape3D.new()
     shape.radius = 0.11
     collision.shape = shape
+    collision.name = "BallCollision"
     ball.add_child(collision)
 
 func make_teams():
