@@ -13,7 +13,7 @@ This document tracks code integration separately from final runtime verification
 
 ### Match
 - Five-a-side setup: one goalkeeper and four outfield players per team, with three selectable team formations.
-- Smoothed third-person camera dynamically widens its follow distance and shifts focus toward the ball during long passes or clearances.
+- Smoothed third-person camera follows the selected player at a tightened 10.5 m baseline, with a small bounded focus lead toward the ball; zoom/orbit remains user-adjustable.
 - Virtual joystick, sprint, pass, shoot, tackle, skill action, and player switching.
 - Android game is configured for landscape play; main menu navigation typography, match HUD, and touch controls still adapt to viewport dimensions.
 - Ball rigid-body physics and close-control dribbling force.
