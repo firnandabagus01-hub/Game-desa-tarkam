@@ -1,0 +1,69 @@
+name: Inspect Authored Child Face Sources
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/inspect-authored-child-heads.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout head integration branch
+        uses: actions/checkout@v4
+        with:
+          ref: feat/authored-player-heads
+
+      - name: Download selected CC0 child and teen meshes
+        run: |
+          set -euo pipefail
+          mkdir -p assets/_ci_child_models
+          declare -A urls=(
+            [asian-boy.glb]="https://mint.gg/free-3d-models/download/asian-boy.glb"
+            [black-boy-character.glb]="https://mint.gg/free-3d-models/download/black-boy-character.glb"
+            [indian-boy-character.glb]="https://mint.gg/free-3d-models/download/indian-boy-character.glb"
+            [young-boy-character.glb]="https://mint.gg/free-3d-models/download/young-boy-character.glb"
+            [teenage-boy-character.glb]="https://mint.gg/free-3d-models/download/teenage-boy-character.glb"
+            [teenage-girl-character.glb]="https://mint.gg/free-3d-models/download/teenage-girl-character.glb"
+          )
+          for file in "${!urls[@]}"; do
+            curl --fail --location --retry 3 --silent --show-error "${urls[$file]}" -o "assets/_ci_child_models/$file"
+            test "$(head -c 4 "assets/_ci_child_models/$file" | xxd -p)" = "676c5446"
+            test "$(stat -c%s "assets/_ci_child_models/$file")" -gt 100000
+          done
+
+      - name: Install Godot 4.4.1
+        uses: chickensoft-games/setup-godot@v1
+        with:
+          version: 4.4.1
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import the six real mesh assets
+        run: |
+          set -o pipefail
+          godot --headless --audio-driver Dummy --editor --path . --import 2>&1 | tee "${RUNNER_TEMP}/child-head-import.log"
+          if grep -E "SCRIPT ERROR:|ERROR: Failed to load script" "${RUNNER_TEMP}/child-head-import.log"; then exit 1; fi
+
+      - name: Inspect mesh geometry and Godot import
+        run: |
+          set -o pipefail
+          godot --headless --audio-driver Dummy --path . --script tests/test_authored_child_models.gd 2>&1 | tee "${RUNNER_TEMP}/child-head-test.log"
+          grep -F "AUTHORED CHILD MODEL PASS: all six CC0 face-and-hair source GLBs imported into Godot 4.4.1." "${RUNNER_TEMP}/child-head-test.log"
+
+      - name: Upload geometry report
+        uses: actions/upload-artifact@v4
+        with:
+          name: authored-child-head-source-report
+          path: tests/authored_child_models_report.json
+          if-no-files-found: error
+
+      - name: Remove temporary source downloads
+        if: always()
+        run: rm -rf assets/_ci_child_models
