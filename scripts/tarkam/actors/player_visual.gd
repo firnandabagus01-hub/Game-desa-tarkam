@@ -45,6 +45,7 @@ var jersey_back_attachment: BoneAttachment3D
 var rigged_body: Node3D
 var rigged_animation_player: AnimationPlayer
 var rigged_model_active := false
+var rigged_grab3d_body := false
 var rigged_animation_name := ""
 var rigged_action_paused_locomotion := false
 var rigged_base_position := Vector3.ZERO
@@ -96,9 +97,15 @@ const PACK05_SOURCE_MAPPING := {
 }
 # Authored Quaternius modular player bodies. Each body group has a matching
 # set of head meshes with the same skeleton rest pose; no procedural head fallback.
+const GRAB3D_BODY_START_INDEX := 2
 const RIGGED_BODY_FILES := [
     "res://assets/characters/quaternius/base/beach_character.glb",
-    "res://assets/characters/quaternius/base/animated_woman.glb"
+    "res://assets/characters/quaternius/base/animated_woman.glb",
+    "res://assets/_ci_grab3d_children/teen-character-rigged.glb",
+    "res://assets/_ci_grab3d_children/teen-girl-rigged.glb",
+    "res://assets/_ci_grab3d_children/hoodie-teen-rigged.glb",
+    "res://assets/_ci_grab3d_children/child-rigged.glb",
+    "res://assets/_ci_grab3d_children/kid-in-snowsuit-rigged.glb"
 ]
 const QUATERNIUS_HEAD_VARIANTS := [
     [
@@ -181,6 +188,9 @@ func set_appearance(age_group: int, tint: Color, secondary_tint: Color = Color("
     secondary_color = secondary_tint
     skin_tone_index = clampi(skin_tone, 0, 3)
     body_variant_index = clampi(body_variant, 0, RIGGED_BODY_FILES.size() - 1)
+    rigged_grab3d_body = body_variant_index >= GRAB3D_BODY_START_INDEX
+    if rigged_grab3d_body:
+        age_scale = 1.0
     face_variant_index = maxi(0, face_variant)
     skin_color = [Color("#d9a47d"), Color("#b97c56"), Color("#986044"), Color("#704832")][skin_tone_index]
     hair_style_index = clampi(hair_style, 0, 2)
@@ -204,8 +214,11 @@ func set_appearance(age_group: int, tint: Color, secondary_tint: Color = Color("
         else:
             rigged_body.scale = Vector3.ONE
     if rigged_model_active:
-        _apply_rigged_appearance()
-        _apply_quaternius_head_variant(face_variant_index)
+        if rigged_grab3d_body:
+            _ensure_jersey_number_labels()
+        else:
+            _apply_rigged_appearance()
+            _apply_quaternius_head_variant(face_variant_index)
     if torso != null:
         torso.material_override = TarkamCharacterMaterials.fabric(shirt_color, 0)
     if shorts != null:
@@ -363,8 +376,12 @@ func _load_rigged_body() -> bool:
     rigged_body = instance
     rigged_body.name = "RiggedHumanoid"
     rigged_body.set_meta("source_path", model_path)
-    # Base bodies face +Z; rotate the imported model to match the initial first-half home attack direction.
-    rigged_body.rotation.y = PI
+    rigged_grab3d_body = model_path.contains("/_ci_grab3d_children/")
+    if rigged_grab3d_body:
+        age_scale = 1.0
+        scale = Vector3.ONE
+    # Quaternius base bodies face +Z; Grab3D GLBs use the imported humanoid forward axis.
+    rigged_body.rotation.y = 0.0 if rigged_grab3d_body else PI
     rigged_base_position = rigged_body.position
     rigged_base_rotation = rigged_body.rotation
     rigged_ground_offset = 0.0
@@ -384,9 +401,12 @@ func _load_rigged_body() -> bool:
     _cache_rigged_skeleton()
     rigged_model_active = true
     rigged_animation_name = ""
-    _apply_rigged_appearance()
-    _apply_quaternius_head_variant(face_variant_index)
-    _ensure_jersey_number_labels()
+    if rigged_grab3d_body:
+        _ensure_jersey_number_labels()
+    else:
+        _apply_rigged_appearance()
+        _apply_quaternius_head_variant(face_variant_index)
+        _ensure_jersey_number_labels()
     _hold_rigged_idle_pose()
     return true
 
@@ -408,6 +428,19 @@ func _kinemiq_source_mapping() -> Dictionary:
 
 
 func _kinemiq_target_mapping() -> Dictionary:
+    if rigged_grab3d_body:
+        return {
+            "Hips": "Hips", "Spine": "Spine", "Chest": "Spine1",
+            "UpperChest": "Spine2", "Neck": "Neck", "Head": "Head",
+            "LeftShoulder": "LeftShoulder", "LeftUpperArm": "LeftArm",
+            "LeftLowerArm": "LeftForeArm", "LeftHand": "LeftHand",
+            "RightShoulder": "RightShoulder", "RightUpperArm": "RightArm",
+            "RightLowerArm": "RightForeArm", "RightHand": "RightHand",
+            "LeftUpperLeg": "LeftUpLeg", "LeftLowerLeg": "LeftLeg",
+            "LeftFoot": "LeftFoot", "LeftToes": "LeftToeBase",
+            "RightUpperLeg": "RightUpLeg", "RightLowerLeg": "RightLeg",
+            "RightFoot": "RightFoot", "RightToes": "RightToeBase"
+        }
     # Quaternius modular humanoid rig. The same named bones/rest pose are
     # shared by the Beach and Animated Woman body groups.
     return {
@@ -966,7 +999,7 @@ func _find_head_mesh(root: Node) -> MeshInstance3D:
 
 
 func _apply_quaternius_head_variant(variant_index: int) -> bool:
-    if not rigged_model_active or not is_instance_valid(rigged_skeleton):
+    if not rigged_model_active or rigged_grab3d_body or not is_instance_valid(rigged_skeleton):
         return false
     var group_index := clampi(body_variant_index, 0, QUATERNIUS_HEAD_VARIANTS.size() - 1)
     var variants: Array = QUATERNIUS_HEAD_VARIANTS[group_index]
