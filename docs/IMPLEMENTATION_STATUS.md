@@ -153,7 +153,7 @@ Do not mark the game complete based only on source changes or a successful GitHu
 
 ## Audit sistem menyeluruh — 2026-12-26
 
-- Peta 21 sistem game dan kontrak penerimaannya: `docs/SYSTEM_ARCHITECTURE_AND_AUDIT.md`.
+- Peta 22 sistem game dan kontrak penerimaannya: `docs/SYSTEM_ARCHITECTURE_AND_AUDIT.md`.
 - Pertandingan aktif memakai `main.gd` + `MatchFlowController`; modul `MatchManager` dan `MatchRules` terpisah belum menjadi sumber kebenaran runtime. Dokumentasi lama yang menyebut arena belum terpasang sudah dikoreksi.
 - Memperbaiki posisi pemain kelima yang sebelumnya ditimpa spawn tetap sehingga formasi tersimpan tidak dihormati saat mulai pertandingan.
 - Babak kedua kini menukar sisi dan arah serang. Tembakan, operan, clearance, AI, kiper, restart, dan penentuan gol mengikuti arah serang aktif.
