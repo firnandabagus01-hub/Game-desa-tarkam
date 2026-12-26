@@ -708,6 +708,12 @@ func _dump_scene_hierarchy(node: Node, label: String, max_depth: int,
         detail = " pos=%s rot=%s scale=%s" % [
             str(spatial.position), str(spatial.rotation), str(spatial.scale)
         ]
+    if node is MeshInstance3D:
+        var mesh_instance := node as MeshInstance3D
+        detail += " skin=%s skeleton=%s aabb=%s" % [
+            str(mesh_instance.skin != null), str(mesh_instance.skeleton),
+            str(mesh_instance.get_aabb())
+        ]
     print(label, " NODE ", prefix, node.name, " type=", node.get_class(), detail)
     for child in node.get_children():
         _dump_scene_hierarchy(child, label, max_depth, depth + 1)
