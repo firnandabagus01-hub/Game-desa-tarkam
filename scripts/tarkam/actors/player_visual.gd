@@ -443,16 +443,23 @@ func _setup_kinemiq_retarget() -> bool:
     if target_parent == null:
         _clear_kinemiq_retarget()
         return false
+    # Capture skinned mesh references before moving the skeleton. Godot may
+    # invalidate the current skin binding as soon as the old parent is removed.
+    var meshes: Array[MeshInstance3D] = []
+    _collect_rigged_meshes(rigged_body, meshes)
+    var skinned_meshes: Array[MeshInstance3D] = []
+    for mesh in meshes:
+        if mesh.skin != null:
+            skinned_meshes.append(mesh)
     target_parent.remove_child(rigged_skeleton)
     modifier.add_child(rigged_skeleton)
     rigged_skeleton.global_transform = target_global_transform
 
     var rebound_mesh_count := 0
-    var meshes: Array[MeshInstance3D] = []
-    _collect_rigged_meshes(rigged_body, meshes)
-    for mesh in meshes:
-        if mesh.skin == null:
-            continue
+    print("TARKAM RETARGET: captured meshes=", meshes.size(),
+        " skinned=", skinned_meshes.size(),
+        " target=", rigged_skeleton.get_path())
+    for mesh in skinned_meshes:
         var target_node_path: NodePath = mesh.get_path_to(rigged_skeleton)
         mesh.skeleton = target_node_path
         var resolved_skeleton := mesh.get_node_or_null(target_node_path)
@@ -467,9 +474,8 @@ func _setup_kinemiq_retarget() -> bool:
         modifier.remove_child(rigged_skeleton)
         target_parent.add_child(rigged_skeleton)
         rigged_skeleton.global_transform = target_global_transform
-        for mesh in meshes:
-            if mesh.skin != null:
-                mesh.skeleton = mesh.get_path_to(rigged_skeleton)
+        for mesh in skinned_meshes:
+            mesh.skeleton = mesh.get_path_to(rigged_skeleton)
         _clear_kinemiq_retarget()
         return false
 
