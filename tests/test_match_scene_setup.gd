@@ -666,6 +666,23 @@ func _run_contract() -> void:
         game.free()
         quit(1)
         return
+    # The pending impulse resolves at 0.20 s. The shot animation must place
+    # its contact peak at 40% of a fixed 0.50 s action for every charge level.
+    if not is_equal_approx(game.pending_ball_contact_time, 0.20):
+        push_error("TEST FAILED: TEMBAK ball-contact delay changed unexpectedly")
+        game.free()
+        quit(1)
+        return
+    if not is_equal_approx(game.player_animation.action_duration, 0.50):
+        push_error("TEST FAILED: TEMBAK animation contact peak is not synchronized to the queued impulse")
+        game.free()
+        quit(1)
+        return
+    if not is_equal_approx(0.20 / game.player_animation.action_duration, 0.40):
+        push_error("TEST FAILED: TEMBAK contact timing does not match the strike animation peak")
+        game.free()
+        quit(1)
+        return
     game.pending_ball_contact_time = 0.0
     game.pending_ball_impulse = Vector3.ZERO
     game.pending_ball_contact_label = ""
