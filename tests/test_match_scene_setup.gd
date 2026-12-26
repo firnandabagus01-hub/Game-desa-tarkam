@@ -13,6 +13,13 @@ func _on_test_timeout() -> void:
     push_error("TEST FAILED: match scene contract timed out")
     quit(1)
 
+func _send_touch(position: Vector2, finger: int, pressed: bool) -> void:
+    var event := InputEventScreenTouch.new()
+    event.index = finger
+    event.pressed = pressed
+    event.position = position
+    root.push_input(event, true)
+
 func _run_contract() -> void:
     create_timer(30.0).timeout.connect(_on_test_timeout)
     var game: Variant = MAIN_SCENE.instantiate()
@@ -492,32 +499,34 @@ func _run_contract() -> void:
             quit(1)
             return
 
-    # Exercise the actual HUD signal wiring for hold controls and player switching.
-    game.hud_buttons["SPRINT"].button_down.emit()
+    # Send real viewport touch events to the HUD; do not emit button signals directly.
+    var sprint_center: Vector2 = game.hud_buttons["SPRINT"].get_global_rect().get_center()
+    _send_touch(sprint_center, 41, true)
     if not game.sprint_button_down or not game.sprinting:
-        push_error("TEST FAILED: SPRINT button_down did not activate sprint")
+        push_error("TEST FAILED: viewport touch did not activate SPRINT")
         game.free()
         quit(1)
         return
-    game.hud_buttons["SPRINT"].button_up.emit()
+    _send_touch(sprint_center, 41, false)
     if game.sprint_button_down or game.sprinting:
-        push_error("TEST FAILED: SPRINT button_up did not release sprint")
+        push_error("TEST FAILED: viewport release did not release SPRINT")
         game.free()
         quit(1)
         return
-    game.hud_buttons["PRESS"].button_down.emit()
+    var press_center: Vector2 = game.hud_buttons["PRESS"].get_global_rect().get_center()
+    _send_touch(press_center, 42, true)
     if not game.pressure_mode or not game.sprinting:
-        push_error("TEST FAILED: PRESS button_down did not activate pressure")
+        push_error("TEST FAILED: viewport touch did not activate PRESS")
         game.free()
         quit(1)
         return
-    game.hud_buttons["PRESS"].button_up.emit()
+    _send_touch(press_center, 42, false)
     if game.pressure_mode or game.sprinting:
-        push_error("TEST FAILED: PRESS button_up did not release pressure")
+        push_error("TEST FAILED: viewport release did not release PRESS")
         game.free()
         quit(1)
         return
-    game.hud_buttons["PRESS"].button_down.emit()
+    _send_touch(press_center, 43, true)
     game.ball_last_touch_home = not game.control_mode_home
     game._refresh_control_mode(true)
     if game.pressure_mode or game.sprint_button_down or game.sprinting:
@@ -528,7 +537,10 @@ func _run_contract() -> void:
     game.ball_last_touch_home = false
     game._refresh_control_mode(true)
     var player_before_switch: CharacterBody3D = game.player
-    game.hud_buttons["GANTI"].button_down.emit()
+    var ganti_center: Vector2 = game.hud_buttons["GANTI"].get_global_rect().get_center()
+    _send_touch(ganti_center, 43, false)
+    _send_touch(ganti_center, 44, true)
+    _send_touch(ganti_center, 44, false)
     if game.player == player_before_switch:
         push_error("TEST FAILED: GANTI button did not switch the controlled player")
         game.free()
@@ -537,22 +549,14 @@ func _run_contract() -> void:
 
     # Touches on HUD controls must not be interpreted as camera-orbit gestures.
     var pause_center: Vector2 = game.pause_button.get_global_rect().get_center()
-    var pause_touch := InputEventScreenTouch.new()
-    pause_touch.index = 31
-    pause_touch.pressed = true
-    pause_touch.position = pause_center
-    game._input(pause_touch)
+    _send_touch(pause_center, 51, true)
     if game.camera_dragging or game.camera_touch_index != -1:
         push_error("TEST FAILED: PAUSE button touch was stolen by camera orbit")
         game.free()
         quit(1)
         return
     var switch_center: Vector2 = game.hud_buttons["GANTI"].get_global_rect().get_center()
-    var switch_touch := InputEventScreenTouch.new()
-    switch_touch.index = 32
-    switch_touch.pressed = true
-    switch_touch.position = switch_center
-    game._input(switch_touch)
+    _send_touch(switch_center, 52, true)
     if game.camera_dragging or game.camera_touch_index != -1:
         push_error("TEST FAILED: GANTI button touch was stolen by camera orbit")
         game.free()
