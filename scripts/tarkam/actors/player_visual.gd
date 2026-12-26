@@ -356,7 +356,9 @@ func _setup_kinemiq_retarget() -> bool:
     # its Skeleton3D. Remap both rigs before renaming their bones; otherwise
     # Skin keeps stale bind names and Godot reports missing-bone runtime errors.
     _remap_kinemiq_skin_binds(kinemiq_source_scene, kinemiq_source_skeleton, source_mapping)
-    _remap_kinemiq_skin_binds(rigged_body, rigged_skeleton, target_mapping)
+    # man-slim's exported Skin resources include both its humanoid names and
+    # legacy KinemIQ bind names; support both when renaming the target rig.
+    _remap_kinemiq_skin_binds(rigged_body, rigged_skeleton, target_mapping, source_mapping)
     for profile_name in source_mapping:
         kinemiq_source_skeleton.set_bone_name(
             kinemiq_source_skeleton.find_bone(source_mapping[profile_name]),
@@ -504,12 +506,14 @@ func _has_skinned_mesh(root: Node) -> bool:
 
 
 func _remap_kinemiq_skin_binds(root: Node, skeleton: Skeleton3D,
-        bone_mapping: Dictionary) -> void:
+        bone_mapping: Dictionary, alias_mapping: Dictionary = {}) -> void:
     if not is_instance_valid(skeleton):
         return
     var old_to_profile: Dictionary = {}
     for profile_name in bone_mapping:
         old_to_profile[str(bone_mapping[profile_name])] = str(profile_name)
+    for profile_name in alias_mapping:
+        old_to_profile[str(alias_mapping[profile_name])] = str(profile_name)
     var meshes: Array[MeshInstance3D] = []
     _collect_rigged_meshes(root, meshes)
     for mesh in meshes:
@@ -524,11 +528,14 @@ func _remap_kinemiq_skin_binds(root: Node, skeleton: Skeleton3D,
             # Resolve through the Skin bind index first, then translate the
             # actual Skeleton3D bone name into the Humanoid profile slot.
             var bind_bone_index := remapped_skin.get_bind_bone(bind_index)
-            if bind_bone_index < 0 or bind_bone_index >= skeleton.get_bone_count():
-                continue
-            var skeleton_bone_name := skeleton.get_bone_name(bind_bone_index)
-            if old_to_profile.has(skeleton_bone_name):
-                var profile_name := str(old_to_profile[skeleton_bone_name])
+            var resolved_name := old_name
+            if bind_bone_index >= 0 and bind_bone_index < skeleton.get_bone_count():
+                resolved_name = skeleton.get_bone_name(bind_bone_index)
+            # Named Skin binds commonly report no numeric bone index (-1).
+            # Fall back to the authored bind name and include both GLB rigs'
+            # aliases so each skinned mesh resolves against the renamed target.
+            if old_to_profile.has(resolved_name):
+                var profile_name := str(old_to_profile[resolved_name])
                 if old_name != profile_name:
                     remapped_skin.set_bind_name(bind_index, profile_name)
                     changed = true
