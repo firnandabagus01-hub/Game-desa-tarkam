@@ -111,6 +111,20 @@ func _process(delta: float):
                     visual.call("set_action_pose", -1, 0.0)
                 else:
                     visual.call("set_action_pose", int(motion), action_progress)
+            elif motion in [Motion.PASS, Motion.SHOOT, Motion.TACKLE, Motion.KEEPER_CATCH, Motion.KEEPER_DIVE] and visual.has_method("play_authored_action"):
+                # Prefer the Soccer Mocap Pack 05 clip when it has been imported
+                # into the active AnimationPlayer. Start it once per action state;
+                # retain the existing procedural pose as a safe fallback.
+                if authored_action_motion != motion:
+                    authored_action_motion = motion
+                    var mocap_clip := _soccer_mocap_clip_for_motion(motion)
+                    authored_action_started = not mocap_clip.is_empty() and bool(
+                        visual.call("play_authored_action", mocap_clip, action_duration)
+                    )
+                if authored_action_started:
+                    visual.call("set_action_pose", -1, 0.0)
+                else:
+                    visual.call("set_action_pose", int(motion), action_progress)
             elif motion == Motion.SKILL and visual.has_method("set_skill_pose"):
                 authored_action_motion = Motion.IDLE
                 authored_action_started = false
@@ -119,6 +133,20 @@ func _process(delta: float):
                 authored_action_motion = Motion.IDLE
                 authored_action_started = false
                 visual.call("set_action_pose", int(motion) if action_progress > 0.0 else -1, action_progress)
+
+func _soccer_mocap_clip_for_motion(action: Motion) -> String:
+    match action:
+        Motion.PASS:
+            return "Side_Foot_Kick"
+        Motion.SHOOT:
+            return "Power_Kick"
+        Motion.TACKLE:
+            return "Defending_01"
+        Motion.KEEPER_CATCH, Motion.KEEPER_DIVE:
+            return "Goalkeeper_Save_01"
+        _:
+            return ""
+
 
 func _locomotion_state_name() -> String:
     match motion:
