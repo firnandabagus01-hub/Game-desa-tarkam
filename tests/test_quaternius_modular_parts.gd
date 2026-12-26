@@ -103,9 +103,36 @@ func _inspect_model(path: String) -> void:
     var skeleton_data: Array[Dictionary] = []
     for skeleton in skeletons:
         var bones: Array[String] = []
+        var signature_rows: Array[Dictionary] = []
+        var selected_rest: Dictionary = {}
         for bone_index in range(skeleton.get_bone_count()):
-            bones.append(skeleton.get_bone_name(bone_index))
-        skeleton_data.append({"node": str(skeleton.get_path()), "bone_count": bones.size(), "bones": bones})
+            var bone_name: String = str(skeleton.get_bone_name(bone_index))
+            bones.append(bone_name)
+            if bone_index < 79:
+                var rest: Transform3D = skeleton.get_bone_rest(bone_index)
+                signature_rows.append({
+                    "name": bone_name,
+                    "parent": skeleton.get_bone_parent(bone_index),
+                    "position": [rest.origin.x, rest.origin.y, rest.origin.z],
+                    "rotation": [rest.basis.get_rotation_quaternion().x, rest.basis.get_rotation_quaternion().y, rest.basis.get_rotation_quaternion().z, rest.basis.get_rotation_quaternion().w],
+                    "scale": [rest.basis.get_scale().x, rest.basis.get_scale().y, rest.basis.get_scale().z]
+                })
+            if bone_name in ["Hips", "Abdomen", "Torso", "Chest", "Neck", "Head"]:
+                var global_rest: Transform3D = skeleton.get_bone_global_rest(bone_index)
+                selected_rest[bone_name] = {
+                    "position": [global_rest.origin.x, global_rest.origin.y, global_rest.origin.z],
+                    "rotation": [global_rest.basis.get_rotation_quaternion().x, global_rest.basis.get_rotation_quaternion().y, global_rest.basis.get_rotation_quaternion().z, global_rest.basis.get_rotation_quaternion().w]
+                }
+        var signature_context := HashingContext.new()
+        signature_context.start(HashingContext.HASH_SHA256)
+        signature_context.update(JSON.stringify(signature_rows).to_utf8_buffer())
+        skeleton_data.append({
+            "node": str(skeleton.get_path()),
+            "bone_count": bones.size(),
+            "bones": bones,
+            "first_79_rest_signature": signature_context.finish().hex_encode(),
+            "selected_global_rest": selected_rest
+        })
     var clips: Array[String] = []
     for player in players:
         for clip in player.get_animation_list():
