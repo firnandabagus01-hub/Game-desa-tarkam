@@ -804,26 +804,47 @@ func update_score():
     if is_instance_valid(hud):
         hud.text = "%s  %d  -  %d  MERAH" % [active_team_name, home_score, away_score]
 
+func _find_camera_ball_carrier() -> CharacterBody3D:
+    if not is_instance_valid(ball):
+        return null
+    var closest: CharacterBody3D
+    var closest_distance := 1.65
+    for roster in [home_team, away_team]:
+        for entry in roster:
+            var actor: CharacterBody3D = entry.get("node") as CharacterBody3D
+            if not is_instance_valid(actor):
+                continue
+            var distance_to_ball := actor.global_position.distance_to(ball.global_position)
+            if distance_to_ball < closest_distance:
+                closest_distance = distance_to_ball
+                closest = actor
+    return closest
+
 func update_camera(delta: float = 0.016) -> void:
     if not is_instance_valid(player) or not is_instance_valid(camera):
         return
 
-    # Keep the controlled dribbler as the anchor, but pan toward the live ball
-    # and a short velocity prediction so passes and loose balls stay in frame.
-    var player_focus := player.global_position + Vector3(0.0, 0.85, 0.0)
-    var focus_position := player_focus
+    # Side-on broadcast framing follows the actual nearest ball carrier,
+    # including an opponent, rather than remaining locked to the user-controlled actor.
+    var carrier := _find_camera_ball_carrier()
+    var anchor: Vector3 = carrier.global_position if is_instance_valid(carrier) else player.global_position
+    var anchor_focus := anchor + Vector3(0.0, 0.85, 0.0)
+    var focus_position := anchor_focus
     if is_instance_valid(ball):
         var ball_focus := ball.global_position + Vector3(0.0, 0.25, 0.0)
-        var ball_distance := player.global_position.distance_to(ball.global_position)
-        var ball_weight := remap(clampf(ball_distance, 1.5, 13.0), 1.5, 13.0, 0.42, 0.72)
-        var predicted_ball := ball_focus + Vector3(ball.linear_velocity.x, 0.0, ball.linear_velocity.z) * 0.28
+        var predicted_ball := ball_focus + Vector3(ball.linear_velocity.x, 0.0, ball.linear_velocity.z) * 0.32
         predicted_ball.y = ball_focus.y
-        focus_position = player_focus.lerp(predicted_ball, ball_weight)
+        if is_instance_valid(carrier):
+            # Keep the carrier visible while allowing the ball to lead the frame.
+            focus_position = anchor_focus.lerp(predicted_ball, 0.38)
+        else:
+            # Loose-ball framing expands toward the ball and its travel direction.
+            focus_position = anchor_focus.lerp(predicted_ball, 0.68)
 
     var horizontal := cos(camera_pitch) * camera_distance
     var offset := Vector3(sin(camera_yaw) * horizontal, sin(camera_pitch) * camera_distance, cos(camera_yaw) * horizontal)
     var desired_position := focus_position + offset
-    var smooth := 1.0 - exp(-5.0 * maxf(delta, 0.0))
+    var smooth := 1.0 - exp(-5.5 * maxf(delta, 0.0))
     camera.global_position = camera.global_position.lerp(desired_position, smooth)
     camera.look_at(focus_position, Vector3.UP)
 
