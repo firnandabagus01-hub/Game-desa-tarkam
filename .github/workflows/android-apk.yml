@@ -1,12 +1,9 @@
 name: TARKAM SORE Android APK
 
-# Keep manual exports available, and export the feature branch so Android can
-# validate the current integrated build without waiting for a separate manual dispatch.
+# APK export is deliberately manual-only. Keep implementation pushes focused on
+# source changes and regression validation; export after the project is complete.
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - feat/realistic-player-textures-animation
 
 permissions:
   contents: read
