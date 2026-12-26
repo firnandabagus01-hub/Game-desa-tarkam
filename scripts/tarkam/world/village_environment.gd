@@ -205,8 +205,9 @@ func _build_ground_patches() -> void:
 func _build_pitch_boundaries() -> void:
     # Solid low barriers stop players leaving the playable village pitch.
     # End barriers leave the full goal mouth open so goals remain valid.
-    _boundary_box("BoundaryWest", Vector3(0.35, 1.4, 44.0), Vector3(-12.35, 0.7, 0))
-    _boundary_box("BoundaryEast", Vector3(0.35, 1.4, 44.0), Vector3(12.35, 0.7, 0))
+    # Keep the rail outside the touchline so the full ball can cross before throw-in.
+    _boundary_box("BoundaryWest", Vector3(0.35, 1.4, 44.0), Vector3(-12.55, 0.7, 0))
+    _boundary_box("BoundaryEast", Vector3(0.35, 1.4, 44.0), Vector3(12.55, 0.7, 0))
     for side in [-1.0, 1.0]:
         var z := float(side) * 22.2
         _boundary_box("EndBoundaryLeft", Vector3(8.0, 1.4, 0.35), Vector3(-8.0, 0.7, z))
