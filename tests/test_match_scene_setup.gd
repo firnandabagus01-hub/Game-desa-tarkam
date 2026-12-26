@@ -20,6 +20,9 @@ func _send_touch(position: Vector2, finger: int, pressed: bool) -> void:
     event.position = position
     root.push_input(event, true)
 
+func _viewport_center(control: Control) -> Vector2:
+    return control.get_global_transform_with_canvas() * (control.size * 0.5)
+
 func _run_contract() -> void:
     create_timer(30.0).timeout.connect(_on_test_timeout)
     var game: Variant = MAIN_SCENE.instantiate()
@@ -512,16 +515,16 @@ func _run_contract() -> void:
 
     # Send real viewport touch events to the HUD; do not emit button signals directly.
     # Keep the joystick held while a second finger presses SPRINT to verify true multitouch.
-    var joystick_center: Vector2 = game.joystick.global_position + game.joystick.size * 0.5
-    _send_touch(joystick_center + Vector2(0, -game.joystick.radius), 40, true)
+    var joystick_center: Vector2 = _viewport_center(game.joystick)
+    _send_touch(game.joystick.get_global_transform_with_canvas() * (game.joystick.size * 0.5 + Vector2(0, -game.joystick.radius)), 40, true)
     if game.move_axis.y >= -0.99:
         push_error("TEST FAILED: viewport touch did not move joystick upward")
         game.free()
         quit(1)
         return
-    var sprint_center: Vector2 = game.hud_buttons["SPRINT"].get_global_rect().get_center()
+    var sprint_center: Vector2 = _viewport_center(game.hud_buttons["SPRINT"])
     _send_touch(sprint_center, 41, true)
-    var press_center: Vector2 = game.hud_buttons["PRESS"].get_global_rect().get_center()
+    var press_center: Vector2 = _viewport_center(game.hud_buttons["PRESS"])
     _send_touch(press_center, 42, true)
     if not game.sprint_button_down or not game.pressure_mode or not game.sprinting or game.move_axis.y >= -0.99:
         push_error("TEST FAILED: joystick, SPRINT and PRESS did not stay active across three touch pointers")
@@ -557,7 +560,7 @@ func _run_contract() -> void:
     game.ball_last_touch_home = false
     game._refresh_control_mode(true)
     var player_before_switch: CharacterBody3D = game.player
-    var ganti_center: Vector2 = game.hud_buttons["GANTI"].get_global_rect().get_center()
+    var ganti_center: Vector2 = _viewport_center(game.hud_buttons["GANTI"])
     _send_touch(press_center, 43, false)
     _send_touch(ganti_center, 44, true)
     _send_touch(ganti_center, 44, false)
@@ -568,7 +571,7 @@ func _run_contract() -> void:
         return
 
     # Touches on HUD controls must not be interpreted as camera-orbit gestures.
-    var pause_center: Vector2 = game.pause_button.get_global_rect().get_center()
+    var pause_center: Vector2 = _viewport_center(game.pause_button)
     _send_touch(pause_center, 51, true)
     if game.camera_dragging or game.camera_touch_index != -1:
         push_error("TEST FAILED: PAUSE button touch was stolen by camera orbit")
@@ -576,7 +579,7 @@ func _run_contract() -> void:
         quit(1)
         return
     _send_touch(pause_center, 51, false)
-    var switch_center: Vector2 = game.hud_buttons["GANTI"].get_global_rect().get_center()
+    var switch_center: Vector2 = _viewport_center(game.hud_buttons["GANTI"])
     _send_touch(switch_center, 52, true)
     if game.camera_dragging or game.camera_touch_index != -1:
         push_error("TEST FAILED: GANTI button touch was stolen by camera orbit")
