@@ -39,6 +39,10 @@ var rigged_body: Node3D
 var rigged_animation_player: AnimationPlayer
 var rigged_model_active := false
 var rigged_animation_name := ""
+var rigged_base_position := Vector3.ZERO
+var rigged_base_rotation := Vector3.ZERO
+var rigged_idle_breathing := true
+var rigged_idle_phase := 0.0
 var rigged_skeleton: Skeleton3D
 var rigged_face_attachment: BoneAttachment3D
 var rigged_bone_indices: Dictionary = {}
@@ -262,6 +266,10 @@ func _load_rigged_body() -> bool:
     rigged_body.set_meta("source_path", model_path)
     # Vinish base bodies face +Z; the match uses -Z as the home attack direction.
     rigged_body.rotation.y = PI
+    rigged_base_position = rigged_body.position
+    rigged_base_rotation = rigged_body.rotation
+    rigged_idle_breathing = true
+    rigged_idle_phase = 0.0
     rigged_body.scale = Vector3.ONE * age_scale
     add_child(rigged_body)
     rigged_animation_player = _find_animation_player(rigged_body)
@@ -595,10 +603,13 @@ func set_locomotion(speed: float) -> void:
     walk_amount = clampf(speed / 5.8, 0.0, 1.0)
     if rigged_model_active:
         if speed < 0.15:
+            rigged_idle_breathing = true
             _hold_rigged_idle_pose()
         elif speed > 4.8:
+            rigged_idle_breathing = false
             _play_rigged_animation(PackedStringArray(["Run", "Sprint"]))
         else:
+            rigged_idle_breathing = false
             _play_rigged_animation(PackedStringArray(["Walk", "Jog"]))
 
 func set_motion_intensity(value: float) -> void:
@@ -607,6 +618,7 @@ func set_motion_intensity(value: float) -> void:
 func set_action_pose(action_id: int, progress: float) -> void:
     action_pose_id = action_id
     action_blend = clampf(progress, 0.0, 1.0)
+    rigged_idle_breathing = action_id < 0 or action_blend <= 0.0
     # The supplied GLB pack has no football action clips. Keep its real
     # locomotion animation and layer football-specific bone poses procedurally.
 
@@ -726,6 +738,16 @@ func _process_rigged_pose() -> void:
 
 func _process(delta: float) -> void:
     if rigged_model_active:
+        if rigged_idle_breathing and rigged_animation_player != null and not rigged_animation_player.is_playing():
+            # The source GLB has no Idle clip. Add restrained breathing and
+            # weight sway to its held neutral frame without moving the actor root.
+            rigged_idle_phase += delta * 1.7
+            var breath := sin(rigged_idle_phase)
+            rigged_body.position = rigged_base_position + Vector3.UP * (0.004 + breath * 0.003)
+            rigged_body.rotation = rigged_base_rotation + Vector3(0.0, 0.0, sin(rigged_idle_phase * 0.5) * 0.008)
+        else:
+            rigged_body.position = rigged_base_position
+            rigged_body.rotation = rigged_base_rotation
         _process_rigged_pose()
         return
     walk_phase += delta * lerpf(0.0, 10.5, walk_amount)
