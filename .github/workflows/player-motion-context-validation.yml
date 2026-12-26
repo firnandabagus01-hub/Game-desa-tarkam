@@ -54,3 +54,10 @@ jobs:
           set -o pipefail
           godot --headless --audio-driver Dummy --path . --script tests/test_player_motion_solver.gd 2>&1 | tee /tmp/player-motion-solver.log
           grep -F "PLAYER ACCELERATION SOLVER PASS" /tmp/player-motion-solver.log
+
+      - name: Test action contact event applies the queued ball impulse exactly once
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --audio-driver Dummy --path . --script tests/test_player_ball_contact_sync.gd 2>&1 | tee /tmp/player-ball-contact.log
+          grep -F "PLAYER BALL CONTACT SYNC PASS" /tmp/player-ball-contact.log
