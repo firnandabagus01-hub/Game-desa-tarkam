@@ -24,6 +24,10 @@ var skin_color := Color("#b97c56")
 var skin_parts: Array[MeshInstance3D] = []
 var hair_visual: MeshInstance3D
 var hair_style_index := 0
+var movement_velocity := Vector3.ZERO
+var movement_turn := 0.0
+var locomotion_sprinting := false
+var locomotion_has_ball := false
 
 func configure(age_group: int, tint: Color) -> void:
     age_scale = [0.78, 0.91, 1.0][clampi(age_group, 0, 2)]
@@ -199,6 +203,15 @@ func _build_character() -> void:
 func set_locomotion(speed: float) -> void:
     walk_amount = clampf(speed / 5.8, 0.0, 1.0)
 
+func set_movement_context(velocity: Vector3, facing: Vector3, sprinting: bool, has_ball: bool) -> void:
+    movement_velocity = Vector3(velocity.x, 0.0, velocity.z)
+    locomotion_sprinting = sprinting
+    locomotion_has_ball = has_ball
+    if movement_velocity.length_squared() > 0.04 and facing.length_squared() > 0.04:
+        movement_turn = clampf(facing.normalized().cross(movement_velocity.normalized()).y, -1.0, 1.0)
+    else:
+        movement_turn = move_toward(movement_turn, 0.0, 0.12)
+
 func set_action_pose(action_id: int, progress: float) -> void:
     action_pose_id = action_id
     action_blend = clampf(progress, 0.0, 1.0)
@@ -208,9 +221,11 @@ func set_skill_pose(variant: int, progress: float) -> void:
     set_action_pose(8, progress)
 
 func _process(delta: float) -> void:
-    walk_phase += delta * lerpf(0.0, 10.5, walk_amount)
-    var swing := sin(walk_phase) * walk_amount * 0.58
-    var counter_swing := cos(walk_phase) * walk_amount
+    var stride_rate := 8.7 + (2.8 if locomotion_sprinting else 0.0)
+    walk_phase += delta * lerpf(0.0, stride_rate, walk_amount)
+    var stride_strength := walk_amount * (1.0 if locomotion_sprinting else 0.82)
+    var swing := sin(walk_phase) * stride_strength * (0.56 if locomotion_sprinting else 0.48)
+    var counter_swing := cos(walk_phase) * stride_strength
 
     if left_leg != null:
         var left_action := 0.0
@@ -281,7 +296,10 @@ func _process(delta: float) -> void:
         left_arm.rotation.z = -0.06 - counter_swing * 0.035
         right_arm.rotation.z = 0.06 + counter_swing * 0.035
         if torso != null:
-            torso.rotation.z = sin(walk_phase * 0.5) * 0.025 * walk_amount
-            var running_lean := -0.075 * walk_amount
+            var counter_balance := -movement_turn * 0.095 * walk_amount
+            torso.rotation.z = sin(walk_phase * 0.5) * 0.025 * walk_amount + counter_balance
+            var running_lean := -0.085 * walk_amount - (0.035 if locomotion_has_ball else 0.0)
             var action_lean := -0.22 * pulse if action_pose_id == 7 else (-0.10 * pulse if action_pose_id in [6, 8] else 0.0)
             torso.rotation.x = running_lean + action_lean
+            left_arm.rotation.z -= movement_turn * 0.035 * walk_amount
+            right_arm.rotation.z -= movement_turn * 0.035 * walk_amount
