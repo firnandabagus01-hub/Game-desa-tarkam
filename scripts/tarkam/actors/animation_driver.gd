@@ -90,8 +90,12 @@ func _process(delta: float):
     blend_amount = move_toward(blend_amount, target_blend, blend_speed * delta)
     if is_instance_valid(visual):
         var action_active := motion in [Motion.PASS, Motion.SHOOT, Motion.TACKLE, Motion.SKILL, Motion.FALL, Motion.RECOVER, Motion.HEADER, Motion.KEEPER_CATCH, Motion.KEEPER_DIVE, Motion.SOMERSAULT]
-        if not action_active and visual.has_method("set_locomotion"):
-            visual.call("set_locomotion", movement_speed, _locomotion_state_name())
+        if not action_active:
+            # Release the one-shot latch so a later pass/shot/tackle can replay its captured clip.
+            authored_action_motion = Motion.IDLE
+            authored_action_started = false
+            if visual.has_method("set_locomotion"):
+                visual.call("set_locomotion", movement_speed, _locomotion_state_name())
         _animate_visual(delta)
         if visual.has_method("set_action_pose"):
             var action_progress := clampf(action_time / action_duration, 0.0, 1.0) if motion in [Motion.PASS, Motion.SHOOT, Motion.TACKLE, Motion.SKILL, Motion.FALL, Motion.RECOVER, Motion.HEADER, Motion.KEEPER_CATCH, Motion.KEEPER_DIVE, Motion.SOMERSAULT] else 0.0
