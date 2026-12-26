@@ -21,9 +21,9 @@ This document tracks code integration separately from final runtime verification
 - Match clock, two halves, halftime continuation, pause/resume, winner/draw/loss result screen with personal shots/passes/tackles/skills statistics, and rematch.
 
 ### Players and animation
-- Jalur karakter GLB humanoid berskeleton sudah diintegrasikan dan diprioritaskan jika file tersedia; satu model yang saat ini terlacak adalah `man-slim.glb` (24 joint, klip Walk/Run, tanpa Idle). Fallback procedural low-poly tetap tersedia.
+- Runtime uses the existing Quaternius rigged adult bodies plus four CC0 Grab3D youth bodies staged during CI/manual export. Grab3D's 24-bone rigs are mapped to the KinemIQ Humanoid profile. `man-slim.glb` remains a legacy/reference asset with Walk/Run clips, not the active roster's sole body source. KinemIQ Idle/Walk/Run/Sprint/Fall/GetUp clips are retargeted to supported rigs.
 - Child, teen, and adult height scaling.
-- Four selectable skin tones and three hairstyle silhouettes are saved per player and applied to the procedural head, face, arms, hands, and legs.
+- Four selectable skin tones and three hairstyle silhouettes are saved per player and applied to the procedural/Quaternius appearance path. Grab3D youth models preserve their original face, hair, and clothing textures; team identity is shown with front/back color badges.
 - Name and jersey metadata from the saved roster.
 - Procedural locomotion, acceleration, turning, and action poses for pass, shot, tackle, and skills.
 - Tackle action has a cooldown; hit opponents enter a temporary fall state and play a recovery pose before returning to AI movement.
@@ -60,7 +60,7 @@ This document tracks code integration separately from final runtime verification
 
 - Outfield AI can mark nearby opposing players when play enters its own half, and returns to supporting lanes when defending pressure is lower.
 - Goalkeepers respond to nearby dangerous balls with lateral dive movement, a fall action pose, and a clearance.
-- The current keeper save is a procedural approximation, not a full hand-catching or skeletal dive animation.
+- Goalkeeper dive/save timing now follows an action contact marker and applies ball deflection on the physics tick. Full hand-catching, parry, and get-up interactions are still not complete.
 - Set-piece restarts now include team assignment, taker positioning, countdown, and clock handling; dedicated throw-in hand animation and advanced referee choreography remain future work.
 
 ## Validation results
@@ -71,12 +71,12 @@ This document tracks code integration separately from final runtime verification
 ## Not yet verified
 
 - Runtime launch and touch interaction on the target Infinix Android device.
-- Visual review of the rigged GLB, detail wajah tambahan, warna kostum, skin tone, dan hairstyle pada target Android device.
+- Visual review of Quaternius and Grab3D rigged models on the target Android device, including face/hair preservation, team badges, proportions, skin tone/hairstyle on the procedural path, and full clothing recoloring for Grab3D.
 - Actual touch layout across the device's aspect ratio and safe areas (responsive layout is implemented but still needs device review).
 - Performance, thermal behavior, memory use, and stable frame rate.
 - Ball collision, goal/restart edge cases, and AI behavior during a full match.
 - Generated village crowd ambience and match sound effects are integrated; original menu music remains future work.
-- `man-slim.glb` remains the tracked base humanoid. Four approved Grab3D youth variants are staged only during CI/manual export and pass 24-bone mapping, skinned-mesh, and KinemIQ clip-playback checks. The stricter target-bone motion check also passes on the representative teen-character rig. Android visual review and full team-color clothing recoloring remain open. The KinemIQ `Idle_relaxed` clip now loops at reduced speed on the target rig with the existing breathing overlay; the dedicated regression confirms actual spine/arm pose changes on the Quaternius target. The representative Grab3D teen-character target also passes the actual run-pose transfer, looping skeletal-idle, skinned-mesh, and team-badge assertions. A small front/back team-color badge overlay distinguishes the youth models without recoloring their original face, hair, or clothing textures; its targeted CI color assertion passes.
+- `man-slim.glb` remains a tracked legacy/reference humanoid. Four approved Grab3D youth variants are staged only during CI/manual export and pass 24-bone mapping, skinned-mesh, and KinemIQ clip-playback checks. The stricter target-bone motion check also passes on the representative teen-character rig. Android visual review and full team-color clothing recoloring remain open. The KinemIQ `Idle_relaxed` clip now loops at reduced speed on the target rig with the existing breathing overlay; the dedicated regression confirms actual spine/arm pose changes on the Quaternius target. The representative Grab3D teen-character target also passes the actual run-pose transfer, looping skeletal-idle, skinned-mesh, and team-badge assertions. A small front/back team-color badge overlay distinguishes the youth models without recoloring their original face, hair, or clothing textures; its targeted CI color assertion passes.
 - **Riwayat build lama:** Android ARM64 debug APK version 0.1.3 (version code 4) pernah diekspor sebelum rangkaian perbaikan audit terbaru. Artefak lama itu bukan kandidat build terkini dan tidak boleh dipakai untuk menyatakan bug terbaru sudah selesai.
 
 ## Final verification policy
@@ -102,11 +102,11 @@ Do not mark the game complete based only on source changes or a successful GitHu
 - Perubahan ini memperbaiki integrasi state animasi di kode aktif; hasil visual tetap perlu diverifikasi melalui runtime dan perangkat Android.
 
 
-## Idle humanoid sementara — 2026-12-26
+## Idle humanoid — diperbarui 2026-12-27
 
-- GLB dasar yang aktif tetap hanya menyediakan klip `Walk` dan `Run`; belum ada klip skeletal `Idle` asli.
-- Saat kecepatan nol, visual kini mempertahankan frame netral dan menambahkan gerak napas serta sway akar model yang sangat halus. Gerak ini hanya pada visual, bukan root fisika pemain, dan dihentikan saat pose aksi aktif.
-- Ini adalah idle prosedural ringan, bukan pengganti animasi Idle skeletal penuh. Kesesuaian pose, kaki yang tetap menapak, dan performa harus tetap diperiksa pada runtime Android.
+- Sumber KinemIQ `Idle_relaxed` kini diputar berulang pada kecepatan 0.52 saat pemain berhenti; klip tersebut diretarget ke skeleton Quaternius dan Grab3D.
+- Overlay breathing/sway akar yang sangat halus tetap aktif sebagai pelengkap, bukan pengganti animasi skeletal.
+- Regression test membuktikan perubahan pose spine/arm pada Quaternius dan pose idle pada rig Grab3D perwakilan. Orientasi, kontak kaki, dan kualitas visual tetap perlu ditinjau pada runtime Android.
 
 
 ## Fase animasi oper dan tembak — 2026-12-26
