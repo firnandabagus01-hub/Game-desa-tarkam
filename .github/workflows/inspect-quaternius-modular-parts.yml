@@ -1,0 +1,63 @@
+name: Inspect Quaternius Modular Head and Hair Variants
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/inspect-quaternius-modular-parts.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout combined character integration branch
+        uses: actions/checkout@v4
+        with:
+          ref: feat/authored-player-heads
+
+      - name: Download official free CC0 modular character packs
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check gdown
+          mkdir -p assets/_ci_modular_characters/men assets/_ci_modular_characters/women
+          gdown --folder --remaining-ok "https://drive.google.com/drive/folders/1USAAquX2JJWuA2m6zol0KUkFe3UkZ8zX" -O assets/_ci_modular_characters/men
+          gdown --folder --remaining-ok "https://drive.google.com/drive/folders/1720N9IGyQHXYvtvZJzazhxtTTlz-y2Vf" -O assets/_ci_modular_characters/women
+          find assets/_ci_modular_characters -type f | sort > "${RUNNER_TEMP}/modular-character-file-list.txt"
+          test -s "${RUNNER_TEMP}/modular-character-file-list.txt"
+
+      - name: Install Godot 4.4.1
+        uses: chickensoft-games/setup-godot@v1
+        with:
+          version: 4.4.1
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import modular head, hair and body parts
+        run: |
+          set -o pipefail
+          godot --headless --audio-driver Dummy --editor --path . --import 2>&1 | tee "${RUNNER_TEMP}/modular-character-import.log"
+          if grep -E "SCRIPT ERROR:|ERROR: Failed to load script" "${RUNNER_TEMP}/modular-character-import.log"; then exit 1; fi
+
+      - name: Inspect modular mesh and skeleton compatibility
+        run: |
+          set -o pipefail
+          godot --headless --audio-driver Dummy --path . --script tests/test_quaternius_modular_parts.gd 2>&1 | tee "${RUNNER_TEMP}/modular-character-test.log"
+          grep -F "MODULAR CHARACTER INSPECTION PASS: imported Quaternius modular character parts in Godot 4.4.1." "${RUNNER_TEMP}/modular-character-test.log"
+
+      - name: Upload modular source report
+        uses: actions/upload-artifact@v4
+        with:
+          name: quaternius-modular-head-hair-report
+          path: |
+            tests/modular_character_report.json
+            ${RUNNER_TEMP}/modular-character-file-list.txt
+          if-no-files-found: error
+
+      - name: Remove temporary source packs
+        if: always()
+        run: rm -rf assets/_ci_modular_characters
