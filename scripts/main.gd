@@ -1083,8 +1083,16 @@ func _input(event: InputEvent) -> void:
                 _begin_hud_touch(caption, event.index)
                 get_viewport().set_input_as_handled()
                 return
+            if match_controls_enabled and is_instance_valid(joystick) and _control_contains_viewport_point(joystick, event.position):
+                joystick.handle_viewport_touch(event)
+                get_viewport().set_input_as_handled()
+                return
         elif hud_touch_owners.has(event.index):
             _end_hud_touch(event.index)
+            get_viewport().set_input_as_handled()
+            return
+        elif is_instance_valid(joystick) and joystick.finger_id == event.index:
+            joystick.handle_viewport_touch(event)
             get_viewport().set_input_as_handled()
             return
 
@@ -1104,6 +1112,10 @@ func _input(event: InputEvent) -> void:
             var button: Button = hud_buttons.get(caption)
             if not is_instance_valid(button) or not _control_contains_viewport_point(button, event.position):
                 _end_hud_touch(event.index)
+            get_viewport().set_input_as_handled()
+            return
+        if is_instance_valid(joystick) and joystick.finger_id == event.index:
+            joystick.handle_viewport_drag(event)
             get_viewport().set_input_as_handled()
             return
         if camera_dragging and event.index == camera_touch_index:
