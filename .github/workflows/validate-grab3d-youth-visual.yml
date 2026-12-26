@@ -11,6 +11,10 @@ on:
       - ".github/workflows/validate-grab3d-youth-visual.yml"
   workflow_dispatch:
 
+concurrency:
+  group: grab3d-youth-visual-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
