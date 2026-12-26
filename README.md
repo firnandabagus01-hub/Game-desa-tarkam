@@ -33,11 +33,17 @@ Daftar ini menjelaskan integrasi kode, bukan bukti bahwa setiap fitur sudah lulu
 - Tiga varian lain (`man-average.glb`, `man-heavy.glb`, dan `man-short.glb`) belum tersedia pada aset yang saat ini terlacak di repositori.
 - Kesesuaian tampilan, animasi, material kostum, dan performa model pada perangkat Android belum tervalidasi.
 
-## Validasi
+## Audit sistem dan validasi
 
-Godot 4.4.1 telah berhasil mengimpor proyek dan menjalankan scene utama secara headless melalui GitHub Actions. Workflow Android juga pernah berhasil mengekspor APK debug ARM64 serta memverifikasi tanda tangan dan metadata paket.
+- [Peta 22 sistem, cara kerja yang diharapkan, audit kesesuaian, dan bug tersisa](docs/SYSTEM_ARCHITECTURE_AND_AUDIT.md)
+- [Status implementasi dan keputusan perbaikan](docs/IMPLEMENTATION_STATUS.md)
+- [Aturan dan alur pertandingan](docs/MATCH_SYSTEM.md)
 
-Hasil CI tersebut tidak membuktikan bahwa kontrol sentuh, grafis, gameplay, atau performa sudah benar pada HP. APK debug bukan rilis final; pengujian langsung pada perangkat tetap diperlukan.
+Godot 4.4.1 telah berhasil mengimpor proyek, menjalankan scene utama, dan melewati tes headless untuk roster/formasi, AI spacing dan oper/tembak, HUD, joystick, animasi, lifecycle Android, geometri bola/gawang, tutorial, transisi laga, serta alur babak pada commit validasi terbaru.
+
+Workflow Android pernah mengekspor APK debug ARM64 pada revisi lama. **Tidak ada APK baru yang dibuat dalam rangkaian audit ini**; export tetap manual dan ditunda sampai perbaikan kode selesai.
+
+Hasil CI tidak membuktikan bahwa sentuhan, tampilan visual, FPS, panas perangkat, atau black screen sudah benar pada HP. Pengujian langsung pada perangkat tetap menjadi gerbang akhir.
 
 ## Mengambil aset humanoid gratis
 
