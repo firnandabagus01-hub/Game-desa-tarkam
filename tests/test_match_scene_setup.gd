@@ -69,7 +69,7 @@ func _run_contract() -> void:
         return
     await process_frame
     await process_frame
-    if not game.hud_buttons["TEMBAK"].disabled or game.joystick.mouse_filter != Control.MOUSE_FILTER_IGNORE or game.hud_touch_buttons["TEMBAK"].visible:
+    if not game.hud_buttons["TEMBAK"].disabled or game.joystick.mouse_filter != Control.MOUSE_FILTER_IGNORE or game.match_controls_enabled:
         push_error("TEST FAILED: match controls were active during kickoff restart countdown")
         game.free()
         quit(1)
@@ -202,7 +202,7 @@ func _run_contract() -> void:
     # Let the kickoff setup finish so the live AI physics path is enabled.
     game.restart_countdown = 0.0
     game._finish_restart()
-    if game.hud_buttons["TEMBAK"].disabled or game.joystick.mouse_filter != Control.MOUSE_FILTER_STOP or not game.hud_touch_buttons["TEMBAK"].visible:
+    if game.hud_buttons["TEMBAK"].disabled or game.joystick.mouse_filter != Control.MOUSE_FILTER_STOP or not game.match_controls_enabled:
         push_error("TEST FAILED: match controls did not reactivate after restart countdown")
         game.free()
         quit(1)
@@ -425,14 +425,14 @@ func _run_contract() -> void:
             game.free()
             quit(1)
             return
-        if not game.hud_touch_buttons.has(button_name):
-            push_error("TEST FAILED: gameplay button has no native multitouch target: " + str(button_name))
+        if not game.hud_button_actions.has(button_name):
+            push_error("TEST FAILED: gameplay button has no raw-touch action mapping: " + str(button_name))
             game.free()
             quit(1)
             return
-        var touch_button: TouchScreenButton = game.hud_touch_buttons[button_name]
-        if touch_button.shape == null or touch_button.get_signal_connection_list("pressed").is_empty():
-            push_error("TEST FAILED: gameplay touch target has no shape or press callback: " + str(button_name))
+        var action: Dictionary = game.hud_button_actions[button_name]
+        if not action.get("down", Callable()).is_valid():
+            push_error("TEST FAILED: gameplay button has no raw-touch press callback: " + str(button_name))
             game.free()
             quit(1)
             return
