@@ -26,6 +26,7 @@ func _run() -> void:
     _check_target_body_topology()
     _check_humanoid_bone_maps()
     await _check_runtime_humanoid_retarget()
+    await _check_production_player_visual_retarget()
 
     if failures == 0:
         print("PASS: KinemIQ mannequin, six clips, and bone-track topology imported.")
@@ -519,6 +520,94 @@ func _check_runtime_humanoid_retarget() -> void:
 
     target_scene.free()
     source_scene.free()
+
+
+func _check_production_player_visual_retarget() -> void:
+    print("--- PRODUCTION PLAYER VISUAL KINEMIQ RETARGET ---")
+    var visual := TarkamPlayerVisual.new()
+    root.add_child(visual)
+    await process_frame
+    await process_frame
+
+    if not visual.rigged_model_active:
+        _fail("Production visual: man-slim rigged body tidak aktif")
+        visual.queue_free()
+        return
+    if not is_instance_valid(visual.kinemiq_retarget_modifier):
+        _fail("Production visual: KinemIQ RetargetModifier3D tidak aktif")
+        visual.queue_free()
+        return
+    if not is_instance_valid(visual.rigged_skeleton):
+        _fail("Production visual: target Skeleton3D tidak ditemukan")
+        visual.queue_free()
+        return
+    if visual.rigged_skeleton.get_parent() != visual.kinemiq_retarget_modifier:
+        _fail("Production visual: target skeleton bukan child langsung modifier")
+    if visual.kinemiq_source_scene.visible:
+        _fail("Production visual: mannequin sumber terlihat dan dapat menggandakan pemain")
+    var target_meshes: Array[MeshInstance3D] = []
+    _collect_target_meshes(visual.rigged_body, target_meshes)
+    var bound_meshes := 0
+    for mesh in target_meshes:
+        if mesh.skin != null and mesh.get_node_or_null(mesh.skeleton) == visual.rigged_skeleton:
+            bound_meshes += 1
+    if bound_meshes == 0:
+        _fail("Production visual: mesh pemain tidak terikat ke target skeleton retarget")
+
+    var player := visual.rigged_animation_player
+    if player == null:
+        _fail("Production visual: AnimationPlayer sumber tidak ditemukan")
+        visual.queue_free()
+        return
+    var animation_names := player.get_animation_list()
+    for required_name in ["tarkam/Idle", "tarkam/Walk", "tarkam/Run", "tarkam/Sprint"]:
+        if not animation_names.has(required_name):
+            _fail("Production visual: clip locomotion hilang " + required_name)
+
+    var limb_indices := [
+        visual.rigged_skeleton.find_bone("LeftUpperLeg"),
+        visual.rigged_skeleton.find_bone("RightUpperLeg"),
+        visual.rigged_skeleton.find_bone("LeftUpperArm"),
+        visual.rigged_skeleton.find_bone("RightUpperArm")
+    ]
+    visual.set_locomotion(3.2, "walk")
+    player.advance(0.24)
+    await process_frame
+    var changed_walk := 0
+    for bone_index in limb_indices:
+        if bone_index >= 0:
+            var rest_rotation := visual.rigged_skeleton.get_bone_rest(bone_index).basis.get_rotation_quaternion()
+            if visual.rigged_skeleton.get_bone_pose_rotation(bone_index).angle_to(rest_rotation) > 0.015:
+                changed_walk += 1
+    if changed_walk < 2:
+        _fail("Production visual: animasi Walk tidak menggerakkan target limb")
+    else:
+        print("PASS: production player visual Walk menggerakkan ", changed_walk, " target limb.")
+
+    visual.set_locomotion(6.0, "sprint")
+    player.advance(0.24)
+    await process_frame
+    var changed_sprint := 0
+    for bone_index in limb_indices:
+        if bone_index >= 0:
+            var rest_rotation := visual.rigged_skeleton.get_bone_rest(bone_index).basis.get_rotation_quaternion()
+            if visual.rigged_skeleton.get_bone_pose_rotation(bone_index).angle_to(rest_rotation) > 0.015:
+                changed_sprint += 1
+    if changed_sprint < 2:
+        _fail("Production visual: animasi Sprint tidak menggerakkan target limb")
+    else:
+        print("PASS: production player visual Sprint menggerakkan ", changed_sprint, " target limb.")
+
+    visual.set_action_pose(5, 0.5)
+    if visual.kinemiq_retarget_modifier.active:
+        _fail("Production visual: modifier harus berhenti sementara pose aksi sepak bola diterapkan")
+    visual.set_action_pose(-1, 0.0)
+    if not visual.kinemiq_retarget_modifier.active:
+        _fail("Production visual: modifier tidak aktif kembali setelah aksi sepak bola")
+    else:
+        print("PASS: football action pose dapat membekukan dan melanjutkan retarget locomotion.")
+    visual.queue_free()
+    await process_frame
 
 
 func _collect_target_meshes(node: Node, meshes: Array[MeshInstance3D]) -> void:
