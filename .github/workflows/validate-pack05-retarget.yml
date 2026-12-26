@@ -161,7 +161,7 @@ jobs:
               var report := {"godot":Engine.get_version_info().string,"target":TARGET_PATH,"results":[]}
               var failed := false
               for filename in CLIPS:
-                  var source_path := "res://assets/_ci_mocap_pack05/" + filename
+                  var source_path: String = "res://assets/_ci_mocap_pack05/" + filename
                   var source_pack := ResourceLoader.load(source_path) as PackedScene
                   var target_pack := ResourceLoader.load(TARGET_PATH) as PackedScene
                   var item := {"clip":filename,"retarget_ready":false,"changed_target_bones":0}
