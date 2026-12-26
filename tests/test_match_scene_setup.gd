@@ -7,7 +7,6 @@ const PLAYER_PROFILE = preload("res://scripts/tarkam/data/player_profile.gd")
 const MATCH_FLOW = preload("res://scripts/tarkam/gameplay/match_flow_controller.gd")
 
 func _initialize() -> void:
-    create_timer(30.0).timeout.connect(_on_test_timeout)
     call_deferred("_run_contract")
 
 func _on_test_timeout() -> void:
@@ -15,6 +14,7 @@ func _on_test_timeout() -> void:
     quit(1)
 
 func _run_contract() -> void:
+    create_timer(30.0).timeout.connect(_on_test_timeout)
     var game: Variant = MAIN_SCENE.instantiate()
     root.add_child(game)
     print("TRACE: match scene created")
