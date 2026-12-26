@@ -22,6 +22,7 @@ func _run() -> void:
     for clip in CLIPS:
         _check_gltf(clip, false)
     _check_converted_animation_playback()
+    _check_target_body_topology()
 
     if failures == 0:
         print("PASS: KinemIQ mannequin, six clips, and bone-track topology imported.")
@@ -314,3 +315,44 @@ func _collect(node: Node, players: Array[AnimationPlayer],
 func _fail(message: String) -> void:
     failures += 1
     push_error(message)
+
+func _check_target_body_topology() -> void:
+    print("--- TARGET MAN-SLIM SKELETON TOPOLOGY ---")
+    var target_path := "res://assets/characters/base_bodies/man-slim.glb"
+    var document := GLTFDocument.new()
+    var state := GLTFState.new()
+    if document.append_from_file(target_path, state) != OK:
+        _fail("Target body: man-slim.glb gagal dimuat")
+        return
+    var instance := document.generate_scene(state)
+    if instance == null:
+        _fail("Target body: scene man-slim.glb null")
+        return
+    var players: Array[AnimationPlayer] = []
+    var skeletons: Array[Skeleton3D] = []
+    _collect(instance, players, skeletons)
+    if skeletons.is_empty():
+        _fail("Target body: Skeleton3D tidak ditemukan pada man-slim.glb")
+        instance.free()
+        return
+    var target_names: Dictionary = {}
+    for skeleton in skeletons:
+        print("TARGET SKELETON: ", skeleton.name, " bones=", skeleton.get_bone_count())
+        for bone_index in range(skeleton.get_bone_count()):
+            var bone_name := skeleton.get_bone_name(bone_index)
+            var normalized := _normalize_bone_name(bone_name)
+            target_names[normalized] = bone_name
+            print("TARGET BONE ", bone_index, " name=", bone_name,
+                " parent=", skeleton.get_bone_parent(bone_index),
+                " rest_origin=", skeleton.get_bone_rest(bone_index).origin,
+                " rest_basis=", skeleton.get_bone_rest(bone_index).basis.get_euler())
+    var shared := 0
+    for source_name in mannequin_bone_names:
+        if target_names.has(source_name):
+            shared += 1
+    print("Exact normalized source/target bone-name matches: ", shared,
+        " / source=", mannequin_bone_names.size(),
+        " / target=", target_names.size())
+    if target_names.size() < 20:
+        _fail("Target body: jumlah tulang man-slim kurang dari 20")
+    instance.free()
