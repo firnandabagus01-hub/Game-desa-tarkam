@@ -127,7 +127,7 @@ func _check_gltf(filename: String, require_skeleton: bool) -> void:
 func _check_source_rig_conversion(source: Animation, filename: String) -> void:
     var converted := TarkamKinemIQAnimationConverter.to_skeleton_tracks(
         source,
-        NodePath("Scene/Armature/Skeleton3D"),
+        NodePath("KinemIQ_Mannequin/Scene/Armature/Skeleton3D"),
         mannequin_bone_names
     )
     if converted == null:
@@ -175,7 +175,7 @@ func _check_converted_animation_playback() -> void:
     var skeleton := mannequin_skeletons[0]
     host.root_node = NodePath("..")
     var resolved_skeleton := host.get_node_or_null(
-        NodePath("../Scene/Armature/Skeleton3D")
+        NodePath("../KinemIQ_Mannequin/Scene/Armature/Skeleton3D")
     )
     if resolved_skeleton != skeleton:
         _fail("Playback: root_node AnimationPlayer tidak menunjuk ke Skeleton3D mannequin")
@@ -217,7 +217,7 @@ func _check_converted_animation_playback() -> void:
         var source_animation := clip_player.get_animation(clip_names[0])
         var converted := TarkamKinemIQAnimationConverter.to_skeleton_tracks(
             source_animation,
-            NodePath("Scene/Armature/Skeleton3D"),
+            NodePath("KinemIQ_Mannequin/Scene/Armature/Skeleton3D"),
             mannequin_bone_names
         )
         if converted == null or converted.get_track_count() < 18:
