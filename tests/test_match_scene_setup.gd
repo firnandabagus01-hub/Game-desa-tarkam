@@ -69,7 +69,7 @@ func _run_contract() -> void:
         return
     await process_frame
     await process_frame
-    if not game.hud_buttons["TEMBAK"].disabled or game.joystick.mouse_filter != Control.MOUSE_FILTER_IGNORE:
+    if not game.hud_buttons["TEMBAK"].disabled or game.joystick.mouse_filter != Control.MOUSE_FILTER_IGNORE or game.hud_touch_buttons["TEMBAK"].visible:
         push_error("TEST FAILED: match controls were active during kickoff restart countdown")
         game.free()
         quit(1)
@@ -202,7 +202,7 @@ func _run_contract() -> void:
     # Let the kickoff setup finish so the live AI physics path is enabled.
     game.restart_countdown = 0.0
     game._finish_restart()
-    if game.hud_buttons["TEMBAK"].disabled or game.joystick.mouse_filter != Control.MOUSE_FILTER_STOP:
+    if game.hud_buttons["TEMBAK"].disabled or game.joystick.mouse_filter != Control.MOUSE_FILTER_STOP or not game.hud_touch_buttons["TEMBAK"].visible:
         push_error("TEST FAILED: match controls did not reactivate after restart countdown")
         game.free()
         quit(1)
