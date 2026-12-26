@@ -96,7 +96,7 @@ jobs:
               var failures := []
               for path in SOURCES:
                   var packed := ResourceLoader.load(path) as PackedScene
-                  var item := {"path":path,"loaded":packed != null,"bones":[],"missing_probe_bones":[]}
+                  var item := {"path":path,"loaded":packed != null,"bones":[],"all_bone_names":[],"missing_probe_bones":[]}
                   if packed == null:
                       item["error"]="PackedScene load failed"
                       failures.append(path)
@@ -113,6 +113,7 @@ jobs:
                       var found := {}
                       for i in range(sk.get_bone_count()):
                           var name := sk.get_bone_name(i)
+                          item["all_bone_names"].append(name)
                           found[name]=true
                           if name in PROBES:
                               var parent := sk.get_bone_parent(i)
