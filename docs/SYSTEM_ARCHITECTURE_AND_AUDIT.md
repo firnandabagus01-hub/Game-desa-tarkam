@@ -63,7 +63,7 @@ Dokumen ini menjadi sumber acuan arsitektur dan pemeriksaan. Status tidak boleh 
 - Aturan pertandingan masih versi sederhana: offside, foul, free kick, penalty, kartu, dan wasit belum diimplementasikan.
 - Model GLB aktif hanya satu model dasar dengan Walk/Run; tidak ada klip Idle skeletal asli. Sepatu, material jersey terpisah, variasi model dan animasi aksi authored masih perlu dikerjakan.
 - Kiper masih menggunakan penyelamatan prosedural; belum ada tangkapan tangan/animasi dive skeletal yang memadai.
-- Aturan bola keluar/gol memakai geometri koordinat dengan tes penuh-bola, tiang/mistar, dan garis samping; skenario restart corner/goal kick serta last-touch pada skenario pertandingan masih perlu regression test.
+- Geometri bola dan kepemilikan restart kini diuji pada kedua garis gawang serta garis samping; timing restart dan skenario pantulan/last-touch berulang dalam pertandingan panjang masih perlu diuji.
 - Tidak ada bukti runtime Android untuk keluhan layar hitam/jatuh, kualitas latar, orientasi saat start, FPS, atau panas.
 
 ## Urutan penyelesaian
