@@ -685,26 +685,30 @@ func _process_rigged_pose() -> void:
     var right_arm_angle := 0.0
     var torso_lean := 0.0
     var torso_twist := 0.0
+    var torso_roll := 0.0
     match action_pose_id:
-        5: # Pass: compact backswing, contact, then a short follow-through.
+        5: # Pass: compact backswing, braced support leg, then recovery.
             var pass_windup := _phase_pulse(action_blend, 0.0, 0.42)
             var pass_contact := _phase_pulse_at(action_blend, 0.16, 0.43, 0.82)
             var pass_follow := _phase_pulse(action_blend, 0.62, 1.0)
             right_leg_angle = -0.38 * pass_windup - 0.72 * pass_contact - 0.20 * pass_follow
-            left_leg_angle = 0.10 * pass_contact
+            left_leg_angle = 0.12 * pass_contact + 0.08 * pass_follow
             left_arm_angle = -0.18 * pass_contact - 0.12 * pass_follow
             right_arm_angle = 0.24 * pass_contact + 0.12 * pass_follow
             torso_lean = -0.08 * pass_contact - 0.04 * pass_follow
+            torso_roll = -0.055 * pass_contact + 0.025 * pass_follow
         6: # Shot: stronger backswing and longer striking-leg follow-through.
             var shot_windup := _phase_pulse(action_blend, 0.0, 0.44)
             var shot_contact := _phase_pulse_at(action_blend, 0.16, 0.40, 0.82)
             var shot_follow := _phase_pulse(action_blend, 0.58, 1.0)
             right_leg_angle = -0.58 * shot_windup - 1.18 * shot_contact - 0.34 * shot_follow
-            left_leg_angle = 0.14 * shot_contact + 0.20 * shot_follow
+            # The planted leg counters the striking leg instead of hanging neutral.
+            left_leg_angle = 0.18 * shot_contact + 0.24 * shot_follow
             left_arm_angle = -0.30 * shot_contact - 0.18 * shot_follow
             right_arm_angle = 0.42 * shot_contact + 0.24 * shot_follow
             torso_lean = -0.18 * shot_contact - 0.08 * shot_follow
             torso_twist = 0.12 * shot_contact + 0.06 * shot_follow
+            torso_roll = -0.085 * shot_contact + 0.035 * shot_follow
         7: # Tackle
             left_leg_angle = -0.82 * pulse
             right_leg_angle = 0.58 * pulse
@@ -775,6 +779,7 @@ func _process_rigged_pose() -> void:
     _set_rigged_bone_pose("leftarm", Vector3.RIGHT, left_arm_angle)
     _set_rigged_bone_pose("rightarm", Vector3.RIGHT, right_arm_angle)
     _set_rigged_bone_pose("spine", Vector3.RIGHT, torso_lean)
+    _set_rigged_bone_pose("spine", Vector3.BACK, torso_roll)
     _set_rigged_bone_pose("spine01", Vector3.UP, torso_twist)
 
 func _process(delta: float) -> void:
