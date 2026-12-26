@@ -14,6 +14,8 @@ var motion: Motion = Motion.IDLE
 var blend_amount := 0.0
 var motion_time := 0.0
 var movement_speed := 0.0
+var movement_sprinting := false
+var movement_has_ball := false
 var action_time := 0.0
 var action_duration := 0.35
 var action_motion: Motion = Motion.IDLE
@@ -31,14 +33,16 @@ func set_visual(node: Node3D):
 
 func set_motion_from_speed(speed: float, has_ball: bool, sprinting: bool):
     movement_speed = maxf(0.0, speed)
+    movement_has_ball = has_ball
+    movement_sprinting = sprinting
     if motion in [Motion.PASS, Motion.SHOOT, Motion.TACKLE, Motion.SKILL, Motion.FALL, Motion.RECOVER, Motion.HEADER, Motion.KEEPER_CATCH, Motion.KEEPER_DIVE, Motion.SOMERSAULT]:
         return
     if speed < 0.15:
         motion = Motion.IDLE
-    elif sprinting:
-        motion = Motion.SPRINT
     elif has_ball:
         motion = Motion.DRIBBLE
+    elif sprinting:
+        motion = Motion.SPRINT
     elif speed < movement_speed_walk:
         motion = Motion.WALK
     else:
@@ -54,6 +58,8 @@ func reset_motion() -> void:
     motion = Motion.IDLE
     action_motion = Motion.IDLE
     movement_speed = 0.0
+    movement_sprinting = false
+    movement_has_ball = false
     action_time = 0.0
     action_duration = 0.35
     authored_action_motion = Motion.IDLE
@@ -98,8 +104,8 @@ func _process(delta: float):
                 "set_movement_context",
                 horizontal_velocity,
                 -actor.global_transform.basis.z,
-                motion == Motion.SPRINT,
-                motion == Motion.DRIBBLE
+                movement_sprinting,
+                movement_has_ball
             )
         # A replacement visual has its own AnimationPlayer/action state. Do not
         # inherit the previous rig's one-shot latch when visuals are swapped.
