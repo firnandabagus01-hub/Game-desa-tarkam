@@ -79,7 +79,6 @@ jobs:
             [teen-girl-rigged.glb]="teen-girl"
             [hoodie-teen-rigged.glb]="hoodie-teen"
             [child-rigged.glb]="child"
-            [kid-in-snowsuit-rigged.glb]="kid-in-snowsuit"
           )
           for file in "${!slugs[@]}"; do
             slug="${slugs[$file]}"
