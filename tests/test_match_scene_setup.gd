@@ -500,16 +500,30 @@ func _run_contract() -> void:
             return
 
     # Send real viewport touch events to the HUD; do not emit button signals directly.
+    # Keep the joystick held while a second finger presses SPRINT to verify true multitouch.
+    var joystick_center: Vector2 = game.joystick.global_position + game.joystick.size * 0.5
+    _send_touch(joystick_center + Vector2(0, -game.joystick.radius), 40, true)
+    if game.move_axis.y >= -0.99:
+        push_error("TEST FAILED: viewport touch did not move joystick upward")
+        game.free()
+        quit(1)
+        return
     var sprint_center: Vector2 = game.hud_buttons["SPRINT"].get_global_rect().get_center()
     _send_touch(sprint_center, 41, true)
-    if not game.sprint_button_down or not game.sprinting:
-        push_error("TEST FAILED: viewport touch did not activate SPRINT")
+    if not game.sprint_button_down or not game.sprinting or game.move_axis.y >= -0.99:
+        push_error("TEST FAILED: SPRINT touch did not work concurrently with joystick touch")
         game.free()
         quit(1)
         return
     _send_touch(sprint_center, 41, false)
-    if game.sprint_button_down or game.sprinting:
-        push_error("TEST FAILED: viewport release did not release SPRINT")
+    if game.sprint_button_down or game.sprinting or game.move_axis.y >= -0.99:
+        push_error("TEST FAILED: SPRINT release incorrectly cleared joystick movement or remained held")
+        game.free()
+        quit(1)
+        return
+    _send_touch(joystick_center + Vector2(0, -game.joystick.radius), 40, false)
+    if game.move_axis != Vector2.ZERO:
+        push_error("TEST FAILED: joystick release did not clear movement after multitouch")
         game.free()
         quit(1)
         return
