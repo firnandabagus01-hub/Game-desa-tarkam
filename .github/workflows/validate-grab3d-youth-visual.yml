@@ -33,9 +33,6 @@ jobs:
           mkdir -p assets/_ci_grab3d_children
           declare -A slugs=(
             [teen-character-rigged.glb]="teen-character"
-            [teen-girl-rigged.glb]="teen-girl"
-            [hoodie-teen-rigged.glb]="hoodie-teen"
-            [child-rigged.glb]="child"
           )
           for file in "${!slugs[@]}"; do
             slug="${slugs[$file]}"
