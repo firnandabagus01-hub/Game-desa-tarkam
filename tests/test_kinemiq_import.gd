@@ -546,13 +546,19 @@ func _check_production_player_visual_retarget() -> void:
     if visual.kinemiq_source_scene.visible:
         _fail("Production visual: mannequin sumber terlihat dan dapat menggandakan pemain")
     var target_meshes: Array[MeshInstance3D] = []
-    _collect_target_meshes(visual.rigged_body, target_meshes)
+    _collect_target_meshes(visual.kinemiq_retarget_modifier, target_meshes)
     var bound_meshes := 0
+    var recolored_meshes := 0
     for mesh in target_meshes:
-        if mesh.skin != null and mesh.get_node_or_null(mesh.skeleton) == visual.rigged_skeleton:
+        if mesh.get_node_or_null(mesh.skeleton) == visual.rigged_skeleton:
             bound_meshes += 1
+        if mesh.mesh != null and mesh.mesh.get_surface_count() > 0:
+            if mesh.get_surface_override_material(0) is ShaderMaterial:
+                recolored_meshes += 1
     if bound_meshes == 0:
         _fail("Production visual: mesh pemain tidak terikat ke target skeleton retarget")
+    if recolored_meshes == 0:
+        _fail("Production visual: material jersey/atlas tidak diterapkan pada mesh yang sudah diretarget")
 
     var player := visual.rigged_animation_player
     if player == null:
