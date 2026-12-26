@@ -1,27 +1,9 @@
 name: TARKAM SORE Android APK
 
+# APK export is intentionally manual during the gameplay bug-fix phase.
+# Do not spend CI time packaging APKs for every source change.
 on:
   workflow_dispatch:
-  pull_request:
-    branches:
-      - main
-    paths:
-      - "export_presets.cfg"
-      - "project.godot"
-      - "assets/**"
-      - "**/*.gd"
-      - "**/*.tscn"
-      - ".github/workflows/android-apk.yml"
-  push:
-    branches:
-      - main
-    paths:
-      - "export_presets.cfg"
-      - "project.godot"
-      - "assets/**"
-      - "**/*.gd"
-      - "**/*.tscn"
-      - ".github/workflows/android-apk.yml"
 
 permissions:
   contents: read
