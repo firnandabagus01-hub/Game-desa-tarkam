@@ -18,7 +18,8 @@ func _run_contract() -> void:
 
     # Move the goalkeeper to roster slot five to verify that role, not array order,
     # determines the goalkeeper formation position.
-    menu_manager.team.players[0].position_name = "DF"
+    for profile in menu_manager.team.players:
+        profile.position_name = "DF"
     menu_manager.team.players[4].position_name = "GK"
     var config: Variant = MATCH_CONFIG.new()
     game._on_match_requested(config)
