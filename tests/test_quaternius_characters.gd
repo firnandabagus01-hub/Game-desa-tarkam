@@ -1,6 +1,6 @@
 extends SceneTree
 
-const ROOT_PATH := "res://assets/_ci_quaternius/Base Characters/Godot - UE"
+const ROOT_PATH := "res://assets/_ci_quaternius"
 var report: Array[Dictionary] = []
 var failures: Array[String] = []
 
