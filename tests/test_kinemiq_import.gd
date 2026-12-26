@@ -66,6 +66,8 @@ func _check_gltf(filename: String, require_skeleton: bool) -> void:
                 continue
             total_animations += 1
             total_tracks += animation.get_track_count()
+            if not require_skeleton:
+                _check_source_rig_conversion(animation, filename)
             for track_index in range(animation.get_track_count()):
                 var track_path: NodePath = animation.track_get_path(track_index)
                 if track_path.get_name_count() <= 0:
@@ -119,6 +121,33 @@ func _check_gltf(filename: String, require_skeleton: bool) -> void:
             ])
 
     instance.free()
+
+
+func _check_source_rig_conversion(source: Animation, filename: String) -> void:
+    var converted := TarkamKinemIQAnimationConverter.to_skeleton_tracks(
+        source,
+        NodePath("KinemIQ_Mannequin/Scene/Armature/Skeleton3D"),
+        mannequin_bone_names
+    )
+    if converted == null:
+        _fail(filename + ": konversi track menghasilkan null")
+        return
+
+    var source_bone_tracks := 0
+    for track_index in range(converted.get_track_count()):
+        var target_path := converted.track_get_path(track_index)
+        if target_path.get_subname_count() != 1:
+            _fail(filename + ": jalur track skeleton tidak memiliki satu nama tulang")
+            continue
+        source_bone_tracks += 1
+
+    print("Converted source Skeleton3D tracks: ", source_bone_tracks,
+        " / ", source.get_track_count())
+    if source_bone_tracks < 18:
+        _fail("%s: track hasil konversi kurang dari 18 (%d)" % [
+            filename, source_bone_tracks
+        ])
+    converted.free()
 
 func _dump_skeleton_topology(skeletons: Array[Skeleton3D]) -> void:
     for skeleton in skeletons:
