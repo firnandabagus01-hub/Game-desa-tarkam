@@ -916,6 +916,7 @@ func _run_contract() -> void:
 
     # Dribbling must only tap a ball already in front; it must never pull
     # a ball from behind or from a wide lateral position toward the player.
+    game.player.global_rotation = Vector3.ZERO
     game.player.velocity = Vector3(0.0, 0.0, -4.0)
     game.ball.linear_velocity = Vector3.ZERO
     game.ball.angular_velocity = Vector3.ZERO
