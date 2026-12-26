@@ -546,7 +546,7 @@ func _restore_kinemiq_skin_binds(detached: Array[Dictionary],
                 push_error("TARKAM SORE: Skin bind tidak memiliki pasangan pada skeleton tujuan: " + old_name)
                 continue
             remapped_skin.set_bind_bone(bind_index, target_bone_index)
-            remapped_skin.set_bind_name(bind_index, "")
+            remapped_skin.set_bind_name(bind_index, target_name)
         mesh.skin = remapped_skin
 
 
