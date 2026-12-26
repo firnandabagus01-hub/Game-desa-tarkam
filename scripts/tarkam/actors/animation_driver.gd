@@ -131,14 +131,24 @@ func _process(delta: float):
                     visual.call("set_action_pose", -1, 0.0)
                     if visual.has_method("set_locomotion"):
                         visual.call("set_locomotion", movement_speed, _locomotion_state_name())
-            elif motion == Motion.SKILL and visual.has_method("set_skill_pose"):
+            elif motion == Motion.SKILL:
+                # Skill poses are not substitutes for captured football
+                # choreography. Until an authored clip is integrated, keep
+                # the available locomotion rather than showing robotic posing.
                 authored_action_motion = Motion.IDLE
                 authored_action_started = false
-                visual.call("set_skill_pose", skill_variant, action_progress)
+                visual.call("set_action_pose", -1, 0.0)
+                if visual.has_method("set_locomotion"):
+                    visual.call("set_locomotion", movement_speed, _locomotion_state_name())
             else:
+                # HEADER, SOMERSAULT and any other action without a mapped
+                # authored clip remain visually unsupported instead of being
+                # synthesized from procedural bone offsets.
                 authored_action_motion = Motion.IDLE
                 authored_action_started = false
-                visual.call("set_action_pose", int(motion) if action_progress > 0.0 else -1, action_progress)
+                visual.call("set_action_pose", -1, 0.0)
+                if visual.has_method("set_locomotion"):
+                    visual.call("set_locomotion", movement_speed, _locomotion_state_name())
 
 func _soccer_mocap_clip_for_motion(action: Motion) -> String:
     match action:
