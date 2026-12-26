@@ -29,7 +29,7 @@ func _ready() -> void:
     visual = TarkamPlayerVisual.new()
     visual.configure(age_group, shirt_color)
     if profile != null:
-        visual.set_appearance(age_group, shirt_color, Color("#263445"), int(profile.skin_tone), int(profile.hair_style), int(profile.jersey_number - 1) % 4)
+        visual.set_appearance(age_group, shirt_color, Color("#263445"), int(profile.skin_tone), int(profile.hair_style), 0)
     else:
         visual.set_appearance(age_group, shirt_color)
     add_child(visual)
