@@ -9,23 +9,35 @@ func _run_tests() -> void:
     var visual = PLAYER_VISUAL.new()
     var skeleton := Skeleton3D.new()
     skeleton.add_bone("LeftUpLeg")
+    skeleton.add_bone("Spine")
     var base_pose := Quaternion(Vector3.UP, 0.17)
+    var spine_base_pose := Quaternion(Vector3.UP, -0.11)
     skeleton.set_bone_pose_rotation(0, base_pose)
+    skeleton.set_bone_pose_rotation(1, spine_base_pose)
     visual.rigged_skeleton = skeleton
-    visual.rigged_bone_indices = {"LeftUpLeg": 0}
+    visual.rigged_bone_indices = {"LeftUpLeg": 0, "Spine": 1}
 
     visual.set_action_pose(5, 0.5)
     visual._set_rigged_bone_pose("leftupleg", Vector3.RIGHT, 0.7)
+    visual._set_rigged_bone_pose("spine", Vector3.BACK, -0.085)
     var animated_pose := skeleton.get_bone_pose_rotation(0)
+    var animated_spine_pose := skeleton.get_bone_pose_rotation(1)
     if absf(absf(animated_pose.dot(base_pose)) - 1.0) < 0.0001:
         push_error("TEST FAILED: action pose did not rotate the leg")
+        quit(1)
+        return
+    if absf(absf(animated_spine_pose.dot(spine_base_pose)) - 1.0) < 0.0001:
+        push_error("TEST FAILED: balance roll did not rotate the spine")
         quit(1)
         return
 
     visual.set_action_pose(-1, 0.0)
     var restored_pose := skeleton.get_bone_pose_rotation(0)
+    var restored_spine_pose := skeleton.get_bone_pose_rotation(1)
     if absf(absf(restored_pose.dot(base_pose)) - 1.0) > 0.0001:
         push_error("TEST FAILED: action completion did not restore the base bone pose")
+    if absf(absf(restored_spine_pose.dot(spine_base_pose)) - 1.0) > 0.0001:
+        push_error("TEST FAILED: action completion did not restore the spine balance pose")
         quit(1)
         return
 
@@ -46,5 +58,5 @@ func _run_tests() -> void:
 
     visual.free()
     skeleton.free()
-    print("PASS: action bone pose restores base rotation; phased kick curve is bounded.")
+    print("PASS: action leg/spine poses restore their base rotations; phased kick curve is bounded.")
     quit(0)
