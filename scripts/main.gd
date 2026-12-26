@@ -1195,7 +1195,7 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
             var opposing_team: Array[Dictionary] = away_team if is_home_team else home_team
             for teammate_entry in team:
                 var teammate: CharacterBody3D = teammate_entry["node"]
-                if teammate == bot or teammate.get_meta("keeper", false) or float(teammate.get_meta("fall_time", 0.0)) > 0.25 or teammate.global_position.y < 0.08:
+                if teammate == bot or teammate.get_meta("keeper", false) or float(teammate.get_meta("fall_time", 0.0)) > 0.25 or teammate.global_position.y < -0.1:
                     continue
                 var separation := teammate.global_position.distance_to(bot.global_position)
                 var forward_progress := (teammate.global_position.z - bot.global_position.z) * team_attack_sign
