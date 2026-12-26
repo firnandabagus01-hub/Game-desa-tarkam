@@ -584,8 +584,62 @@ func _apply_rigged_appearance() -> void:
         # modifier, so apply team/skin materials to that live subtree.
         _apply_rigged_materials_recursive(rigged_skeleton, hair_tint)
         _ensure_rigged_hair_style()
+        _ensure_barefoot_attachments()
     else:
         _apply_rigged_materials_recursive(rigged_body, hair_tint)
+        _hide_named_footwear(rigged_body)
+
+func _hide_named_footwear(root: Node) -> void:
+    # Hide only explicitly named footwear nodes; preserve legs and foot meshes.
+    for child in root.get_children():
+        var node_name := str(child.name).to_lower()
+        if child is MeshInstance3D and (
+                node_name.contains("shoe") or node_name.contains("boot")
+                or node_name.contains("sneaker") or node_name.contains("footwear")):
+            (child as MeshInstance3D).visible = false
+        _hide_named_footwear(child)
+
+func _ensure_barefoot_attachments() -> void:
+    if rigged_skeleton == null:
+        return
+    var skin_material := StandardMaterial3D.new()
+    skin_material.albedo_color = skin_color
+    skin_material.roughness = 0.88
+    for side in ["Left", "Right"]:
+        var bone_index := rigged_skeleton.find_bone(side + "Foot")
+        if bone_index < 0:
+            continue
+        var attachment_name := "TarkamBare" + side + "Foot"
+        var attachment := rigged_skeleton.get_node_or_null(attachment_name) as BoneAttachment3D
+        if attachment == null:
+            attachment = BoneAttachment3D.new()
+            attachment.name = attachment_name
+            attachment.bone_name = side + "Foot"
+            rigged_skeleton.add_child(attachment)
+            var foot := MeshInstance3D.new()
+            foot.name = "BareFoot"
+            var foot_mesh := SphereMesh.new()
+            foot_mesh.radius = 0.105
+            foot_mesh.height = 0.095
+            foot.mesh = foot_mesh
+            foot.scale = Vector3(0.78, 0.62, 1.55)
+            foot.position = Vector3(0.0, -0.015, 0.075)
+            foot.material_override = skin_material
+            attachment.add_child(foot)
+            for toe_index in range(4):
+                var toe := MeshInstance3D.new()
+                toe.name = "Toe_%d" % toe_index
+                var toe_mesh := SphereMesh.new()
+                toe_mesh.radius = 0.027 - float(toe_index) * 0.002
+                toe_mesh.height = toe_mesh.radius * 1.6
+                toe.mesh = toe_mesh
+                toe.position = Vector3((float(toe_index) - 1.5) * 0.035, -0.018, 0.17)
+                toe.material_override = skin_material
+                attachment.add_child(toe)
+        else:
+            for part in attachment.get_children():
+                if part is MeshInstance3D:
+                    part.material_override = skin_material
 
 func _apply_rigged_materials_recursive(node: Node, _hair_tint: Color) -> void:
     if node is MeshInstance3D:
@@ -789,8 +843,9 @@ func _build_character() -> void:
     left_leg.add_child(left_knee)
     _add_capsule(left_knee, 0.085, 0.43, Color("#252a32"), Vector3(0, -0.20, 0))
     skin_parts.append(_add_sphere(left_knee, "LeftAnkle", 0.075, skin_color, Vector3(0, -0.40, 0)))
-    _add_box(left_knee, "LeftBoot", Vector3(0.19, 0.13, 0.34), Color("#171b22"), Vector3(0, -0.43, -0.105))
-    _add_box(left_knee, "LeftBootSole", Vector3(0.195, 0.035, 0.33), Color("#080b0f"), Vector3(0, -0.495, -0.105))
+    # Bare foot: heel, instep and toes are shaped as skin, not footwear.
+    skin_parts.append(_add_sphere(left_knee, "LeftBareFoot", 0.105, skin_color, Vector3(0, -0.435, -0.105)))
+    skin_parts.append(_add_sphere(left_knee, "LeftToes", 0.065, skin_color, Vector3(0, -0.455, -0.205)))
 
     right_leg = Node3D.new()
     right_leg.name = "RightHip"
@@ -804,8 +859,8 @@ func _build_character() -> void:
     right_leg.add_child(right_knee)
     _add_capsule(right_knee, 0.085, 0.43, Color("#252a32"), Vector3(0, -0.20, 0))
     skin_parts.append(_add_sphere(right_knee, "RightAnkle", 0.075, skin_color, Vector3(0, -0.40, 0)))
-    _add_box(right_knee, "RightBoot", Vector3(0.19, 0.13, 0.34), Color("#171b22"), Vector3(0, -0.43, -0.105))
-    _add_box(right_knee, "RightBootSole", Vector3(0.195, 0.035, 0.33), Color("#080b0f"), Vector3(0, -0.495, -0.105))
+    skin_parts.append(_add_sphere(right_knee, "RightBareFoot", 0.105, skin_color, Vector3(0, -0.435, -0.105)))
+    skin_parts.append(_add_sphere(right_knee, "RightToes", 0.065, skin_color, Vector3(0, -0.455, -0.205)))
 
     # Arms: shoulder caps, upper arms, elbow joints, forearms, palms and five fingers.
     var skin := skin_color
