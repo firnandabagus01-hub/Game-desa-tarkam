@@ -926,6 +926,7 @@ func _play_pack05_action(action_name: String, duration: float) -> bool:
     if not PACK05_ACTIONS.has(action_name):
         return false
     if not is_instance_valid(kinemiq_retarget_modifier) or not is_instance_valid(rigged_skeleton):
+        push_warning("TARKAM SORE: sumber retarget KinemIQ atau skeleton pemain tidak valid untuk Pack 05.")
         return false
     if not is_instance_valid(pack05_source_scene):
         var source_path := "res://assets/_ci_mocap_pack05/" + str(PACK05_ACTIONS[action_name])
@@ -945,12 +946,12 @@ func _play_pack05_action(action_name: String, duration: float) -> bool:
         pack05_source_skeleton = _find_skeleton(pack05_source_scene)
         pack05_source_player = _find_animation_player(pack05_source_scene)
         if pack05_source_skeleton == null or pack05_source_player == null:
-            push_warning("TARKAM SORE: skeleton atau AnimationPlayer Pack 05 tidak ditemukan.")
+            push_warning("TARKAM SORE: skeleton atau AnimationPlayer Pack 05 tidak ditemukan pada " + source_path)
             _dispose_pack05_source()
             return false
         for old_bone in PACK05_SOURCE_MAPPING.values():
             if pack05_source_skeleton.find_bone(str(old_bone)) < 0:
-                push_warning("TARKAM SORE: tulang Pack 05 tidak ditemukan: " + str(old_bone))
+                push_warning("TARKAM SORE: tulang Pack 05 tidak ditemukan: " + str(old_bone) + " pada " + source_path)
                 _dispose_pack05_source()
                 return false
         _strip_pack05_source_meshes(pack05_source_scene)
