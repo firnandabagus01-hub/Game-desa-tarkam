@@ -27,6 +27,8 @@ var head_visual: MeshInstance3D
 var hair_style_index := 0
 var skin_tone_index := 1
 var body_variant_index := 0
+var face_variant_index := 0
+var current_head_variant_path := ""
 var shirt_hem_flaps: Array[Node3D] = []
 var shorts_side_flaps: Array[Node3D] = []
 var motion_intensity := 0.0
@@ -86,23 +88,40 @@ const PACK05_SOURCE_MAPPING := {
     "RightUpperLeg":"thigh_r", "RightLowerLeg":"calf_r",
     "RightFoot":"foot_r", "RightToes":"ball_r"
 }
-# Only the licensed man-slim body is currently present in the repository.
-# Keep the runtime on one consistent skinned model until the other variants
-# are actually added and validated; do not silently switch to procedural bodies.
+# Authored Quaternius modular player bodies. Each body group has a matching
+# set of head meshes with the same skeleton rest pose; no procedural head fallback.
 const RIGGED_BODY_FILES := [
-    "res://assets/characters/base_bodies/man-slim.glb"
+    "res://assets/characters/quaternius/base/beach_character.glb",
+    "res://assets/characters/quaternius/base/animated_woman.glb"
+]
+const QUATERNIUS_HEAD_VARIANTS := [
+    [
+        "res://assets/characters/quaternius/heads/casual_character.glb",
+        "res://assets/characters/quaternius/heads/hoodie_character.glb",
+        "res://assets/characters/quaternius/heads/punk.glb",
+        "res://assets/characters/quaternius/heads/business_man.glb",
+        "res://assets/characters/quaternius/heads/adventurer.glb",
+        "res://assets/characters/quaternius/base/beach_character.glb"
+    ],
+    [
+        "res://assets/characters/quaternius/heads/animated_woman_alt.glb",
+        "res://assets/characters/quaternius/heads/suit.glb",
+        "res://assets/characters/quaternius/heads/soldier.glb",
+        "res://assets/characters/quaternius/base/animated_woman.glb"
+    ]
 ]
 
 func configure(age_group: int, tint: Color) -> void:
     age_scale = [0.78, 0.91, 1.0][clampi(age_group, 0, 2)]
     shirt_color = tint
 
-func set_appearance(age_group: int, tint: Color, secondary_tint: Color = Color("#25354a"), skin_tone: int = 1, hair_style: int = 0, body_variant: int = 0) -> void:
+func set_appearance(age_group: int, tint: Color, secondary_tint: Color = Color("#25354a"), skin_tone: int = 1, hair_style: int = 0, body_variant: int = 0, face_variant: int = 0) -> void:
     age_scale = [0.78, 0.91, 1.0][clampi(age_group, 0, 2)]
     shirt_color = tint
     secondary_color = secondary_tint
     skin_tone_index = clampi(skin_tone, 0, 3)
     body_variant_index = clampi(body_variant, 0, RIGGED_BODY_FILES.size() - 1)
+    face_variant_index = maxi(0, face_variant)
     skin_color = [Color("#d9a47d"), Color("#b97c56"), Color("#986044"), Color("#704832")][skin_tone_index]
     hair_style_index = clampi(hair_style, 0, 2)
     scale = Vector3.ONE * age_scale
@@ -115,12 +134,14 @@ func set_appearance(age_group: int, tint: Color, secondary_tint: Color = Color("
             rigged_model_active = false
             rigged_animation_player = null
             rigged_skeleton = null
+            current_head_variant_path = ""
             if not _load_rigged_body():
-                push_warning("TARKAM SORE: model karakter gagal dimuat; tidak memakai kepala atau tubuh prosedural.")
+                push_warning("TARKAM SORE: model karakter gagal dimuat; kepala/tubuh tidak diganti dengan geometri prosedural.")
         else:
             rigged_body.scale = Vector3.ONE
     if rigged_model_active:
         _apply_rigged_appearance()
+        _apply_quaternius_head_variant(face_variant_index)
     if torso != null:
         torso.material_override = TarkamCharacterMaterials.fabric(shirt_color, 0)
     if shorts != null:
@@ -321,17 +342,19 @@ func _kinemiq_source_mapping() -> Dictionary:
 
 
 func _kinemiq_target_mapping() -> Dictionary:
+    # Quaternius modular humanoid rig. The same named bones/rest pose are
+    # shared by the Beach and Animated Woman body groups.
     return {
-        "Hips": "Hips", "Spine": "Spine", "Chest": "Spine01",
-        "UpperChest": "Spine02", "Neck": "neck", "Head": "Head",
-        "LeftShoulder": "LeftShoulder", "LeftUpperArm": "LeftArm",
-        "LeftLowerArm": "LeftForeArm", "LeftHand": "LeftHand",
-        "RightShoulder": "RightShoulder", "RightUpperArm": "RightArm",
-        "RightLowerArm": "RightForeArm", "RightHand": "RightHand",
-        "LeftUpperLeg": "LeftUpLeg", "LeftLowerLeg": "LeftLeg",
-        "LeftFoot": "LeftFoot", "LeftToes": "LeftToeBase",
-        "RightUpperLeg": "RightUpLeg", "RightLowerLeg": "RightLeg",
-        "RightFoot": "RightFoot", "RightToes": "RightToeBase"
+        "Hips": "Hips", "Spine": "Abdomen", "Chest": "Torso",
+        "UpperChest": "Chest", "Neck": "Neck", "Head": "Head",
+        "LeftShoulder": "Shoulder.L", "LeftUpperArm": "UpperArm.L",
+        "LeftLowerArm": "LowerArm.L", "LeftHand": "Wrist.L",
+        "RightShoulder": "Shoulder.R", "RightUpperArm": "UpperArm.R",
+        "RightLowerArm": "LowerArm.R", "RightHand": "Wrist.R",
+        "LeftUpperLeg": "UpperLeg.L", "LeftLowerLeg": "LowerLeg.L",
+        "LeftFoot": "Foot.L", "LeftToes": "PT.L",
+        "RightUpperLeg": "UpperLeg.R", "RightLowerLeg": "LowerLeg.R",
+        "RightFoot": "Foot.R", "RightToes": "PT.R"
     }
 
 
