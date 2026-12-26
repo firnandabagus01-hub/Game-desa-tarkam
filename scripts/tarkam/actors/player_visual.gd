@@ -1050,7 +1050,7 @@ func _rename_pack05_animation_tracks(player: AnimationPlayer) -> void:
 func _collect_pack05_target_meshes() -> Array[MeshInstance3D]:
     var meshes: Array[MeshInstance3D] = []
     # KinemIQ setup reparents the target Skeleton3D beneath its source
-    # RetargetModifier3D. In the imported man-slim GLB, the skinned body mesh
+    # RetargetModifier3D. In the imported Quaternius GLB, the skinned body mesh
     # is a child of that Skeleton3D, so it is no longer under rigged_body.
     # Collect from the live skeleton or the mesh will never be rebound when
     # switching from KinemIQ to Pack05.
@@ -1123,7 +1123,7 @@ func _play_pack05_action(action_name: String, duration: float, loop_action := fa
         _rename_pack05_animation_tracks(pack05_source_player)
         pack05_source_player.root_node = pack05_source_player.get_path_to(pack05_source_scene)
         pack05_retarget_modifier = RetargetModifier3D.new()
-        pack05_retarget_modifier.name = "Pack05ToManSlimRetarget"
+        pack05_retarget_modifier.name = "Pack05ToQuaterniusRetarget"
         pack05_retarget_modifier.profile = SkeletonProfileHumanoid.new()
         pack05_retarget_modifier.set_position_enabled(false)
         pack05_retarget_modifier.set_rotation_enabled(true)
