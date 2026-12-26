@@ -2,6 +2,7 @@ extends SceneTree
 
 const PLAYER_VISUAL = preload("res://scripts/tarkam/actors/player_visual.gd")
 const ANIMATION_DRIVER = preload("res://scripts/tarkam/actors/animation_driver.gd")
+const SKILL_CONTROLLER = preload("res://scripts/tarkam/gameplay/skill_controller.gd")
 
 func _initialize() -> void:
     call_deferred("_run_tests")
@@ -74,7 +75,20 @@ func _run_tests() -> void:
         return
     driver.free()
 
+    var skill_controller: Variant = SKILL_CONTROLLER.new()
+    skill_controller.active_skill = "roulette"
+    skill_controller.remaining_time = 0.6
+    skill_controller.elapsed_time = 0.3
+    skill_controller.cooldown_time = 1.2
+    skill_controller.ball_action_applied = true
+    skill_controller.reset_state()
+    if not skill_controller.active_skill.is_empty() or skill_controller.remaining_time != 0.0 or skill_controller.elapsed_time != 0.0 or skill_controller.cooldown_time != 0.0 or skill_controller.ball_action_applied:
+        push_error("TEST FAILED: match reset did not clear skill controller state")
+        quit(1)
+        return
+    skill_controller.free()
+
     visual.free()
     skeleton.free()
-    print("PASS: action poses restore base bones; kick curves are bounded; animation state resets.")
+    print("PASS: action poses restore base bones; kick curves are bounded; animation and skill states reset.")
     quit(0)
