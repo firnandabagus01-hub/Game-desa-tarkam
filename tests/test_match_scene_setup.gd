@@ -7,11 +7,17 @@ const PLAYER_PROFILE = preload("res://scripts/tarkam/data/player_profile.gd")
 const MATCH_FLOW = preload("res://scripts/tarkam/gameplay/match_flow_controller.gd")
 
 func _initialize() -> void:
+    create_timer(30.0).timeout.connect(_on_test_timeout)
     call_deferred("_run_contract")
+
+func _on_test_timeout() -> void:
+    push_error("TEST FAILED: match scene contract timed out")
+    quit(1)
 
 func _run_contract() -> void:
     var game: Variant = MAIN_SCENE.instantiate()
     root.add_child(game)
+    print("TRACE: match scene created")
     var menu_manager: Variant = game.get_node_or_null("MenuLayer/MenuManager")
     if menu_manager == null:
         push_error("TEST FAILED: main menu manager is missing")
@@ -37,6 +43,7 @@ func _run_contract() -> void:
         quit(1)
         return
     menu_manager.show_home()
+    print("TRACE: tutorial page rendered")
     var config: Variant = MATCH_CONFIG.new()
     game._on_match_requested(config)
     if not game.transition_overlay.visible:
@@ -46,6 +53,7 @@ func _run_contract() -> void:
         return
     await process_frame
     await process_frame
+    print("TRACE: match preparation completed")
 
     var goalkeeper_index := -1
     var goalkeeper_count := 0
@@ -117,6 +125,7 @@ func _run_contract() -> void:
         return
 
     game._layout_hud()
+    print("TRACE: ball and formation checks passed")
     game.ball_last_touch_home = true
     game._refresh_control_mode(true)
     var attacking_buttons := ["UMPAN", "TEMBAK", "TEROBOS", "SKILL", "LAMBUNG"]
@@ -202,6 +211,7 @@ func _run_contract() -> void:
             quit(1)
             return
 
+    print("TRACE: HUD layout checks passed")
     game.move_axis = Vector2(0.8, -0.6)
     game.sprinting = true
     game.pressure_mode = true
@@ -223,6 +233,7 @@ func _run_contract() -> void:
         quit(1)
         return
 
+    print("TRACE: Android pause/back checks passed")
     game.match_flow.elapsed_seconds = float(game.match_flow.half_duration_minutes) * 60.0
     game.match_flow._process(0.01)
     if game.match_flow.phase != MATCH_FLOW.Phase.HALF_TIME:
@@ -232,6 +243,7 @@ func _run_contract() -> void:
         return
     var first_half_home_z: float = goalkeeper_entry["home"].z
     game.match_flow.begin_second_half()
+    print("TRACE: halftime transition invoked")
     if game.home_attack_sign != 1.0 or absf(goalkeeper_entry["home"].z + first_half_home_z) > 0.01:
         push_error("TEST FAILED: second half did not switch attacking ends and formation")
         game.free()
