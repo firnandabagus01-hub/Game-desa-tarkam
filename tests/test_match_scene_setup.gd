@@ -31,6 +31,8 @@ func _run_contract() -> void:
     menu_manager.team = team
     var config: Variant = MATCH_CONFIG.new()
     game._on_match_requested(config)
+    await process_frame
+    await process_frame
 
     var goalkeeper_index := -1
     var goalkeeper_count := 0
