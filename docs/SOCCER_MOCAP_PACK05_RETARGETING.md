@@ -1,6 +1,6 @@
 # Soccer Mocap Pack 05 — Godot Retargeting Plan
 
-Status: integration design; the seven selected FBX clips have not yet been imported into the project. Do not mark the mocap integration complete until the runtime importer test passes.
+Status: seven selected FBX clips passed the earlier Godot 4.4.1 import/retarget CI work. The private source pack remains outside the public repository; the manual Android export workflow now stages only the seven approved clips temporarily. Final APK packaging and Android visual acceptance remain pending.
 
 ## Source clips selected
 
@@ -53,7 +53,7 @@ RetargetModifier3D transfers the parent Skeleton3D pose to child skeletons in mo
 
 ## Current status
 
-The existing gameplay routing selects the intended action clip names, but those clips are not yet imported into the project's active AnimationPlayer. The existing KinemIQAnimationConverter is explicitly for tracks on the same source rig and must not be used as a cross-skeleton FBX converter. This document records the safe next implementation path; it is not evidence that the FBX animations are integrated.
+The gameplay routing now selects the intended Pack 05 clip names through a separate Manny-to-player retarget chain while keeping KinemIQ as the locomotion source. The selected FBX source files are supplied only to authorized CI from the private intake repository; the Android export workflow stages the seven approved files under `assets/_ci_mocap_pack05` for the build and removes them from the runner after export. The raw source pack is never committed to the public game repository. The APK has not yet been rebuilt with this staging step, so do not claim packaged runtime availability until the final manual export and on-device review.
 
 
 ## Runtime source switching refinement
@@ -76,4 +76,4 @@ A SkeletonProfileHumanoid describes the common profile; a BoneMap maps each prof
 
 ## Blocked implementation inputs
 
-The seven FBX source files are not currently available as a retrievable repository or Library attachment in this working session. Do not add placeholder FBX files, claim they are imported, or commit a runtime path that cannot resolve. A real importer/retarget test requires the actual licensed source files to be supplied to an authorized private CI job or otherwise made available to the Godot 4.4.1 importer. Never publish the raw source pack as a standalone public repository asset.
+The seven FBX source files are intentionally not tracked in the public repository. Authorized CI retrieves the private archive through `MOCAP_INTAKE_READ_TOKEN`, verifies the seven expected binary FBX entries, and stages them only for import/build. Never add placeholder FBX files, expose the private token, or publish the raw source pack as a standalone public repository asset.
