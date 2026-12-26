@@ -363,7 +363,11 @@ func _build_visual_theme() -> Theme:
     var normal := _style_box(Color("#172631"), Color("#49616a"), 12)
     var hover := _style_box(Color("#29434b"), Color("#ffb347"), 12)
     var pressed := _style_box(Color("#a94332"), Color("#ffd08b"), 12)
-    var panel := _style_box(Color("#101c25"), Color("#d85b35"), 16)
+    # Use a restrained translucent glass surface instead of the old hard,
+    # orange-outlined card treatment that made every menu page feel boxed in.
+    var panel := _style_box(Color(0.045, 0.075, 0.085, 0.38), Color(1.0, 0.82, 0.62, 0.10), 26)
+    panel.set_border_width_all(0)
+    panel.shadow_size = 2
     ui_theme.set_stylebox("normal", "Button", normal)
     ui_theme.set_stylebox("hover", "Button", hover)
     ui_theme.set_stylebox("pressed", "Button", pressed)
@@ -389,14 +393,14 @@ func _style_box(fill: Color, edge: Color, radius: int) -> StyleBoxFlat:
     var style := StyleBoxFlat.new()
     style.bg_color = fill
     style.border_color = edge
-    style.set_border_width_all(2)
-    style.set_corner_radius_all(radius)
+    style.set_border_width_all(1)
+    style.set_corner_radius_all(maxi(radius, 16))
     style.content_margin_left = 14
     style.content_margin_right = 14
     style.content_margin_top = 9
     style.content_margin_bottom = 9
     style.shadow_color = Color(0, 0, 0, 0.28)
-    style.shadow_size = 5
+    style.shadow_size = 3
     return style
 
 func _clear_page() -> void:
