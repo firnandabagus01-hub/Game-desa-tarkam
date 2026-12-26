@@ -918,6 +918,13 @@ func _run_contract() -> void:
     # a ball from behind or from a wide lateral position toward the player.
     game.player.global_rotation = Vector3.ZERO
     game.player.velocity = Vector3(0.0, 0.0, -4.0)
+    # The preceding full-match lifecycle scenarios may leave a skill/contact
+    # guard active. Clear transient action state so this physics contract tests
+    # the dribble lane and impulse in isolation.
+    game.pending_ball_contact_time = 0.0
+    game.pending_ball_impulse = Vector3.ZERO
+    game.player_skills.active_skill = ""
+    game.player_skills.cooldown_time = 0.0
     game.ball.linear_velocity = Vector3.ZERO
     game.ball.angular_velocity = Vector3.ZERO
     game.dribble_touch_time = 0.0
