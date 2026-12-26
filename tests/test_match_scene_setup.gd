@@ -521,14 +521,22 @@ func _run_contract() -> void:
         return
     var sprint_center: Vector2 = game.hud_buttons["SPRINT"].get_global_rect().get_center()
     _send_touch(sprint_center, 41, true)
-    if not game.sprint_button_down or not game.sprinting or game.move_axis.y >= -0.99:
-        push_error("TEST FAILED: SPRINT touch did not work concurrently with joystick touch")
+    var press_center: Vector2 = game.hud_buttons["PRESS"].get_global_rect().get_center()
+    _send_touch(press_center, 42, true)
+    if not game.sprint_button_down or not game.pressure_mode or not game.sprinting or game.move_axis.y >= -0.99:
+        push_error("TEST FAILED: joystick, SPRINT and PRESS did not stay active across three touch pointers")
         game.free()
         quit(1)
         return
     _send_touch(sprint_center, 41, false)
-    if game.sprint_button_down or game.sprinting or game.move_axis.y >= -0.99:
-        push_error("TEST FAILED: SPRINT release incorrectly cleared joystick movement or remained held")
+    if game.sprint_button_down or not game.pressure_mode or not game.sprinting or game.move_axis.y >= -0.99:
+        push_error("TEST FAILED: releasing SPRINT incorrectly released still-held PRESS or joystick")
+        game.free()
+        quit(1)
+        return
+    _send_touch(press_center, 42, false)
+    if game.pressure_mode or game.sprinting or game.move_axis.y >= -0.99:
+        push_error("TEST FAILED: PRESS release did not preserve only joystick movement")
         game.free()
         quit(1)
         return
