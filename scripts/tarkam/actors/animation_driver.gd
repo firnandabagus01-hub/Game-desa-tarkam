@@ -47,6 +47,23 @@ func play_action(action: Motion, duration := 0.4):
     action_duration = maxf(duration, 0.05)
     action_time = 0.0
 
+func reset_motion() -> void:
+    motion = Motion.IDLE
+    action_motion = Motion.IDLE
+    movement_speed = 0.0
+    action_time = 0.0
+    action_duration = 0.35
+    blend_amount = 0.0
+    if is_instance_valid(visual):
+        if visual.has_method("set_action_pose"):
+            visual.call("set_action_pose", -1, 0.0)
+        if visual.has_method("set_skill_pose"):
+            visual.call("set_skill_pose", 0, 0.0)
+        if visual.has_method("set_locomotion"):
+            visual.call("set_locomotion", 0.0)
+        if visual.has_method("set_motion_intensity"):
+            visual.call("set_motion_intensity", 0.0)
+
 func play_skill(skill_id: String, duration: float) -> void:
     var variants := {
         "step_over": 0, "body_feint": 1, "roulette": 2,
