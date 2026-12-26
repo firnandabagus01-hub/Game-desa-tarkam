@@ -1548,12 +1548,12 @@ func _process_rigged_pose() -> void:
         if walk_amount <= 0.02:
             return
         var lateral_pose := movement_lateral * walk_amount
-        _set_rigged_bone_pose("leftupleg", Vector3.BACK, -lateral_pose * 0.12)
-        _set_rigged_bone_pose("rightupleg", Vector3.BACK, lateral_pose * 0.12)
-        _set_rigged_bone_pose("leftleg", Vector3.RIGHT, absf(lateral_pose) * 0.05)
-        _set_rigged_bone_pose("rightleg", Vector3.RIGHT, absf(lateral_pose) * 0.05)
-        _set_rigged_bone_pose("leftarm", Vector3.BACK, lateral_pose * 0.06)
-        _set_rigged_bone_pose("rightarm", Vector3.BACK, -lateral_pose * 0.06)
+        _set_rigged_bone_pose("LeftUpperLeg", Vector3.BACK, -lateral_pose * 0.12)
+        _set_rigged_bone_pose("RightUpperLeg", Vector3.BACK, lateral_pose * 0.12)
+        _set_rigged_bone_pose("LeftLowerLeg", Vector3.RIGHT, absf(lateral_pose) * 0.05)
+        _set_rigged_bone_pose("RightLowerLeg", Vector3.RIGHT, absf(lateral_pose) * 0.05)
+        _set_rigged_bone_pose("LeftUpperArm", Vector3.BACK, lateral_pose * 0.06)
+        _set_rigged_bone_pose("RightUpperArm", Vector3.BACK, -lateral_pose * 0.06)
         _set_rigged_bone_pose("spine01", Vector3.UP, lateral_pose * 0.055)
         return
     if action_blend <= 0.0:
