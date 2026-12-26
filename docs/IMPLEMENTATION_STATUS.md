@@ -121,3 +121,9 @@ Do not mark the game complete based only on source changes or a successful GitHu
 - Pose aksi humanoid sekarang menyimpan rotasi dasar tulang saat aksi dimulai, menerapkan offset dari pose dasar tersebut, lalu memulihkan pose dasar saat aksi selesai.
 - Perubahan mencegah offset rotasi tendangan/aksi terakumulasi dari frame ke frame ketika klip GLB sedang dijeda pada pose Idle.
 - Tetap perlu pemeriksaan visual Android; validasi headless tidak dapat menilai kontak kaki-bola atau kualitas pose.
+
+
+## Regression test animasi humanoid — 2026-12-26
+
+- Ditambahkan tes otomatis untuk memastikan rotasi tulang kembali ke pose dasar setelah aksi berakhir dan kurva fase tendangan memiliki titik awal/akhir nol serta puncak yang benar.
+- Workflow Godot menjalankan tes ini setelah tes SaveManager. Hasil tes pada commit baru menunggu CI.
