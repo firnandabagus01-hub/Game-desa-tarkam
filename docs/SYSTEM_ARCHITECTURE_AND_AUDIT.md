@@ -19,7 +19,7 @@ Dokumen ini menjadi sumber acuan arsitektur dan pemeriksaan. Status tidak boleh 
 | 1 | Menu utama | Navigasi berfungsi; mulai hanya jika roster valid; kembali dari laga aman. | `MenuManager`, `main.tscn`. | Terintegrasi; navigasi sentuh dan layout perangkat perlu uji Android. |
 | 2 | Transisi/loading | Menunjukkan status persiapan, mencegah input ganda, tidak pernah menyisakan layar hitam. | Belum ditemukan layar loading/transisi khusus; arena dibuat sejak startup. | BELUM ADA; perlu dirancang. |
 | 3 | Profil dan simpanan | Data tim/pemain valid, tersimpan atomik, dapat dibaca kembali tanpa tertukar. | `SaveManager`, `TeamData`, `PlayerProfile`. | Tes simpan bernama tersedia; validasi data rusak dan round-trip roster perlu diperluas. |
-| 4 | Pembentukan tim | 5 pemain tiap sisi, 1 kiper + 4 outfield; formasi tidak ditimpa spawn lama. | `main.gd.make_teams()` dan `_apply_team_appearance()`. | Ada bug spawn pemain kelima yang diperbaiki pada commit audit ini; perlu regression test. |
+| 4 | Pembentukan tim | 5 pemain tiap sisi, 1 kiper + 4 outfield; formasi tidak ditimpa spawn lama. | `main.gd.make_teams()` dan `_apply_team_appearance()`. | Roster kini divalidasi (5 pemain, nomor unik, tepat 1 kiper); slot kiper mengikuti profil walau urutan roster berubah; perlu regression test. |
 | 5 | Karakter 3D | Semua profil menampilkan model konsisten, proporsi dan identitas cocok. | `player_visual.gd`, satu GLB humanoid tersedia; fallback prosedural. | Parsial; satu GLB generik, variasi tubuh/sepatu/slot material masih belum setara target. |
 | 6 | Rig/animasi | Locomotion dan aksi saling sinkron; pose kembali normal; tidak melayang/jatuh permanen. | `AnimationDriver` + `PlayerVisual`; GLB Walk/Run, idle dan aksi prosedural. | Tes tulang/kurva ada; animasi final, foot contact, fall/recover visual perlu verifikasi. |
 | 7 | Kontrol pemain | Joystick lokal, deadzone, batas diagonal, reset saat lepas, gerak kamera-relatif. | `virtual_joystick.gd`, `_physics_process()`. | Regression test joystick tersedia; sentuhan multi-finger dan feel Android belum terbukti. |
@@ -45,7 +45,8 @@ Dokumen ini menjadi sumber acuan arsitektur dan pemeriksaan. Status tidak boleh 
 4. Tombol GANTI tetap tersedia di kedua mode penguasaan dan ditempatkan terpisah.
 5. Arah serang kedua tim sekarang bertukar saat babak kedua; tembakan, operan, AI, kiper, clearance, gol, restart, dan posisi pengambil restart mengikuti arah serang aktif.
 6. Reset kick-off/rematch/menu kini membersihkan status jatuh, skill aktif/cooldown, pose animasi, cooldown tekel/kiper/AI, dan kontak bola tertunda.
-7. Penerapan skala visual umur yang berulang pada child GLB telah dikoreksi agar hanya root visual yang diskalakan.
+7. Editor roster kini mewajibkan tepat satu kiper saat mulai laga, menolak nomor punggung ganda, mengizinkan perpindahan kiper bertahap, dan menempatkan profil GK di slot kiper meskipun urutan roster berubah.
+8. Penerapan skala visual umur yang berulang pada child GLB telah dikoreksi agar hanya root visual yang diskalakan.
 
 ## Bug/pekerjaan terbuka yang diketahui
 
