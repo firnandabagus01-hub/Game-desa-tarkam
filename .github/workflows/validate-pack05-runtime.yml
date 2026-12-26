@@ -1,0 +1,92 @@
+name: Pack05 Runtime Retarget Integration
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/validate-pack05-runtime.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pack05-runtime-integration
+  cancel-in-progress: false
+
+jobs:
+  runtime-retarget:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout integration branch
+        uses: actions/checkout@v4
+        with:
+          ref: feat/pack05-runtime-retarget
+
+      - name: Download private mocap source
+        env:
+          GH_TOKEN: ${{ secrets.MOCAP_INTAKE_READ_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "${GH_TOKEN:-}" || { echo "::error::Missing read-only private-repo secret"; exit 1; }
+          curl --fail --location --silent --show-error \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github.raw+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/repos/firnandabagus01-hub/tarkam-mocap-intake/contents/Tarkam-Soccer-Mocap-Evaluation.zip" \
+            --output "${RUNNER_TEMP}/Tarkam-Soccer-Mocap-Evaluation.zip"
+          unset GH_TOKEN
+
+      - name: Extract only approved FBX clips
+        run: |
+          set -euo pipefail
+          mkdir -p assets/_ci_mocap_pack05
+          python3 - <<'PY'
+          import zipfile, os
+          wanted = {
+            "01_Dribble_01_ue5.fbx", "02_Dribble_02_ue5.fbx",
+            "08_Side_Foot_Kick_ue5.fbx", "09_Power_Kick_ue5.fbx",
+            "15_Goalkeeper_Save_01_ue5.fbx", "18_Defending_01_ue5.fbx",
+            "19_Defending_02_ue5.fbx"
+          }
+          archive = zipfile.ZipFile(os.path.join(os.environ["RUNNER_TEMP"], "Tarkam-Soccer-Mocap-Evaluation.zip"))
+          found = {}
+          for name in archive.namelist():
+            base = name.rsplit("/", 1)[-1]
+            if base in wanted and not name.endswith("/"):
+              found.setdefault(base, []).append(name)
+          if set(found) != wanted or any(len(items) != 1 for items in found.values()):
+            raise SystemExit("Required FBX files are missing or ambiguous")
+          for base in sorted(wanted):
+            data = archive.read(found[base][0])
+            if not data.startswith(b"Kaydara FBX Binary"):
+              raise SystemExit("Invalid FBX: " + base)
+            with open("assets/_ci_mocap_pack05/" + base, "wb") as output:
+              output.write(data)
+          PY
+
+      - name: Install Godot 4.4.1
+        uses: chickensoft-games/setup-godot@v1
+        with:
+          version: 4.4.1
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import project resources
+        run: |
+          set -o pipefail
+          godot --headless --audio-driver Dummy --editor --path . --import 2>&1 | tee "${RUNNER_TEMP}/pack05-import.log"
+          if grep -E "SCRIPT ERROR:|ERROR: Failed to load script" "${RUNNER_TEMP}/pack05-import.log"; then exit 1; fi
+
+      - name: Run live Pack05 to man-slim retarget test
+        run: |
+          set -o pipefail
+          godot --headless --audio-driver Dummy --path . --script tests/test_pack05_runtime_retarget.gd 2>&1 | tee "${RUNNER_TEMP}/pack05-runtime.log"
+          grep -F "PACK05 RUNTIME PASS: all seven clips retargeted onto man-slim and restored the KinemIQ locomotion source" "${RUNNER_TEMP}/pack05-runtime.log"
+
+      - name: Remove private source assets
+        if: always()
+        run: |
+          rm -rf assets/_ci_mocap_pack05
+          rm -f "${RUNNER_TEMP}/Tarkam-Soccer-Mocap-Evaluation.zip"
