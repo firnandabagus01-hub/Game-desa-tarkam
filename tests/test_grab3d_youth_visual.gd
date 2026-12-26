@@ -1,7 +1,7 @@
 extends SceneTree
 
 const VISUAL_SCRIPT = preload("res://scripts/tarkam/actors/player_visual.gd")
-const BODY_VARIANTS := [2, 3, 4, 5]
+const BODY_VARIANTS := [2]
 const REQUIRED_HUMANOID_BONES := [
     "Hips", "Spine", "Chest", "UpperChest", "Neck", "Head",
     "LeftUpperArm", "RightUpperArm", "LeftUpperLeg", "RightUpperLeg",
