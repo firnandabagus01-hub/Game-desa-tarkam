@@ -111,6 +111,20 @@ func _run_contract() -> void:
         game.free()
         quit(1)
         return
+    for entry in game.home_team:
+        var home_actor: CharacterBody3D = entry["node"]
+        if home_actor != game.restart_taker and home_actor.global_position.distance_to(entry["home"]) > 0.01:
+            push_error("TEST FAILED: home player spawn does not match selected formation")
+            game.free()
+            quit(1)
+            return
+    for entry in game.away_team:
+        var away_actor: CharacterBody3D = entry["node"]
+        if away_actor.global_position.distance_to(entry["home"]) > 0.01:
+            push_error("TEST FAILED: away player spawn does not match opponent formation")
+            game.free()
+            quit(1)
+            return
 
     if not game.ball.contact_monitor or game.ball.max_contacts_reported < 1:
         push_error("TEST FAILED: ball contact monitoring is not enabled")
