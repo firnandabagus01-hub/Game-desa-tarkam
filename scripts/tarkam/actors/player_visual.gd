@@ -314,11 +314,11 @@ uniform float material_metallic : hint_range(0.0, 1.0) = 0.0;
 
 void fragment() {
     vec4 texel = texture(base_color_texture, UV);
-    vec3 source_color = texel.rgb;
-    float brightest = max(source_color.r, max(source_color.g, source_color.b));
-    float darkest = min(source_color.r, min(source_color.g, source_color.b));
+    vec3 atlas_rgb = texel.rgb;
+    float brightest = max(atlas_rgb.r, max(atlas_rgb.g, atlas_rgb.b));
+    float darkest = min(atlas_rgb.r, min(atlas_rgb.g, atlas_rgb.b));
     float saturation = (brightest - darkest) / max(brightest, 0.001);
-    float luminance = dot(source_color, vec3(0.2126, 0.7152, 0.0722));
+    float luminance = dot(atlas_rgb, vec3(0.2126, 0.7152, 0.0722));
 
     // The source atlas uses warm/saturated colors for skin and brown hair,
     // dark low-luminance colors for shorts, and neutral mid-light gray for shirts.
@@ -328,7 +328,7 @@ void fragment() {
     float shirt_mask = clamp(neutral_fabric * shirt_value, 0.0, 1.0);
 
     vec3 shaded_team_color = team_color.rgb * (0.50 + luminance * 0.95);
-    ALBEDO = mix(source_color, shaded_team_color, shirt_mask);
+    ALBEDO = mix(atlas_rgb, shaded_team_color, shirt_mask);
     ALPHA = texel.a;
     ROUGHNESS = material_roughness;
     METALLIC = material_metallic;
