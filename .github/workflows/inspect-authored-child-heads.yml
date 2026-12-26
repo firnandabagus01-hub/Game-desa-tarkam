@@ -31,6 +31,8 @@ jobs:
             [young-boy-character.glb]="https://mint.gg/free-3d-models/download/young-boy-character.glb"
             [teenage-boy-character.glb]="https://mint.gg/free-3d-models/download/teenage-boy-character.glb"
             [teenage-girl-character.glb]="https://mint.gg/free-3d-models/download/teenage-girl-character.glb"
+            [teenage-boy-head.glb]="https://mint.gg/free-3d-models/download/teenage-boy-head.glb"
+            [teenage-girl-head.glb]="https://mint.gg/free-3d-models/download/teenage-girl-head.glb"
           )
           for file in "${!urls[@]}"; do
             curl --fail --location --retry 3 --silent --show-error "${urls[$file]}" -o "assets/_ci_child_models/$file"
@@ -60,7 +62,7 @@ jobs:
         run: |
           set -o pipefail
           xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --rendering-driver opengl3 --rendering-method gl_compatibility --audio-driver Dummy --path . --script tests/test_authored_child_models.gd 2>&1 | tee "${RUNNER_TEMP}/child-head-test.log"
-          grep -F "AUTHORED CHILD MODEL PASS: all six CC0 face-and-hair source GLBs imported into Godot 4.4.1." "${RUNNER_TEMP}/child-head-test.log"
+          grep -F "AUTHORED CHILD MODEL PASS: all eight CC0 face-and-hair source GLBs imported into Godot 4.4.1." "${RUNNER_TEMP}/child-head-test.log"
 
       - name: Upload geometry report
         uses: actions/upload-artifact@v4
