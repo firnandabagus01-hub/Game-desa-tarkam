@@ -43,6 +43,8 @@ var rigged_animation_name := ""
 var rigged_action_paused_locomotion := false
 var rigged_base_position := Vector3.ZERO
 var rigged_base_rotation := Vector3.ZERO
+var rigged_ground_offset := 0.0
+var rigged_ground_aligned := false
 var rigged_idle_breathing := true
 var rigged_idle_phase := 0.0
 var rigged_gait_phase := 0.0
@@ -260,6 +262,8 @@ func _load_rigged_body() -> bool:
     rigged_body.rotation.y = PI
     rigged_base_position = rigged_body.position
     rigged_base_rotation = rigged_body.rotation
+    rigged_ground_offset = 0.0
+    rigged_ground_aligned = false
     rigged_idle_breathing = true
     rigged_idle_phase = 0.0
     rigged_body.scale = Vector3.ONE
@@ -270,6 +274,8 @@ func _load_rigged_body() -> bool:
     if rigged_skeleton != null and _setup_kinemiq_retarget():
         rigged_animation_player = _find_animation_player(kinemiq_source_scene)
         call_deferred("_finalize_kinemiq_initialization")
+    else:
+        call_deferred("_align_rigged_body_to_ground")
     _cache_rigged_skeleton()
     rigged_model_active = true
     rigged_animation_name = ""
@@ -520,7 +526,46 @@ func _finalize_kinemiq_initialization() -> void:
         return
     kinemiq_source_skeleton.force_update_all_bone_transforms()
     rigged_skeleton.force_update_all_bone_transforms()
+    _align_rigged_body_to_ground()
     _hold_rigged_idle_pose()
+
+
+func _align_rigged_body_to_ground() -> void:
+    if rigged_ground_aligned or not is_instance_valid(rigged_body):
+        return
+
+    var meshes: Array[MeshInstance3D] = []
+    _collect_rigged_meshes(rigged_body, meshes)
+    var body_inverse := rigged_body.global_transform.affine_inverse()
+    var lowest_y := INF
+    var found_bounds := false
+
+    # Imported GLB roots are not guaranteed to sit at the feet. Measure the
+    # visible skinned mesh bounds in the body-root coordinate space and offset
+    # the visual once so the soles meet the CharacterBody3D ground plane.
+    for mesh in meshes:
+        if not is_instance_valid(mesh) or mesh.mesh == null:
+            continue
+        var bounds := mesh.get_aabb()
+        if bounds.size.length_squared() <= 0.000001:
+            continue
+        var mesh_to_body := body_inverse * mesh.global_transform
+        for x in [bounds.position.x, bounds.end.x]:
+            for y in [bounds.position.y, bounds.end.y]:
+                for z in [bounds.position.z, bounds.end.z]:
+                    var point_in_body: Vector3 = mesh_to_body * Vector3(x, y, z)
+                    lowest_y = minf(lowest_y, point_in_body.y)
+                    found_bounds = true
+
+    if not found_bounds or not is_finite(lowest_y):
+        push_warning("TARKAM SORE: batas bawah mesh humanoid tidak dapat dihitung; offset model tidak diubah.")
+        return
+
+    rigged_ground_offset = -lowest_y
+    rigged_body.position.y += rigged_ground_offset
+    rigged_base_position = rigged_body.position
+    rigged_ground_aligned = true
+    print("TARKAM SORE: humanoid ground alignment offset=", rigged_ground_offset)
 
 
 func _clear_kinemiq_retarget() -> void:
