@@ -80,6 +80,15 @@ jobs:
             exit 1
           fi
 
+      - name: Run KinemIQ GLB import regression tests
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script tests/test_kinemiq_import.gd 2>&1 | tee /tmp/godot-kinemiq-import.log
+          if ! grep -F "PASS: KinemIQ mannequin and all six animation GLBs imported." /tmp/godot-kinemiq-import.log; then
+            exit 1
+          fi
+
       - name: Run match flow lifecycle regression tests
         shell: bash
         run: |
