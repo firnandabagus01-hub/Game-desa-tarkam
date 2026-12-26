@@ -1143,7 +1143,10 @@ func set_locomotion(speed: float, requested_state: String = "") -> void:
     var reference_speed := 4.0
     match state:
         "dribble":
-            candidates = PackedStringArray(["Dribble", "Run", "Jog", "Walk"])
+            # Prefer authored Soccer Mocap Pack 05 clips when they have been
+            # imported into this AnimationPlayer. Existing KinemIQ locomotion
+            # remains the safe fallback until the external FBX retarget is ready.
+            candidates = PackedStringArray(["Dribble_01", "Dribble_02", "Dribble", "Run", "Jog", "Walk"])
             reference_speed = 3.8
         "sprint":
             candidates = PackedStringArray(["Sprint", "Run", "Jog"])
