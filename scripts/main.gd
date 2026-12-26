@@ -1572,14 +1572,11 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
             var clearance_direction := Vector3(0, 0, home_attack_sign if is_home_team else -home_attack_sign)
             var side_pressure := signf(bot.global_position.x - ball.global_position.x) * 0.18
             clearance_direction.x = side_pressure
-            ball.apply_central_impulse(clearance_direction.normalized() * 3.2 + Vector3.UP * 0.28)
-            bot.velocity.x -= clearance_direction.x * 1.0
-            bot.velocity.z += clearance_direction.z * 0.65
-            ai_tackle_cooldowns[bot_id] = 1.15
-            var tackle_animation := bot.get_node_or_null("AnimationDriver")
-            if tackle_animation != null and tackle_animation.has_method("play_action"):
-                tackle_animation.play_action(TarkamAnimationDriver.Motion.TACKLE, 0.42)
-            ball_last_touch_home = is_home_team
+            var tackle_impulse := clearance_direction.normalized() * 3.2 + Vector3.UP * 0.28
+            if _queue_ai_contact(bot, tackle_impulse, TarkamAnimationDriver.Motion.TACKLE, 0.42, 0.16, is_home_team):
+                bot.velocity.x -= clearance_direction.x * 1.0
+                bot.velocity.z += clearance_direction.z * 0.65
+                ai_tackle_cooldowns[bot_id] = 1.15
         var kick_cooldown := maxf(0.0, float(ai_kick_cooldowns.get(bot_id, 0.0)) - delta)
         ai_kick_cooldowns[bot_id] = kick_cooldown
         if bot == closest and kick_cooldown <= 0.0 and bot.global_position.distance_to(ball.global_position) < 1.45 and ball.linear_velocity.length() < 2.0:
@@ -1623,12 +1620,12 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
             attack_direction.y = 0
             if attack_direction.length_squared() > 0.01:
                 var kick_power := 5.2 if is_pass else (5.0 if is_home_team else 5.5)
-                ball.apply_central_impulse(attack_direction.normalized() * kick_power + Vector3.UP * (0.65 if is_pass else 1.0))
-                var bot_animation := bot.get_node_or_null("AnimationDriver")
-                if bot_animation != null and bot_animation.has_method("play_action"):
-                    bot_animation.play_action(TarkamAnimationDriver.Motion.PASS if is_pass else TarkamAnimationDriver.Motion.SHOOT, 0.48 if is_pass else 0.62)
-                ball_last_touch_home = is_home_team
-                ai_kick_cooldowns[bot_id] = 0.9
+                var kick_action := TarkamAnimationDriver.Motion.PASS if is_pass else TarkamAnimationDriver.Motion.SHOOT
+                var kick_duration := 0.48 if is_pass else 0.62
+                var kick_contact_time := 0.20 if is_pass else 0.24
+                var kick_impulse := attack_direction.normalized() * kick_power + Vector3.UP * (0.65 if is_pass else 1.0)
+                if _queue_ai_contact(bot, kick_impulse, kick_action, kick_duration, kick_contact_time, is_home_team):
+                    ai_kick_cooldowns[bot_id] = 0.9
         # Route AI locomotion through its AnimationDriver as well as player actions.
         # Directly calling BodyVisual.set_locomotion() was overwritten on the next
         # AnimationDriver frame, whose cached movement_speed remained zero.
@@ -2087,6 +2084,7 @@ func _return_to_menu() -> void:
     pending_ball_contact_actor_id = 0
     pending_ball_contact_action = TarkamAnimationDriver.Motion.PASS
     pending_ball_contact_marker_fired = false
+    pending_ai_contacts.clear()
     if is_instance_valid(ball):
         ball.freeze = false
         ball.linear_velocity = Vector3.ZERO
@@ -2246,6 +2244,7 @@ func _physics_process(_delta):
     if player.is_on_floor() and player.global_position.y < 0.02:
         player.global_position.y = 0.02
     _resolve_ball_contact(_delta)
+    _resolve_pending_ai_contacts(_delta)
     _update_dribble(_delta)
     _try_player_header()
     _refresh_control_mode()
