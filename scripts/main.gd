@@ -643,6 +643,9 @@ func _clear_control_holds() -> void:
     pressure_mode = false
     sprint_button_down = false
     sprinting = false
+    move_axis = Vector2.ZERO
+    if is_instance_valid(joystick) and joystick.has_method("cancel_touch"):
+        joystick.call("cancel_touch")
 
 func _on_pressure_down() -> void:
     pressure_mode = true
@@ -965,7 +968,7 @@ func _input(event: InputEvent) -> void:
     if event is InputEventScreenTouch:
         var viewport_size := get_viewport().get_visible_rect().size
         # Keep the lower action-pad zone reserved for buttons; camera orbit uses the open upper-right area.
-        if event.pressed and event.position.x > viewport_size.x * 0.48 and event.position.y < viewport_size.y * 0.62:
+        if event.pressed and camera_touch_index == -1 and event.position.x > viewport_size.x * 0.48 and event.position.y < viewport_size.y * 0.62:
             camera_dragging = true
             camera_touch_index = event.index
             camera_last_pointer = event.position
