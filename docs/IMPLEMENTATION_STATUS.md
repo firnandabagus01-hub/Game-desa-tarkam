@@ -208,7 +208,7 @@ Development continues on branch feat/player-motion-and-head-integration, based o
 - Controlled-player movement now uses smoother horizontal acceleration, stronger braking, explicit reversal response, and a lower speed cap while carrying the ball. Camera-relative controls and pressure assistance remain intact.
 - AI movement now uses smoother acceleration/deceleration, stronger reversal response, improved turning, and a chase sprint for the selected ball chaser at longer distances.
 - AnimationDriver now passes measured horizontal velocity, facing direction, sprint intent, and possession state to the visual layer. Possession selects the authored dribble loop ahead of generic sprint when the player is carrying the ball.
-- Rigged and procedural visuals receive a counter-lean while turning; stride cadence and amplitude respond to sprint/dribble context.
+- Rigged and procedural visuals receive a counter-lean while turning; stride cadence and amplitude respond to sprint/dribble context. A mirrored left/right lateral footwork offset is now applied to the legs, arms, and torso; the new direction-context regression is pending.
 - Latest targeted workflow 51997031163 passed: project import/script parsing, possession locomotion, turning context, walk/run hysteresis, acceleration, braking, reversal, and contact synchronization across controlled-player pass/tackle, AI shot/tackle, and goalkeeper dive/save.
 - Player pass, through/lofted pass, clearance, and charged shot use one-shot action-timeline contact events. AI kicks, AI tackles, goalkeeper saves, and controlled-player tackles now use the same event-driven path. Ball impulses and opponent knockback are applied on the physics tick after the marker, with a short timer fallback if the marker cannot arrive.
 - Contact markers are currently timed points on the AnimationDriver action timeline, not authored keyframes embedded in the source clips. They are synchronized and regression-tested, but can still be refined against actual clip poses.
@@ -233,7 +233,7 @@ Development continues on branch feat/player-motion-and-head-integration, based o
 
 1. Finish the latest targeted CI run for the player and AI movement changes.
 2. Review the head-candidate topology and rendered previews; reject fragmented or unsafe cuts and retain the original face/hair mesh.
-3. Finish the remaining authored movement/action gaps only with compatible free clips: directional planted turns/strafe, complete tackle recovery, and goalkeeper catch/parry/get-up. The nine skills now have distinct procedural pose arcs and physics-synchronized ball contact, but replacing them with dedicated football mocap remains open. Do not fake missing actions with generic combat poses.
+3. Finish the remaining movement/action gaps: true planted-foot turns/strafe and backward locomotion, complete tackle recovery, and goalkeeper catch/parry/get-up. The new lateral footwork offsets are not full inverse-kinematics foot locking. The nine skills have distinct procedural pose arcs and physics-synchronized ball contact, but replacing them with dedicated football mocap remains open. Do not fake missing actions with generic combat poses.
 4. Validate the final packaged animations and character visuals on the target Android device. Headless CI does not establish foot planting, ball contact, visual quality, frame pacing, or device performance.
 
 Previously passed PACK05, KinemIQ, Godot import/runtime, source-license, and joystick checks are not to be repeated unless a concrete regression in the corresponding area is introduced.
