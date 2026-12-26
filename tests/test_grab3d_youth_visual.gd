@@ -52,6 +52,10 @@ func _run_variants() -> void:
                 skinned_mesh_count += 1
         if not _expect(skinned_mesh_count > 0, "Body variant %d must retain its original skinned body/face geometry." % body_variant):
             return
+        if not _expect(is_instance_valid(visual.team_badge_front) and is_instance_valid(visual.team_badge_back), "Grab3D model must receive front/back team-color badges."):
+            return
+        if not _expect(visual.team_badge_material != null and absf(visual.team_badge_material.albedo_color.r - visual.shirt_color.r) < 0.001 and absf(visual.team_badge_material.albedo_color.b - visual.shirt_color.b) < 0.001, "Team badges must use the selected team's primary color."):
+            return
         if not _expect(visual.current_head_variant_path.is_empty(), "Grab3D original face/hair must not be replaced by a Quaternius head."):
             return
 
