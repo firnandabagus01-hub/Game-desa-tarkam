@@ -905,7 +905,14 @@ func _rename_pack05_animation_tracks(player: AnimationPlayer) -> void:
 
 func _collect_pack05_target_meshes() -> Array[MeshInstance3D]:
     var meshes: Array[MeshInstance3D] = []
-    if is_instance_valid(rigged_body):
+    # KinemIQ setup reparents the target Skeleton3D beneath its source
+    # RetargetModifier3D. In the imported man-slim GLB, the skinned body mesh
+    # is a child of that Skeleton3D, so it is no longer under rigged_body.
+    # Collect from the live skeleton or the mesh will never be rebound when
+    # switching from KinemIQ to Pack05.
+    if is_instance_valid(rigged_skeleton):
+        _collect_rigged_meshes(rigged_skeleton, meshes)
+    elif is_instance_valid(rigged_body):
         _collect_rigged_meshes(rigged_body, meshes)
     return meshes
 
