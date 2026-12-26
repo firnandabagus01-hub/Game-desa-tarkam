@@ -687,6 +687,29 @@ func _run_contract() -> void:
     game.pending_ball_impulse = Vector3.ZERO
     game.pending_ball_contact_label = ""
 
+    # Pausing/focus loss while TEMBAK is held must cancel the charge rather
+    # than let the synthetic touch-up release launch a shot in the background.
+    var cancelled_shots_before := int(game.match_stats.get("shots", 0))
+    var shot_hold_center: Vector2 = _viewport_center(game.hud_buttons["TEMBAK"])
+    _send_touch(shot_hold_center, 69, true)
+    if not game.shot_charge_active:
+        push_error("TEST FAILED: holding TEMBAK did not begin shot charge")
+        game.free()
+        quit(1)
+        return
+    game._clear_control_holds()
+    if game.shot_charge_active or game.shot_charge_time != 0.0 or game.pending_ball_contact_time > 0.0 or int(game.match_stats.get("shots", 0)) != cancelled_shots_before:
+        push_error("TEST FAILED: clearing held controls fired or retained a cancelled shot")
+        game.free()
+        quit(1)
+        return
+    _send_touch(shot_hold_center, 69, false)
+    if game.pending_ball_contact_time > 0.0 or int(game.match_stats.get("shots", 0)) != cancelled_shots_before:
+        push_error("TEST FAILED: releasing a cancelled TEMBAK pointer queued a shot")
+        game.free()
+        quit(1)
+        return
+
     passes_before = int(game.match_stats.get("passes", 0))
     _tap_button("TEROBOS", 63)
     if int(game.match_stats.get("passes", 0)) != passes_before + 1 or game.pending_ball_contact_label != "TEROBOSAN":
