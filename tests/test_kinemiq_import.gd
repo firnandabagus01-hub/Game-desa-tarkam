@@ -397,6 +397,9 @@ func _check_runtime_humanoid_retarget() -> void:
     target_skeleton_parent.remove_child(target_skeleton)
     target_skeleton.owner = null
     modifier.add_child(target_skeleton)
+    # Let Skeleton3D discover the newly attached modifier and complete its
+    # deferred modifier-list update before sampling the first animation.
+    await process_frame
 
     var retargeted_clips := ["Walk_forwards.glb", "Run_sprint.glb"]
     for filename in retargeted_clips:
