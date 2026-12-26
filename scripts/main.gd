@@ -45,6 +45,7 @@ var away_team: Array[Dictionary] = []
 var keeper_save_cooldowns: Dictionary = {}
 var ai_kick_cooldowns: Dictionary = {}
 var ai_tackle_cooldowns: Dictionary = {}
+var pending_ai_contacts: Dictionary = {}
 var ai_chaser_ids: Dictionary = {}
 var ball_last_touch_home := true
 var home_attack_sign := -1.0
@@ -347,9 +348,15 @@ func _connect_action_contact(animation: TarkamAnimationDriver, actor: CharacterB
 func _on_animation_action_contact(action: int, actor: CharacterBody3D) -> void:
     if not is_instance_valid(actor) or pending_ball_contact_time <= 0.0:
         return
-    if actor.get_instance_id() != pending_ball_contact_actor_id or action != pending_ball_contact_action:
+    var actor_id := actor.get_instance_id()
+    if actor_id == pending_ball_contact_actor_id and action == pending_ball_contact_action and pending_ball_contact_time > 0.0:
+        pending_ball_contact_marker_fired = true
         return
-    pending_ball_contact_marker_fired = true
+    if pending_ai_contacts.has(actor_id):
+        var pending: Dictionary = pending_ai_contacts[actor_id]
+        if int(pending.get("action", -1)) == action:
+            pending["marker_fired"] = true
+            pending_ai_contacts[actor_id] = pending
 
 
 func _connect_skill_signals(skills: TarkamSkillController) -> void:
@@ -1071,6 +1078,60 @@ func _resolve_ball_contact(delta: float) -> void:
     if pending_ball_contact_time > 0.0:
         return
     _apply_pending_ball_contact()
+
+func _queue_ai_contact(
+        actor: CharacterBody3D,
+        impulse: Vector3,
+        action: int,
+        duration: float,
+        contact_time: float,
+        home_team_contact: bool
+    ) -> bool:
+    if not is_instance_valid(actor) or not is_instance_valid(ball):
+        return false
+    if pending_ball_contact_time > 0.0 or not pending_ai_contacts.is_empty():
+        return false
+    var animation := actor.get_node_or_null("AnimationDriver") as TarkamAnimationDriver
+    if animation == null:
+        ball.apply_central_impulse(impulse)
+        ball.sleeping = false
+        ball_last_touch_home = home_team_contact
+        return true
+    var actor_id := actor.get_instance_id()
+    pending_ai_contacts[actor_id] = {
+        "impulse": impulse,
+        "action": action,
+        "home": home_team_contact,
+        "time_left": maxf(0.04, contact_time + 0.08),
+        "marker_fired": false,
+    }
+    animation.play_action(action, duration, contact_time)
+    return true
+
+
+func _apply_pending_ai_contact(actor_id: int, pending: Dictionary) -> void:
+    if is_instance_valid(ball):
+        var impulse: Vector3 = pending.get("impulse", Vector3.ZERO)
+        ball.apply_central_impulse(impulse)
+        ball.sleeping = false
+        ball_last_touch_home = bool(pending.get("home", false))
+    pending_ai_contacts.erase(actor_id)
+
+
+func _resolve_pending_ai_contacts(delta: float) -> void:
+    for actor_id_value in pending_ai_contacts.keys():
+        var actor_id := int(actor_id_value)
+        var pending: Dictionary = pending_ai_contacts[actor_id]
+        if bool(pending.get("marker_fired", false)):
+            _apply_pending_ai_contact(actor_id, pending)
+            continue
+        var remaining := maxf(0.0, float(pending.get("time_left", 0.0)) - delta)
+        if remaining <= 0.0:
+            _apply_pending_ai_contact(actor_id, pending)
+        else:
+            pending["time_left"] = remaining
+            pending_ai_contacts[actor_id] = pending
+
 
 func _on_pass():
     if pending_ball_contact_time > 0.0:
