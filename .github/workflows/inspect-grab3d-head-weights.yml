@@ -1,0 +1,72 @@
+name: Inspect Authored Child Head Mesh Weights
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/inspect-grab3d-head-weights.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout authored head integration
+        uses: actions/checkout@v4
+        with:
+          ref: feat/authored-player-heads
+
+      - name: Download source GLB files and verify CC0 manifests
+        run: |
+          set -euo pipefail
+          mkdir -p assets/_ci_grab3d_children
+          declare -A slugs=(
+            [teen-character-rigged.glb]="teen-character"
+            [teen-girl-rigged.glb]="teen-girl"
+            [hoodie-teen-rigged.glb]="hoodie-teen"
+            [child-rigged.glb]="child"
+            [kid-in-snowsuit-rigged.glb]="kid-in-snowsuit"
+          )
+          for file in "${!slugs[@]}"; do
+            slug="${slugs[$file]}"
+            referer="https://grab3d.com/models/characters/$slug/"
+            curl --fail --location --retry 3 --user-agent "Mozilla/5.0" --referer "$referer" "https://grab3d.com/dl/$slug-rigged/$file" -o "assets/_ci_grab3d_children/$file"
+            curl --fail --location --retry 3 --user-agent "Mozilla/5.0" --referer "$referer" "https://grab3d.com/dl/$slug/manifest.json" -o "assets/_ci_grab3d_children/$slug-manifest.json"
+          done
+          python3 - <<'PY'
+          import json, pathlib
+          root=pathlib.Path("assets/_ci_grab3d_children")
+          for p in root.glob("*-manifest.json"):
+              d=json.loads(p.read_text())
+              if d.get("extras",{}).get("license") != "CC0-1.0" or d.get("origin",{}).get("method") != "ai-assisted":
+                  raise SystemExit(f"Unapproved source: {p.name}")
+          PY
+
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+
+      - name: Inspect head and neck skin weights
+        env:
+          MODEL_DIR: assets/_ci_grab3d_children
+          REPORT_PATH: grab3d-head-weight-report.json
+        run: |
+          set -o pipefail
+          blender --background --python tools/inspect_grab3d_head_weights.py 2>&1 | tee "${RUNNER_TEMP}/head-weights.log"
+          grep -F "GRAB3D HEAD WEIGHT INSPECTION COMPLETE" "${RUNNER_TEMP}/head-weights.log"
+
+      - name: Upload head weight report
+        uses: actions/upload-artifact@v4
+        with:
+          name: grab3d-head-weight-report
+          path: grab3d-head-weight-report.json
+          if-no-files-found: error
+
+      - name: Remove temporary source meshes
+        if: always()
+        run: rm -rf assets/_ci_grab3d_children
