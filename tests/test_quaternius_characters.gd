@@ -45,7 +45,7 @@ func _scan(directory: DirAccess, path: String) -> void:
             var child := DirAccess.open(full_path)
             if child != null:
                 _scan(child, full_path)
-        elif entry.get_extension().to_lower() in ["gltf", "glb"]:
+        elif entry.get_extension().to_lower() in ["gltf", "glb", "fbx"]:
             _inspect_model(full_path)
         entry = directory.get_next()
     directory.list_dir_end()
