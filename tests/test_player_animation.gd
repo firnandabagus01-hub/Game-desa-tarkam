@@ -9,6 +9,7 @@ class AuthoredActionProbe:
     var started_actions: Array[String] = []
     var pose_actions: Array[int] = []
     var accept_actions := true
+    var locomotion_calls := 0
 
     func play_authored_action(action_name: String, _duration: float) -> bool:
         started_actions.append(action_name)
@@ -16,6 +17,9 @@ class AuthoredActionProbe:
 
     func set_action_pose(action_id: int, _progress: float) -> void:
         pose_actions.append(action_id)
+
+    func set_locomotion(_speed: float, _state: String = "") -> void:
+        locomotion_calls += 1
 
 func _initialize() -> void:
     call_deferred("_run_tests")
@@ -175,8 +179,8 @@ func _run_tests() -> void:
             quit(1)
             return
 
-    # If an authored soccer clip is absent on the active rig, the gameplay
-    # action must still use its procedural fallback instead of becoming static.
+    # If an authored soccer clip is absent on the active rig, never fake the
+    # football action with procedural posing; preserve natural locomotion instead.
     var fallback_probe := AuthoredActionProbe.new()
     fallback_probe.accept_actions = false
     driver.visual = fallback_probe
@@ -189,8 +193,12 @@ func _run_tests() -> void:
         push_error("TEST FAILED: missing authored pass clip was retried every frame")
         quit(1)
         return
-    if fallback_probe.pose_actions.size() < 2 or fallback_probe.pose_actions[0] != ANIMATION_DRIVER.Motion.PASS:
-        push_error("TEST FAILED: missing authored pass clip did not fall back to procedural action posing")
+    if fallback_probe.pose_actions.size() < 2 or fallback_probe.pose_actions[0] != -1:
+        push_error("TEST FAILED: missing authored pass clip applied a procedural action pose")
+        quit(1)
+        return
+    if fallback_probe.locomotion_calls < 2:
+        push_error("TEST FAILED: missing authored pass clip did not preserve natural locomotion")
         quit(1)
         return
     fallback_probe.free()
