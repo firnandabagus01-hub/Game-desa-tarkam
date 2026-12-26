@@ -65,9 +65,11 @@ func _run_tests() -> void:
     for bone_name in ["RightUpLeg", "RightLeg", "RightFoot", "RightToeBase", "LeftLeg", "LeftFoot"]:
         kick_skeleton.add_bone(bone_name)
     kick_visual.rigged_skeleton = kick_skeleton
+    # Imported GLB rigs can expose mixed/uppercase names. Action lookup
+    # must normalize names rather than depend on the dictionary's original case.
     kick_visual.rigged_bone_indices = {
-        "rightupleg": 0, "rightleg": 1, "rightfoot": 2,
-        "righttoebase": 3, "leftleg": 4, "leftfoot": 5
+        "RIGHTUPLEG": 0, "RightLeg": 1, "RIGHTFOOT": 2,
+        "RightToeBase": 3, "LEFTLEG": 4, "LeftFoot": 5
     }
     kick_visual.set_action_pose(6, 0.40)
     kick_visual._process_rigged_pose()
