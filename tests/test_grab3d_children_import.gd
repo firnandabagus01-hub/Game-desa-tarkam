@@ -48,7 +48,7 @@ func _run() -> void:
                 if lower_name.contains("hair") or lower_name.contains("eye") or lower_name.contains("eyebrow") or lower_name.contains("skin") or lower_name.contains("face"):
                     material_hints_head = true
             var mesh_name: String = mesh_instance.mesh.resource_name
-            var node_path: String = str(instance.get_path_to(mesh_instance))
+            var node_path: String = str(mesh_instance.name)
             var skin_names: Array[String] = []
             if mesh_instance.skin != null:
                 for bind_index in range(mesh_instance.skin.get_bind_count()):
