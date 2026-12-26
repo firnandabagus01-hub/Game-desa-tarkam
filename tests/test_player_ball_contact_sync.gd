@@ -81,6 +81,13 @@ func _initialize() -> void:
     if not _expect(controller.pending_ai_contacts.is_empty() and controller.ball_last_touch_home, "AI tackle contact must resolve once with the correct team."):
         return
 
+    if not _expect(controller._queue_ai_contact(ai_actor, ai_driver, Vector3(0.0, 4.0, 0.0), ANIMATION_DRIVER.Motion.KEEPER_DIVE, 0.78, 0.28, true), "Goalkeeper dive deflection must queue."):
+        return
+    ai_driver._process(0.28)
+    controller._resolve_pending_ai_contacts(0.016)
+    if not _expect(controller.pending_ai_contacts.is_empty() and controller.ball_last_touch_home, "Goalkeeper save contact must resolve at its action marker."):
+        return
+
     var opponent := CharacterBody3D.new()
     root.add_child(opponent)
     controller.match_stats = {"tackles": 0}
@@ -102,5 +109,5 @@ func _initialize() -> void:
     ai_actor.free()
     opponent.free()
     ball.free()
-    print("PLAYER, AI, AND TACKLE CONTACT SYNC PASS")
+    print("PLAYER, AI, TACKLE, AND KEEPER CONTACT SYNC PASS")
     quit(0)
