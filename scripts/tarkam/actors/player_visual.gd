@@ -6,6 +6,7 @@ var shirt_color := Color(0.08, 0.28, 0.92)
 var walk_phase := 0.0
 var walk_amount := 0.0
 var movement_turn := 0.0
+var movement_lateral := 0.0
 var movement_sprinting := false
 var movement_has_ball := false
 
@@ -1109,9 +1110,13 @@ func set_movement_context(velocity: Vector3, facing: Vector3, sprinting: bool, h
     movement_sprinting = sprinting
     movement_has_ball = has_ball
     if horizontal_velocity.length_squared() > 0.04 and facing.length_squared() > 0.04:
-        movement_turn = clampf(facing.normalized().cross(horizontal_velocity.normalized()).y, -1.0, 1.0)
+        var facing_direction := facing.normalized()
+        var right_direction := facing_direction.cross(Vector3.UP).normalized()
+        movement_turn = clampf(facing_direction.cross(horizontal_velocity.normalized()).y, -1.0, 1.0)
+        movement_lateral = clampf(horizontal_velocity.normalized().dot(right_direction), -1.0, 1.0)
     else:
         movement_turn = move_toward(movement_turn, 0.0, 0.14)
+        movement_lateral = move_toward(movement_lateral, 0.0, 0.14)
 
 
 func set_locomotion(speed: float, requested_state: String = "") -> void:
@@ -1499,9 +1504,21 @@ func _phase_pulse_at(progress: float, start: float, peak: float, finish: float) 
 func _process_rigged_pose() -> void:
     if rigged_skeleton == null:
         return
-    # AnimationPlayer updates the imported locomotion first; this late process
-    # priority composes a short action offset on the currently animated pose.
-    if action_pose_id < 0 or action_blend <= 0.0:
+    # While locomotion is active, add a small lateral foot/arm set so side steps
+    # do not look like a forward run with only the root rotated.
+    if action_pose_id < 0:
+        if walk_amount <= 0.02:
+            return
+        var lateral_pose := movement_lateral * walk_amount
+        _set_rigged_bone_pose("leftupleg", Vector3.BACK, -lateral_pose * 0.12)
+        _set_rigged_bone_pose("rightupleg", Vector3.BACK, lateral_pose * 0.12)
+        _set_rigged_bone_pose("leftleg", Vector3.RIGHT, absf(lateral_pose) * 0.05)
+        _set_rigged_bone_pose("rightleg", Vector3.RIGHT, absf(lateral_pose) * 0.05)
+        _set_rigged_bone_pose("leftarm", Vector3.BACK, lateral_pose * 0.06)
+        _set_rigged_bone_pose("rightarm", Vector3.BACK, -lateral_pose * 0.06)
+        _set_rigged_bone_pose("spine01", Vector3.UP, lateral_pose * 0.055)
+        return
+    if action_blend <= 0.0:
         return
     var pulse := sin(action_blend * PI)
     var left_leg_angle := 0.0
@@ -1706,7 +1723,7 @@ func _process(delta: float) -> void:
             rigged_body.rotation = rigged_base_rotation + Vector3(
                 0.0,
                 gait_sway * 0.012 * walk_amount,
-                cos(rigged_gait_phase) * 0.014 * walk_amount - movement_turn * 0.065 * walk_amount
+                cos(rigged_gait_phase) * 0.014 * walk_amount - movement_turn * 0.065 * walk_amount - movement_lateral * 0.035 * walk_amount
             )
         else:
             rigged_body.position = rigged_base_position
@@ -1841,7 +1858,7 @@ func _process(delta: float) -> void:
             rotation.x = 0.0
             rotation.z = 0.0
         if torso != null:
-            torso.rotation.z = sin(walk_phase * 0.5) * 0.025 * walk_amount - movement_turn * 0.085 * walk_amount
+            torso.rotation.z = sin(walk_phase * 0.5) * 0.025 * walk_amount - movement_turn * 0.085 * walk_amount - movement_lateral * 0.045 * walk_amount
             var running_lean := -0.075 * walk_amount
             var action_lean := -0.22 * pulse if action_pose_id == 7 else (-0.10 * pulse if action_pose_id in [6, 8] else 0.0)
             torso.rotation.x = running_lean + action_lean + (0.38 * pulse if action_pose_id in [11, 12] else 0.0)
