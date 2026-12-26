@@ -114,3 +114,10 @@ Do not mark the game complete based only on source changes or a successful GitHu
 - Pose oper dan tembak GLB kini memakai kurva waktu terpisah untuk ancang-ancang, ayunan/kontak, dan follow-through, bukan satu pulsa simetris.
 - Kaki tumpu diberi offset kecil selama fase serang untuk membantu membedakan peran kaki tumpu dan kaki penendang. Ini belum merupakan foot IK atau deteksi kontak bola berbasis animasi.
 - Besar sudut dan hasil visual tetap perlu ditinjau di perangkat Android; validasi headless hanya memeriksa integritas skrip dan runtime dasar.
+
+
+## Stabilitas pose tulang saat aksi — 2026-12-26
+
+- Pose aksi humanoid sekarang menyimpan rotasi dasar tulang saat aksi dimulai, menerapkan offset dari pose dasar tersebut, lalu memulihkan pose dasar saat aksi selesai.
+- Perubahan mencegah offset rotasi tendangan/aksi terakumulasi dari frame ke frame ketika klip GLB sedang dijeda pada pose Idle.
+- Tetap perlu pemeriksaan visual Android; validasi headless tidak dapat menilai kontak kaki-bola atau kualitas pose.
