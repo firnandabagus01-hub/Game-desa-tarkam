@@ -967,6 +967,23 @@ func set_locomotion(speed: float, requested_state: String = "") -> void:
     if rigged_animation_player != null and not rigged_animation_name.is_empty():
         rigged_animation_player.speed_scale = clampf(safe_speed / reference_speed, 0.75, 1.35)
 
+func play_authored_action(action_name: String, duration: float) -> void:
+    if not rigged_model_active or rigged_animation_player == null:
+        return
+    var selected := _find_animation_name(PackedStringArray([action_name]))
+    if selected.is_empty():
+        push_warning("TARKAM SORE: authored action clip tidak tersedia: " + action_name)
+        return
+    var animation := rigged_animation_player.get_animation(selected)
+    if animation != null:
+        # Fit the complete authored fall/get-up cycle to the gameplay action
+        # window without transferring source-root translation into physics.
+        rigged_animation_player.speed_scale = clampf(
+            animation.length / maxf(duration, 0.05), 0.5, 4.5
+        )
+    _play_rigged_animation(PackedStringArray([action_name]), 0.08)
+
+
 func set_motion_intensity(value: float) -> void:
     motion_intensity = clampf(value, 0.0, 1.0)
 
