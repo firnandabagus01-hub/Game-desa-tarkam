@@ -934,11 +934,11 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
                     recovery_animation.play_action(TarkamAnimationDriver.Motion.RECOVER, 0.48)
             continue
         var home: Vector3 = entry["home"]
+        var team_attack_sign := home_attack_sign if chasing_team else -home_attack_sign
         var target = home
         if bot.get_meta("keeper", false):
             var own_goal_z: float = home.z
             var predicted_ball_x: float = ball.global_position.x
-            var team_attack_sign := home_attack_sign if chasing_team else -home_attack_sign
             var moving_toward_goal := ball.linear_velocity.z * -team_attack_sign > 0.35
             if moving_toward_goal:
                 var time_to_goal := (own_goal_z - ball.global_position.z) / ball.linear_velocity.z
@@ -977,7 +977,6 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
                 var opponents: Array[Dictionary] = away_team if chasing_team else home_team
                 var marked_opponent: CharacterBody3D
                 var mark_score := INF
-                var team_attack_sign := home_attack_sign if chasing_team else -home_attack_sign
                 var own_goal := Vector3(0, 0, -team_attack_sign * 20.5)
                 for opponent_entry in opponents:
                     var opponent: CharacterBody3D = opponent_entry["node"]
@@ -1072,7 +1071,6 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
                 if teammate == bot or teammate.get_meta("keeper", false):
                     continue
                 var separation := teammate.global_position.distance_to(bot.global_position)
-                var team_attack_sign := home_attack_sign if chasing_team else -home_attack_sign
                 var forward_progress := (teammate.global_position.z - bot.global_position.z) * team_attack_sign
                 if separation < 2.5 or separation > 10.5 or forward_progress < 0.8:
                     continue
@@ -1099,7 +1097,6 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
             if is_pass:
                 attack_direction = best_receiver.global_position - ball.global_position
             else:
-                var team_attack_sign := home_attack_sign if chasing_team else -home_attack_sign
                 var goal_z := team_attack_sign * 20.5
                 attack_direction = Vector3(0, 0, goal_z) - ball.global_position
             attack_direction.y = 0
@@ -1127,7 +1124,6 @@ func move_ai(team: Array[Dictionary], chasing_team: bool, delta: float):
             if cooldown <= 0.0 and bot_visual != null:
                 bot_visual.rotation.z = move_toward(bot_visual.rotation.z, 0.0, delta * 2.0)
             var ball_to_keeper := bot.global_position.distance_to(ball.global_position)
-            var team_attack_sign := home_attack_sign if chasing_team else -home_attack_sign
             var ball_heading_to_goal := ball.linear_velocity.z * -team_attack_sign > 0.5
             var time_to_goal := INF
             var projected_shot_x := ball.global_position.x
