@@ -76,6 +76,9 @@ var pending_ball_contact_time := 0.0
 var pending_ball_impulse := Vector3.ZERO
 var pending_ball_contact_label := ""
 var dribble_touch_time := 0.0
+var shot_charge_active := false
+var shot_charge_time := 0.0
+const SHOT_CHARGE_MAX := 1.15
 var transition_layer: CanvasLayer
 var transition_overlay: ColorRect
 var transition_title: Label
@@ -498,7 +501,7 @@ func make_hud():
 
     # Contextual football controls: round action pads swap with possession.
     add_button(layer, "UMPAN", Vector2.ZERO, Vector2(88, 88), _on_pass)
-    add_button(layer, "TEMBAK", Vector2.ZERO, Vector2(96, 96), _on_shoot)
+    add_button(layer, "TEMBAK", Vector2.ZERO, Vector2(96, 96), _on_shoot_charge_down, _on_shoot_charge_up)
     add_button(layer, "TEROBOS", Vector2.ZERO, Vector2(82, 82), _on_through_pass)
     add_button(layer, "SKILL", Vector2.ZERO, Vector2(78, 78), _on_skill_pressed)
     add_button(layer, "LAMBUNG", Vector2.ZERO, Vector2(72, 72), _on_lofted_pass)
@@ -773,23 +776,40 @@ func _on_sprint_up():
     sprint_button_down = false
     sprinting = pressure_mode
 
-func _on_shoot():
+func _on_shoot_charge_down() -> void:
     if pending_ball_contact_time > 0.0:
         game_message = "TUNGGU TENDANGAN SEBELUMNYA"
         return
     if not is_instance_valid(player) or not is_instance_valid(ball) or player.global_position.distance_to(ball.global_position) > 2.15:
         game_message = "DEKATI BOLA UNTUK MENEMBAK"
         return
-    var target = Vector3(0, 0, home_attack_sign * 20.0) - ball.global_position
-    target.y = 0
-    var shot_impulse := target.normalized() * 10.0 + Vector3.UP * 2.5
-    if not _queue_ball_contact(shot_impulse, 0.25, "TEMBAKAN"):
+    shot_charge_active = true
+    shot_charge_time = 0.0
+    game_message = "TAHAN TEMBAK UNTUK MENAMBAH POWER"
+
+func _on_shoot_charge_up() -> void:
+    if not shot_charge_active:
+        return
+    shot_charge_active = false
+    if not is_instance_valid(player) or not is_instance_valid(ball) or player.global_position.distance_to(ball.global_position) > 2.35:
+        game_message = "TEMBAKAN GAGAL • BOLA TERLALU JAUH"
+        return
+    var charge := clampf(shot_charge_time / SHOT_CHARGE_MAX, 0.0, 1.0)
+    var target := Vector3(0.0, 0.0, home_attack_sign * 20.0) - ball.global_position
+    target.y = 0.0
+    if target.length_squared() < 0.01:
+        target = Vector3(0.0, 0.0, home_attack_sign)
+    var shot_direction := target.normalized()
+    var power := lerpf(7.2, 16.0, charge)
+    var lift := lerpf(0.75, 2.45, charge)
+    var shot_impulse := shot_direction * power + Vector3.UP * lift
+    if not _queue_ball_contact(shot_impulse, 0.20, "TEMBAKAN • POWER %d%%" % roundi(charge * 100.0)):
         return
     match_stats["shots"] = int(match_stats.get("shots", 0)) + 1
     audio_manager.play_cue("kick")
     if is_instance_valid(player_animation):
-        player_animation.play_action(TarkamAnimationDriver.Motion.SHOOT, 0.62)
-
+        player_animation.play_action(TarkamAnimationDriver.Motion.SHOOT, lerpf(0.46, 0.72, charge))
+    shot_charge_time = 0.0
 func _update_dribble(delta: float) -> void:
     if not is_instance_valid(player) or not is_instance_valid(ball):
         return
@@ -1542,6 +1562,8 @@ func _reset_team_runtime_state() -> void:
     pending_ball_impulse = Vector3.ZERO
     pending_ball_contact_label = ""
     dribble_touch_time = 0.0
+    shot_charge_active = false
+    shot_charge_time = 0.0
     move_axis = Vector2.ZERO
     _clear_control_holds()
 
@@ -1894,7 +1916,11 @@ func _process(delta: float) -> void:
             game_message = "%s • %s • %d" % [restart_type, "BIRU" if restart_team_home else "MERAH", ceili(restart_countdown)]
         else:
             _finish_restart()
-    if is_instance_valid(message_label):
+    if shot_charge_active:
+        shot_charge_time = minf(SHOT_CHARGE_MAX, shot_charge_time + delta)
+        if is_instance_valid(message_label):
+            message_label.text = "POWER TEMBAKAN  %d%%" % roundi(shot_charge_time / SHOT_CHARGE_MAX * 100.0)
+    elif is_instance_valid(message_label):
         message_label.text = game_message
     update_camera(delta)
 
