@@ -11,6 +11,7 @@ const CLIPS := [
 ]
 
 var failures := 0
+var mannequin_bone_names: Dictionary = {}
 
 func _initialize() -> void:
     call_deferred("_run")
@@ -22,7 +23,7 @@ func _run() -> void:
         _check_gltf(clip, false)
 
     if failures == 0:
-        print("PASS: KinemIQ mannequin and all six animation GLBs imported.")
+        print("PASS: KinemIQ mannequin, six clips, and bone-track topology imported.")
         quit(0)
     else:
         push_error("FAIL: %d KinemIQ import check(s) failed." % failures)
@@ -57,6 +58,7 @@ func _check_gltf(filename: String, require_skeleton: bool) -> void:
 
     var total_animations := 0
     var total_tracks := 0
+    var matched_bone_tracks: Dictionary = {}
     for player in players:
         for animation_name in player.get_animation_list():
             var animation := player.get_animation(animation_name)
@@ -64,6 +66,15 @@ func _check_gltf(filename: String, require_skeleton: bool) -> void:
                 continue
             total_animations += 1
             total_tracks += animation.get_track_count()
+            for track_index in range(animation.get_track_count()):
+                var track_path: NodePath = animation.track_get_path(track_index)
+                if track_path.get_name_count() <= 0:
+                    continue
+                var target_name := _normalize_bone_name(
+                    str(track_path.get_name(track_path.get_name_count() - 1))
+                )
+                if mannequin_bone_names.has(target_name):
+                    matched_bone_tracks[target_name] = true
             print("  CLIP ", animation_name,
                 " tracks=", animation.get_track_count(),
                 " duration=", animation.length)
@@ -85,8 +96,25 @@ func _check_gltf(filename: String, require_skeleton: bool) -> void:
         print("Maximum skeleton bones: ", max_bones)
         if max_bones < 60:
             _fail(filename + ": skeleton mannequin kurang dari 60 tulang")
+        else:
+            for skeleton in skeletons:
+                for bone_index in range(skeleton.get_bone_count()):
+                    mannequin_bone_names[_normalize_bone_name(
+                        skeleton.get_bone_name(bone_index)
+                    )] = true
+            print("Registered mannequin bone names: ", mannequin_bone_names.size())
+    else:
+        print("Animation target names matching mannequin bones: ",
+            matched_bone_tracks.size())
+        if matched_bone_tracks.size() < 40:
+            _fail("%s: kurang dari 40 target track cocok dengan nama tulang mannequin (%d)" % [
+                filename, matched_bone_tracks.size()
+            ])
 
     instance.free()
+
+func _normalize_bone_name(value: String) -> String:
+    return value.to_lower().replace(" ", "").replace("_", "").replace("-", "")
 
 func _collect(node: Node, players: Array[AnimationPlayer],
         skeletons: Array[Skeleton3D]) -> void:
