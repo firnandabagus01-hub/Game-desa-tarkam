@@ -34,7 +34,7 @@ The inspected files are binary FBX and share an 80-bone Unreal Manny-style skele
    - RightUpperLeg <- thigh_r; RightLowerLeg <- calf_r; RightFoot <- foot_r; RightToes <- ball_r
 4. Use a distinct RetargetModifier3D chain for the Manny source. Godot's modifier transfers parent-skeleton poses to child skeletons relative to their rests. Do not attach a second modifier to the existing KinemIQ chain without explicitly resolving ownership/order of the target skeleton.
 5. Keep source root translation out of gameplay movement unless a separate root-motion design is implemented. Physics remains authoritative for player and ball positions.
-6. Preserve existing procedural action posing as a fallback when a source clip is absent or fails validation.
+6. If a required authored action clip is absent or fails validation, do not synthesize a procedural pose. Keep natural locomotion visible and report the action as visually unsupported until a valid authored clip is integrated.
 
 ## Import/runtime acceptance gates
 
@@ -45,7 +45,7 @@ The inspected files are binary FBX and share an 80-bone Unreal Manny-style skele
 - Play each clip on the source rig and inspect sampled source bone poses for non-finite transforms and zero-length/invalid scale.
 - Exercise the actual RetargetModifier3D chain against the player rig in a headless scene test. Verify the target leg, pelvis, spine, and arms change from rest and return cleanly after playback.
 - Add visual/manual acceptance for foot contact, planted-foot sliding, ball contact timing, knee direction, goalkeeper reach, and body scale. Headless success alone is not visual acceptance.
-- Keep the existing KinemIQ locomotion and procedural action paths available until all gates pass.
+- Keep existing KinemIQ authored locomotion available as fallback until all gates pass. Do not use procedural bone offsets as a substitute for missing captured football actions.
 
 ## Godot API constraints
 
@@ -68,7 +68,7 @@ The safe runtime design is a single-writer source switch:
 5. Switch ownership only after validation: deactivate the KinemIQ modifier, detach the target skeleton from its old modifier, attach it under the Manny modifier, preserve its global transform, and rebind every skinned mesh's skeleton NodePath. If any step fails, restore the target under the KinemIQ modifier and reactivate KinemIQ.
 6. Reverse the same operation to switch back. Exactly one retarget modifier may own/write the visible target at a time.
 7. Keep physics authoritative for actor translation and ball interaction. Do not apply FBX root translation to the gameplay actor.
-8. Play selected clips only on the Manny AnimationPlayer while the Manny modifier owns the target. Retain procedural action poses when the source is unavailable.
+8. Play selected clips only on the Manny AnimationPlayer while the Manny modifier owns the target. If the source is unavailable, keep natural locomotion and mark that action visually unsupported; do not generate procedural replacement poses.
 
 ## Important API detail
 
