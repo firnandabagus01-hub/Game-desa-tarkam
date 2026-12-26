@@ -851,20 +851,34 @@ func _update_dribble(delta: float) -> void:
         return
     dribble_touch_time = maxf(0.0, dribble_touch_time - delta)
     var speed := Vector2(player.velocity.x, player.velocity.z).length()
-    var distance := player.global_position.distance_to(ball.global_position)
-    if speed < 0.35 or distance > 1.75 or dribble_touch_time > 0.0:
+    if speed < 0.35 or dribble_touch_time > 0.0:
         return
+
+    # A dribble is a forward foot tap, not a spring that attracts the ball
+    # toward the player's feet. Only touch a ball already in the forward lane.
     var forward := -player.global_transform.basis.z
-    var desired_offset := 0.62 + clampf(speed / 8.0, 0.0, 1.0) * 0.28
-    var target := player.global_position + forward * desired_offset + Vector3.UP * 0.12
-    var delta_to_ball := target - ball.global_position
-    delta_to_ball.y = 0.0
-    if delta_to_ball.length() > 0.42:
-        var tap_strength := clampf(delta_to_ball.length() * 1.35, 0.7, 2.0)
-        ball.apply_central_impulse(delta_to_ball.normalized() * tap_strength)
-        ball.sleeping = false
-        ball_last_touch_home = true
-    dribble_touch_time = lerpf(0.24, 0.15, clampf(speed / 8.0, 0.0, 1.0))
+    forward.y = 0.0
+    forward = forward.normalized()
+    var right := player.global_transform.basis.x
+    right.y = 0.0
+    right = right.normalized()
+    var ball_offset := ball.global_position - player.global_position
+    ball_offset.y = 0.0
+    var forward_distance := ball_offset.dot(forward)
+    var lateral_distance := absf(ball_offset.dot(right))
+    if forward_distance < 0.35 or forward_distance > 1.35 or lateral_distance > 0.58:
+        return
+
+    # Avoid repeatedly kicking a ball that is already rolling away faster
+    # than the carrier. This keeps the touch cadence responsive and natural.
+    var ball_forward_speed := Vector2(ball.linear_velocity.x, ball.linear_velocity.z).dot(Vector2(forward.x, forward.z))
+    if ball_forward_speed > speed + 1.2:
+        return
+    var tap_strength := clampf(0.62 + speed * 0.075, 0.62, 1.15)
+    ball.apply_central_impulse(forward * tap_strength)
+    ball.sleeping = false
+    ball_last_touch_home = true
+    dribble_touch_time = lerpf(0.28, 0.20, clampf(speed / 8.0, 0.0, 1.0))
 
 func _on_ball_body_entered(body: Node) -> void:
     if body == null:
