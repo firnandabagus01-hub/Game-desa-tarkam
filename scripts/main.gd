@@ -1717,23 +1717,22 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
                 var dive_side := signf(projected_shot_x - bot.global_position.x)
                 if is_zero_approx(dive_side):
                     dive_side = 1.0 if int(keeper_id % 2) == 0 else -1.0
-                bot.velocity.x += dive_side * 3.8
-                bot.velocity.y = 1.7
-                # The normal AI movement step already called move_and_slide() above.
-                # Apply the save impulse immediately so the keeper actually leaves the
-                # ground this physics tick instead of having its velocity overwritten
-                # by the next AI movement update before it can move.
-                bot.move_and_slide()
                 var clear_direction := Vector3(ball.global_position.x - bot.global_position.x, 0, team_attack_sign).normalized()
                 if clear_direction.length_squared() < 0.01:
                     clear_direction = Vector3(0, 0, team_attack_sign)
-                ball.linear_velocity = clear_direction * 7.0 + Vector3.UP * 1.8
-                ball_last_touch_home = is_home_team
-                keeper_save_cooldowns[keeper_id] = 1.25
-                var keeper_animation := bot.get_node_or_null("AnimationDriver")
-                if keeper_animation != null and keeper_animation.has_method("play_action"):
-                    var save_motion := TarkamAnimationDriver.Motion.KEEPER_CATCH if ball.global_position.y < 1.35 else TarkamAnimationDriver.Motion.KEEPER_DIVE
-                    keeper_animation.play_action(save_motion, 0.62 if save_motion == TarkamAnimationDriver.Motion.KEEPER_CATCH else 0.78)
+                var save_motion := TarkamAnimationDriver.Motion.KEEPER_CATCH if ball.global_position.y < 1.35 else TarkamAnimationDriver.Motion.KEEPER_DIVE
+                var save_duration := 0.62 if save_motion == TarkamAnimationDriver.Motion.KEEPER_CATCH else 0.78
+                var save_contact_time := 0.18 if save_motion == TarkamAnimationDriver.Motion.KEEPER_CATCH else 0.28
+                var desired_ball_velocity := clear_direction * 7.0 + Vector3.UP * 1.8
+                var save_impulse := (desired_ball_velocity - ball.linear_velocity) * ball.mass
+                var keeper_animation := bot.get_node_or_null("AnimationDriver") as TarkamAnimationDriver
+                if _queue_ai_contact(bot, keeper_animation, save_impulse, save_motion, save_duration, save_contact_time, is_home_team):
+                    bot.velocity.x += dive_side * 3.8
+                    bot.velocity.y = 1.7
+                    # Preserve the keeper's immediate physical dive; the ball deflection
+                    # itself is synchronized to the authored catch/dive contact marker.
+                    bot.move_and_slide()
+                    keeper_save_cooldowns[keeper_id] = 1.25
 
 func check_goal():
     if restart_countdown > 0.0 or ball.freeze:
