@@ -519,11 +519,19 @@ func _remap_kinemiq_skin_binds(root: Node, skeleton: Skeleton3D,
         var changed := false
         for bind_index in range(remapped_skin.get_bind_count()):
             var old_name := remapped_skin.get_bind_name(bind_index)
-            # Only rename binds that resolve on this exact rig. This preserves
-            # auxiliary bones that are not part of the Humanoid retarget map.
-            if old_to_profile.has(old_name) and skeleton.find_bone(old_name) >= 0:
-                remapped_skin.set_bind_name(bind_index, str(old_to_profile[old_name]))
-                changed = true
+            # Some GLBs store a legacy named bind (for example "pelvis")
+            # while the bind's numeric bone index correctly points at "Hips".
+            # Resolve through the Skin bind index first, then translate the
+            # actual Skeleton3D bone name into the Humanoid profile slot.
+            var bind_bone_index := remapped_skin.get_bind_bone(bind_index)
+            if bind_bone_index < 0 or bind_bone_index >= skeleton.get_bone_count():
+                continue
+            var skeleton_bone_name := skeleton.get_bone_name(bind_bone_index)
+            if old_to_profile.has(skeleton_bone_name):
+                var profile_name := str(old_to_profile[skeleton_bone_name])
+                if old_name != profile_name:
+                    remapped_skin.set_bind_name(bind_index, profile_name)
+                    changed = true
         if changed:
             mesh.skin = remapped_skin
 
