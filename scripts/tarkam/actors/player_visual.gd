@@ -659,6 +659,17 @@ func _phase_pulse(progress: float, start: float, finish: float) -> float:
     var phase := clampf((progress - start) / (finish - start), 0.0, 1.0)
     return sin(phase * PI)
 
+func _phase_pulse_at(progress: float, start: float, peak: float, finish: float) -> float:
+    if peak <= start or finish <= peak:
+        return 0.0
+    if progress <= start or progress >= finish:
+        return 0.0
+    if progress <= peak:
+        var windup_phase := clampf((progress - start) / (peak - start), 0.0, 1.0)
+        return sin(windup_phase * PI * 0.5)
+    var follow_phase := clampf((finish - progress) / (finish - peak), 0.0, 1.0)
+    return sin(follow_phase * PI * 0.5)
+
 func _process_rigged_pose() -> void:
     if rigged_skeleton == null:
         return
@@ -676,7 +687,7 @@ func _process_rigged_pose() -> void:
     match action_pose_id:
         5: # Pass: compact backswing, contact, then a short follow-through.
             var pass_windup := _phase_pulse(action_blend, 0.0, 0.42)
-            var pass_contact := _phase_pulse(action_blend, 0.28, 0.82)
+            var pass_contact := _phase_pulse_at(action_blend, 0.16, 0.43, 0.82)
             var pass_follow := _phase_pulse(action_blend, 0.62, 1.0)
             right_leg_angle = -0.38 * pass_windup - 0.72 * pass_contact - 0.20 * pass_follow
             left_leg_angle = 0.10 * pass_contact
@@ -685,7 +696,7 @@ func _process_rigged_pose() -> void:
             torso_lean = -0.08 * pass_contact - 0.04 * pass_follow
         6: # Shot: stronger backswing and longer striking-leg follow-through.
             var shot_windup := _phase_pulse(action_blend, 0.0, 0.44)
-            var shot_contact := _phase_pulse(action_blend, 0.25, 0.78)
+            var shot_contact := _phase_pulse_at(action_blend, 0.16, 0.40, 0.82)
             var shot_follow := _phase_pulse(action_blend, 0.58, 1.0)
             right_leg_angle = -0.58 * shot_windup - 1.18 * shot_contact - 0.34 * shot_follow
             left_leg_angle = 0.14 * shot_contact + 0.20 * shot_follow
