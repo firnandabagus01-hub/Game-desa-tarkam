@@ -74,6 +74,12 @@ func _run_contract() -> void:
         game.free()
         quit(1)
         return
+    var player_shape := game.home_team[0]["node"].get_node("PlayerCollision").shape as CapsuleShape3D
+    if player_shape == null or absf(player_shape.radius - 0.30) > 0.01:
+        push_error("TEST FAILED: player collision capsule is wider than the humanoid body")
+        game.free()
+        quit(1)
+        return
     if (game.ball.collision_mask & 2) == 0 or not game.camera.current:
         push_error("TEST FAILED: ball-player collision or gameplay camera is not active")
         game.free()
