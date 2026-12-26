@@ -26,18 +26,22 @@ def analyze_mesh(mesh_obj):
         adjacency[b].add(a)
 
     remaining = set(bm.verts)
+    component_ids = {}
     component_faces = []
     while remaining:
+        component_id = len(component_faces)
         queue = [remaining.pop()]
-        component = set(queue)
+        component_ids[queue[0]] = component_id
         while queue:
             current = queue.pop()
             for neighbor in adjacency[current]:
                 if neighbor in remaining:
                     remaining.remove(neighbor)
-                    component.add(neighbor)
+                    component_ids[neighbor] = component_id
                     queue.append(neighbor)
-        component_faces.append(sum(1 for face in bm.faces if face.verts[0] in component))
+        component_faces.append(0)
+    for face in bm.faces:
+        component_faces[component_ids[face.verts[0]]] += 1
 
     boundary_edges = [edge for edge in bm.edges if edge.is_boundary]
     boundary_adjacency = {}
