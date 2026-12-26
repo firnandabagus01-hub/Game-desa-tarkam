@@ -918,6 +918,20 @@ func _run_contract() -> void:
     # a ball from behind or from a wide lateral position toward the player.
     game.player.global_rotation = Vector3.ZERO
     game.player.velocity = Vector3(0.0, 0.0, -4.0)
+    var dribble_visual := game.player.get_node_or_null("BodyVisual") as TarkamPlayerVisual
+    if dribble_visual == null:
+        push_error("TEST FAILED: production player visual missing for foot-contact dribble")
+        game.free()
+        quit(1)
+        return
+    var dribble_feet: Dictionary = dribble_visual.get_foot_contact_positions()
+    if dribble_feet.is_empty():
+        push_error("TEST FAILED: animated foot contact positions unavailable")
+        game.free()
+        quit(1)
+        return
+    var dribble_foot: Vector3 = dribble_feet.get("left", dribble_feet.values()[0])
+    var ball_at_toe := dribble_foot + Vector3(0.0, 0.18, -0.22)
     # Earlier player-switch coverage freezes the ball; unfreeze it so the
     # impulse contract measures physical response rather than a frozen body.
     game.ball.freeze = false
@@ -932,7 +946,7 @@ func _run_contract() -> void:
     game.ball.linear_velocity = Vector3.ZERO
     game.ball.angular_velocity = Vector3.ZERO
     game.dribble_touch_time = 0.0
-    game.ball.global_position = game.player.global_position + Vector3(0.0, 0.2, -0.85)
+    game.ball.global_position = ball_at_toe
     game._update_dribble(0.016)
     # RigidBody3D applies queued impulses on the next physics tick; wait before asserting velocity.
     await physics_frame
@@ -961,7 +975,7 @@ func _run_contract() -> void:
         return
     game.ball.linear_velocity = Vector3.ZERO
     game.dribble_touch_time = 0.0
-    game.ball.global_position = game.player.global_position + Vector3(0.85, 0.2, -0.75)
+    game.ball.global_position = dribble_foot + Vector3(0.8, 0.18, 0.0)
     game._update_dribble(0.016)
     if game.ball.linear_velocity.length() > 0.01:
         push_error("TEST FAILED: dribble pulled a ball from outside the forward touch lane")
