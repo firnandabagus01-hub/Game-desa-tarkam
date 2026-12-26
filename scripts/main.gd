@@ -972,9 +972,11 @@ func _execute_tackle(sliding: bool) -> void:
     if body_visual != null and body_visual.has_method("get_foot_contact_positions"):
         var foot_contacts: Dictionary = body_visual.get_foot_contact_positions()
         for foot_value in foot_contacts.values():
-            if foot_value is Vector3 and (foot_value as Vector3).distance_to(ball.global_position) <= 0.48:
-                ball_was_touched = true
-                break
+            if foot_value is Vector3:
+                var foot_position: Vector3 = foot_value
+                if foot_position.distance_to(ball.global_position) <= 0.48:
+                    ball_was_touched = true
+                    break
     if ball_was_touched:
         ball.apply_central_impulse(clear_direction * (3.2 if sliding else 2.3) + Vector3.UP * 0.28)
         ball.sleeping = false
