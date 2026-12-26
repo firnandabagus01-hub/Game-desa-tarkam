@@ -33,4 +33,7 @@ Mint states that these library models are CC0 1.0 Universal, including commercia
 
 ## Current status
 
-`SOURCE_REVIEWED` is not the same as `GAMEPLAY_APPROVED`. The candidates still need head-mesh conversion and visual/runtime validation.
+- `SOURCE_REVIEWED`: all six source pages and CC0 terms checked.
+- `GODOT_IMPORT_VERIFIED`: all six GLBs imported in Godot 4.4.1; each has one mesh/surface and 18,680–19,974 triangles.
+- The six source models are static and contain no skeleton or animation clips. They must be converted to head-and-hair-only meshes and mounted to the existing player's Head bone; they must not replace the animated full body.
+- `GAMEPLAY_APPROVED`: not yet. Head extraction, alignment, visual inspection, and Android performance validation remain required.
