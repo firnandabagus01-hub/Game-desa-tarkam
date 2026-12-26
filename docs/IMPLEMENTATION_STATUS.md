@@ -59,8 +59,8 @@ This document tracks code integration separately from final runtime verification
 ## Defensive AI and goalkeeper response
 
 - Outfield AI can mark nearby opposing players when play enters its own half, and returns to supporting lanes when defending pressure is lower.
-- Goalkeepers respond to nearby dangerous balls with lateral dive movement, a fall action pose, and a clearance.
-- Goalkeeper dive/save timing now follows an action contact marker and applies ball deflection on the physics tick. Full hand-catching, parry, and get-up interactions are still not complete.
+- Goalkeepers respond to nearby dangerous balls with lateral dive movement and the approved Pack05 `Goalkeeper_Save_01` action clip when the private pack is staged for export. Save contact is synchronized to the action marker and ball deflection is applied on the physics tick.
+- A true held-ball catch, hand-specific parry, keeper possession/throw, and a dedicated keeper get-up sequence remain open; the current catch/dive actions share the approved save clip.
 - Set-piece restarts now include team assignment, taker positioning, countdown, and clock handling; dedicated throw-in hand animation and advanced referee choreography remain future work.
 
 ## Validation results
@@ -233,7 +233,7 @@ Development continues on branch feat/player-motion-and-head-integration, based o
 
 1. Review the four selected youth models on the target Android device for orientation, proportions, face/hair appearance, and movement quality. Headless CI has now validated the 24-bone retarget and actual target-pose change.
 2. Head preview review is complete. The extracted head candidates have fragmented topology, so do not integrate a head-only cut; use the full original Grab3D models to preserve face and hair.
-3. Finish the remaining movement/action gaps: true planted-foot turns/strafe and backward locomotion, complete tackle recovery, and goalkeeper catch/parry/get-up. The KinemIQ skeletal idle now plays instead of freezing the first walk frame, and its target-pose regression passes on Quaternius. The representative Grab3D idle/retarget acceptance now passes; only the target Android visual review remains for these youth models. The new lateral footwork offsets are not full inverse-kinematics foot locking. The nine skills have distinct procedural pose arcs and physics-synchronized ball contact, but replacing them with dedicated football mocap remains open. Do not fake missing actions with generic combat poses.
+3. Finish the remaining movement/action gaps: true planted-foot turns/strafe and backward locomotion, plus keeper catch/hold, hand-specific parry, possession/throw, and dedicated get-up. Player/AI fall and GetUp state transitions already use KinemIQ clips and have regression coverage; on-device pose quality still needs review. The KinemIQ skeletal idle now plays instead of freezing the first walk frame, and its target-pose regression passes on Quaternius. The representative Grab3D idle/retarget acceptance now passes; only the target Android visual review remains for these youth models. The new lateral footwork offsets are not full inverse-kinematics foot locking. The nine skills have distinct procedural pose arcs and physics-synchronized ball contact, but replacing them with dedicated football mocap remains open. Do not fake missing actions with generic combat poses.
 4. Validate the final packaged animations and character visuals on the target Android device. Headless CI does not establish foot planting, ball contact, visual quality, frame pacing, or device performance.
 
 Previously passed PACK05, KinemIQ, Godot import/runtime, source-license, and joystick checks are not to be repeated unless a concrete regression in the corresponding area is introduced.
