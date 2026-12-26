@@ -783,9 +783,24 @@ func _run_contract() -> void:
         game.free()
         quit(1)
         return
-    game.ball.global_position = game.player.global_position + Vector3(0.0, 0.2, 0.8)
-    game.ball.freeze = true
+    var tackle_visual := game.player.get_node_or_null("BodyVisual") as TarkamPlayerVisual
+    if tackle_visual == null:
+        push_error("TEST FAILED: production player visual missing for animated tackle contact")
+        game.free()
+        quit(1)
+        return
+    var tackle_feet: Dictionary = tackle_visual.get_foot_contact_positions()
+    if tackle_feet.is_empty():
+        push_error("TEST FAILED: animated foot positions unavailable for tackle contact")
+        game.free()
+        quit(1)
+        return
+    var tackle_foot: Vector3 = tackle_feet.get("left", tackle_feet.values()[0])
+    game.ball.freeze = false
     game.ball.sleeping = false
+    game.ball.linear_velocity = Vector3.ZERO
+    game.ball.angular_velocity = Vector3.ZERO
+    game.ball.global_position = tackle_foot + Vector3(0.0, 0.11, 0.0)
     game.ball_last_touch_home = false
     game._refresh_control_mode(true)
     if not game.hud_buttons["TEKEL"].visible:
@@ -805,6 +820,11 @@ func _run_contract() -> void:
         game.free()
         quit(1)
         return
+    if game.game_message != "TEKEL BERHASIL":
+        push_error("TEST FAILED: TEKEL did not register actual animated-foot ball contact")
+        game.free()
+        quit(1)
+        return
 
     # Reset the same outfield target before SLIDE so the second assertion proves
     # a fresh sliding tackle, not a repeated hit on the already-fallen opponent.
@@ -818,6 +838,12 @@ func _run_contract() -> void:
     if is_instance_valid(game.player_animation):
         game.player_animation.reset_motion()
     game.tackle_cooldown = 0.0
+    game.ball.linear_velocity = Vector3.ZERO
+    game.ball.angular_velocity = Vector3.ZERO
+    tackle_feet = tackle_visual.get_foot_contact_positions()
+    tackle_foot = tackle_feet.get("left", tackle_feet.values()[0])
+    game.ball.global_position = tackle_foot + Vector3(0.0, 0.11, 0.0)
+    game.ball.sleeping = false
     game.ball_last_touch_home = false
     game._refresh_control_mode(true)
     tackles_before = int(game.match_stats.get("tackles", 0))
@@ -829,6 +855,11 @@ func _run_contract() -> void:
         return
     if float(test_opponent.get_meta("fall_time", 0.0)) <= 0.0:
         push_error("TEST FAILED: SLIDE did not put the fresh target into a fall state")
+        game.free()
+        quit(1)
+        return
+    if game.game_message != "SLIDE TACKLE BERHASIL":
+        push_error("TEST FAILED: SLIDE did not register actual animated-foot ball contact")
         game.free()
         quit(1)
         return
