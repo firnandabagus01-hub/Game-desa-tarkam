@@ -65,6 +65,7 @@ var match_stats: Dictionary = {}
 var camera_yaw := PI * 0.5
 var camera_pitch := deg_to_rad(28.0)
 var camera_distance := 10.5
+var camera_context_zoom := 1.0
 var camera_focus_velocity := Vector3.ZERO
 var camera_dragging := false
 var camera_last_pointer := Vector2.ZERO
@@ -1002,8 +1003,24 @@ func update_camera(delta: float = 0.016) -> void:
             ball_offset = ball_offset.normalized() * 3.8
         focus_position = anchor_focus + ball_offset * 0.24
 
-    var horizontal := cos(camera_pitch) * camera_distance
-    var offset := Vector3(sin(camera_yaw) * horizontal, sin(camera_pitch) * camera_distance, cos(camera_yaw) * horizontal)
+    # Contextual zoom keeps the player readable while tightening the view
+    # during a controlled attack near goal. Defensive pressure widens it slightly.
+    # camera_distance remains the user's manual zoom preference; this multiplier
+    # only adds a smooth gameplay context adjustment on top of that preference.
+    var context_zoom_target := 1.0
+    if is_instance_valid(ball):
+        var ball_distance := player.global_position.distance_to(ball.global_position)
+        var attack_progress := player.global_position.z * home_attack_sign
+        if ball_last_touch_home and ball_distance < 2.4 and attack_progress > 8.0:
+            var approach := clampf((attack_progress - 8.0) / 10.0, 0.0, 1.0)
+            context_zoom_target = lerpf(1.0, 0.84, approach)
+        elif not ball_last_touch_home and ball.global_position.z * home_attack_sign < -8.0:
+            context_zoom_target = 1.07
+    var zoom_smooth := 1.0 - exp(-2.8 * maxf(delta, 0.0))
+    camera_context_zoom = lerpf(camera_context_zoom, context_zoom_target, zoom_smooth)
+    var effective_camera_distance := camera_distance * camera_context_zoom
+    var horizontal := cos(camera_pitch) * effective_camera_distance
+    var offset := Vector3(sin(camera_yaw) * horizontal, sin(camera_pitch) * effective_camera_distance, cos(camera_yaw) * horizontal)
     var desired_position := focus_position + offset
     var smooth := 1.0 - exp(-5.5 * maxf(delta, 0.0))
     camera.global_position = camera.global_position.lerp(desired_position, smooth)
