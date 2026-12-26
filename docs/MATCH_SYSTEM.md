@@ -21,7 +21,7 @@ Jangan mengaktifkan modul paralel ini sebelum memindahkan tanggung jawab dengan 
 ## Kontrak pertandingan
 1. Match start mengatur skor, statistik, formasi, bola, timer, ambience, dan kick-off.
 2. Jam hanya berjalan saat permainan aktif, berhenti saat restart, pause, dan halftime.
-3. Gol dinilai dari sisi serang aktif dan bola harus melewati lebar serta tinggi gawang.
+3. Gol dinilai dari sisi serang aktif; seluruh bola harus melewati garis, berada di dalam sisi tiang, di bawah mistar, dan tidak menyentuh tanah di luar permukaan.
 4. Throw-in, corner, dan goal kick menentukan tim berdasarkan last touch.
 5. Saat halftime kedua tim bertukar sisi dan arah serang; operan, tembakan, clearance, AI, kiper, restart, dan penilaian gol harus mengikuti arah baru.
 6. Pause menghentikan fisika, input dan jam; resume mengembalikan state bola.
@@ -33,3 +33,4 @@ Jangan mengaktifkan modul paralel ini sebelum memindahkan tanggung jawab dengan 
 - Kiper masih memakai respons procedural, bukan sistem tangkapan/animasi skeletal penuh.
 - Penentuan gol dan garis masih berbasis koordinat arena, bukan Area3D/trigger volume per gawang.
 - Semua kondisi restart dan pergantian sisi wajib mendapat regression test sebelum dinyatakan final.
+Geometri bola dan garis berada di `scripts/tarkam/gameplay/match_geometry.gd` dan memiliki tes regresi headless tersendiri.
