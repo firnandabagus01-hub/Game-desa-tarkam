@@ -23,19 +23,17 @@ var shorts: MeshInstance3D
 var secondary_color := Color("#25354a")
 var skin_color := Color("#b97c56")
 var skin_parts: Array[MeshInstance3D] = []
-var hair_visual: MeshInstance3D
 var head_visual: MeshInstance3D
 var hair_style_index := 0
 var skin_tone_index := 1
 var body_variant_index := 0
-var hair_locks: Array[Node3D] = []
 var shirt_hem_flaps: Array[Node3D] = []
 var shorts_side_flaps: Array[Node3D] = []
 var motion_intensity := 0.0
 var jersey_number_front: Label3D
 var jersey_number_back: Label3D
 
-# Production path: skinned humanoid GLB. Procedural meshes remain a temporary fallback.
+# Production path: authored skinned humanoid GLB. No procedural character or hair geometry.
 var rigged_body: Node3D
 var rigged_animation_player: AnimationPlayer
 var rigged_model_active := false
@@ -49,8 +47,6 @@ var rigged_idle_breathing := true
 var rigged_idle_phase := 0.0
 var rigged_gait_phase := 0.0
 var rigged_skeleton: Skeleton3D
-var rigged_hair_attachment: BoneAttachment3D
-var rigged_hair_style_root: Node3D
 var rigged_bone_indices: Dictionary = {}
 var rigged_rest_rotations: Dictionary = {}
 var kinemiq_source_scene: Node3D
@@ -130,15 +126,6 @@ func set_appearance(age_group: int, tint: Color, secondary_tint: Color = Color("
     for skin_part in skin_parts:
         if is_instance_valid(skin_part):
             skin_part.material_override = _make_material(skin_color)
-    if is_instance_valid(hair_visual):
-        hair_visual.material_override = _make_material([Color("#100e0d"), Color("#211712"), Color("#302018")][hair_style_index])
-        var hair_mesh := hair_visual.mesh as SphereMesh
-        if hair_mesh != null:
-            hair_mesh.height = [0.23, 0.30, 0.18][hair_style_index]
-    for lock in hair_locks:
-        var lock_mesh := lock as MeshInstance3D
-        if lock_mesh != null:
-            lock_mesh.material_override = _make_material([Color("#100e0d"), Color("#211712"), Color("#302018")][hair_style_index])
     for flap in shirt_hem_flaps:
         var flap_mesh := flap.get_child(0) as MeshInstance3D
         if flap_mesh != null:
@@ -705,57 +692,6 @@ func _find_head_bone() -> String:
             return rigged_skeleton.get_bone_name(bone_index)
     return ""
 
-func _ensure_rigged_hair_style() -> void:
-    if not is_instance_valid(rigged_skeleton):
-        return
-    var head_bone := _find_head_bone()
-    if head_bone.is_empty():
-        push_warning("TARKAM SORE: tulang kepala tidak ditemukan; rambut bawaan model dipertahankan.")
-        return
-    if not is_instance_valid(rigged_hair_attachment):
-        rigged_hair_attachment = BoneAttachment3D.new()
-        rigged_hair_attachment.name = "TarkamHairAttachment"
-        rigged_hair_attachment.bone_name = head_bone
-        rigged_skeleton.add_child(rigged_hair_attachment)
-    else:
-        rigged_hair_attachment.bone_name = head_bone
-    if is_instance_valid(rigged_hair_style_root):
-        rigged_hair_style_root.queue_free()
-    rigged_hair_style_root = Node3D.new()
-    rigged_hair_style_root.name = "DistinctHairStyle"
-    rigged_hair_attachment.add_child(rigged_hair_style_root)
-    var hair_material := StandardMaterial3D.new()
-    hair_material.albedo_color = [Color("#17110f"), Color("#29201b"), Color("#100f0e")][hair_style_index]
-    hair_material.roughness = 0.92
-    var cap := MeshInstance3D.new()
-    var cap_mesh := SphereMesh.new()
-    cap_mesh.radius = 0.135
-    cap_mesh.height = [0.105, 0.145, 0.125][hair_style_index]
-    cap.mesh = cap_mesh
-    cap.position = Vector3(0.0, 0.085, 0.0)
-    cap.material_override = hair_material
-    rigged_hair_style_root.add_child(cap)
-    if hair_style_index == 1:
-        var fringe := MeshInstance3D.new()
-        var fringe_mesh := SphereMesh.new()
-        fringe_mesh.radius = 0.105
-        fringe_mesh.height = 0.075
-        fringe.mesh = fringe_mesh
-        fringe.scale = Vector3(1.0, 0.75, 0.72)
-        fringe.position = Vector3(0.025, 0.055, 0.105)
-        fringe.material_override = hair_material
-        rigged_hair_style_root.add_child(fringe)
-    elif hair_style_index == 2:
-        for curl_index in range(5):
-            var curl := MeshInstance3D.new()
-            var curl_mesh := SphereMesh.new()
-            curl_mesh.radius = 0.052
-            curl_mesh.height = 0.075
-            curl.mesh = curl_mesh
-            var angle := TAU * float(curl_index) / 5.0
-            curl.position = Vector3(cos(angle) * 0.085, 0.125, sin(angle) * 0.075)
-            curl.material_override = hair_material
-            rigged_hair_style_root.add_child(curl)
 func _apply_rigged_appearance() -> void:
     if not rigged_model_active or not is_instance_valid(rigged_body):
         return
@@ -765,7 +701,6 @@ func _apply_rigged_appearance() -> void:
         # The skinned body mesh moves with its Skeleton3D under the retarget
         # modifier, so apply team/skin materials to that live subtree.
         _apply_rigged_materials_recursive(rigged_skeleton, hair_tint)
-        _ensure_rigged_hair_style()
         _ensure_barefoot_attachments()
     else:
         _apply_rigged_materials_recursive(rigged_body, hair_tint)
@@ -1425,10 +1360,6 @@ func _process(delta: float) -> void:
         var side_phase := 1.0 if i == 0 else -1.0
         shorts_side_flaps[i].rotation.x = sin(walk_phase + side_phase) * fabric_flutter * 0.8
         shorts_side_flaps[i].rotation.z = side_phase * absf(cos(walk_phase)) * fabric_flutter * 0.35
-    for i in range(hair_locks.size()):
-        hair_locks[i].rotation.x = sin(walk_phase * 0.7 + float(i) * 0.6) * (0.025 + motion_intensity * 0.08) * walk_amount
-        hair_locks[i].rotation.z = sin(walk_phase * 0.5 + float(i)) * 0.035 * walk_amount
-
     if left_leg != null:
         var left_action := 0.0
         var right_action := 0.0
