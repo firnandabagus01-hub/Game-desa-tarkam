@@ -96,5 +96,5 @@ func _run_test() -> void:
         _fail("focus cancellation did not release pointer ownership and reset movement")
         return
 
-    print("PASS: virtual joystick preserves 8-way local touch direction, resize, multi-touch ownership, release and focus cancellation.")
+    print("PASS: virtual joystick converts viewport touch coordinates; preserves 8-way direction, resize, multi-touch ownership, release and focus cancellation.")
     quit()
