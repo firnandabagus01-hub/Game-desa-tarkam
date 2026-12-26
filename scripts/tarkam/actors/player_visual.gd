@@ -385,6 +385,8 @@ func _setup_kinemiq_retarget() -> bool:
         _clear_kinemiq_retarget()
         return false
 
+    # The source mannequin mesh is not rendered; only its skeleton and animation player drive the visible player.
+    _strip_kinemiq_source_meshes(kinemiq_source_scene)
     var source_mapping := _kinemiq_source_mapping()
     var target_mapping := _kinemiq_target_mapping()
     for profile_name in source_mapping:
@@ -552,6 +554,15 @@ func _has_skinned_mesh(root: Node) -> bool:
         if mesh.skin != null:
             return true
     return false
+
+
+func _strip_kinemiq_source_meshes(node: Node) -> void:
+    for child in node.get_children():
+        if child is MeshInstance3D:
+            node.remove_child(child)
+            child.queue_free()
+        else:
+            _strip_kinemiq_source_meshes(child)
 
 
 func _collect_rigged_meshes(node: Node, meshes: Array[MeshInstance3D]) -> void:
