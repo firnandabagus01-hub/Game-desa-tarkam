@@ -8,7 +8,7 @@ from mathutils import Vector
 INPUT_DIR = os.environ.get("CANDIDATE_DIR", "candidate-artifact/head-extraction-candidates")
 OUTPUT_DIR = os.environ.get("PREVIEW_DIR", "head-candidate-previews")
 REPORT_PATH = os.environ.get("REPORT_PATH", "head-candidate-analysis.json")
-RENDER_THRESHOLDS = {"15", "55"}
+RENDER_THRESHOLDS = {"55"}
 
 
 def clear_scene():
@@ -113,8 +113,8 @@ def render_candidate(mesh_obj, armature, output_path, view_sign):
     light.rotation_euler = (center - light.location).to_track_quat("-Z", "Y").to_euler()
 
     scene.render.engine = "BLENDER_EEVEE"
-    scene.render.resolution_x = 512
-    scene.render.resolution_y = 512
+    scene.render.resolution_x = 384
+    scene.render.resolution_y = 384
     scene.render.resolution_percentage = 100
     scene.render.image_settings.file_format = "PNG"
     scene.render.film_transparent = False
