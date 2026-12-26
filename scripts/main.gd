@@ -77,6 +77,7 @@ var pending_ball_impulse := Vector3.ZERO
 var pending_ball_contact_label := ""
 var pending_ball_contact_action: int = TarkamAnimationDriver.Motion.PASS
 var pending_ball_contact_actor_id := 0
+var pending_ball_contact_marker_fired := false
 var dribble_touch_time := 0.0
 var shot_charge_active := false
 var shot_charge_time := 0.0
@@ -348,7 +349,7 @@ func _on_animation_action_contact(action: int, actor: CharacterBody3D) -> void:
         return
     if actor.get_instance_id() != pending_ball_contact_actor_id or action != pending_ball_contact_action:
         return
-    _apply_pending_ball_contact()
+    pending_ball_contact_marker_fired = true
 
 
 func _connect_skill_signals(skills: TarkamSkillController) -> void:
@@ -1042,6 +1043,7 @@ func _queue_ball_contact(impulse: Vector3, delay: float, label: String, action: 
     pending_ball_contact_label = label
     pending_ball_contact_action = action
     pending_ball_contact_actor_id = player.get_instance_id()
+    pending_ball_contact_marker_fired = false
     return true
 
 func _apply_pending_ball_contact() -> void:
@@ -1057,9 +1059,13 @@ func _apply_pending_ball_contact() -> void:
     pending_ball_contact_label = ""
     pending_ball_contact_actor_id = 0
     pending_ball_contact_action = TarkamAnimationDriver.Motion.PASS
+    pending_ball_contact_marker_fired = false
 
 func _resolve_ball_contact(delta: float) -> void:
     if pending_ball_contact_time <= 0.0:
+        return
+    if pending_ball_contact_marker_fired:
+        _apply_pending_ball_contact()
         return
     pending_ball_contact_time = maxf(0.0, pending_ball_contact_time - delta)
     if pending_ball_contact_time > 0.0:
@@ -2019,6 +2025,7 @@ func _return_to_menu() -> void:
     pending_ball_contact_label = ""
     pending_ball_contact_actor_id = 0
     pending_ball_contact_action = TarkamAnimationDriver.Motion.PASS
+    pending_ball_contact_marker_fired = false
     if is_instance_valid(ball):
         ball.freeze = false
         ball.linear_velocity = Vector3.ZERO
