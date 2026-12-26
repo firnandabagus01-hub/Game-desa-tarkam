@@ -17,7 +17,7 @@ func _run_tests() -> void:
         return
 
     flow._process(12.0)
-    var before_pause := flow.elapsed_seconds
+    var before_pause: float = float(flow.elapsed_seconds)
     flow.pause_match()
     if flow.phase != FLOW_SCRIPT.Phase.PAUSED or flow.clock_running:
         push_error("TEST FAILED: pause must stop match clock")
