@@ -45,10 +45,11 @@ func _run_variants() -> void:
         var imported_meshes: Array[MeshInstance3D] = []
         visual._collect_rigged_meshes(visual.rigged_body, imported_meshes)
         var skinned_mesh_count := 0
+        print("GRAB3D MESH COUNT ", body_variant, ": ", imported_meshes.size())
         for mesh_instance in imported_meshes:
+            print("GRAB3D MESH STATE ", body_variant, " / ", mesh_instance.name, " / mesh=", mesh_instance.mesh != null, " / skin=", mesh_instance.skin != null, " / skeleton=", mesh_instance.skeleton)
             if mesh_instance.mesh != null and mesh_instance.skin != null:
                 skinned_mesh_count += 1
-                print("GRAB3D SKINNED MESH ", body_variant, " / ", mesh_instance.name, " / skeleton=", mesh_instance.skeleton)
         if not _expect(skinned_mesh_count > 0, "Body variant %d must retain its original skinned body/face geometry." % body_variant):
             return
         if not _expect(visual.current_head_variant_path.is_empty(), "Grab3D original face/hair must not be replaced by a Quaternius head."):
