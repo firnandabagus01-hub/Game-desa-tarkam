@@ -1484,6 +1484,11 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
                     dive_side = 1.0 if int(keeper_id % 2) == 0 else -1.0
                 bot.velocity.x += dive_side * 3.8
                 bot.velocity.y = 1.7
+                # The normal AI movement step already called move_and_slide() above.
+                # Apply the save impulse immediately so the keeper actually leaves the
+                # ground this physics tick instead of having its velocity overwritten
+                # by the next AI movement update before it can move.
+                bot.move_and_slide()
                 var clear_direction := Vector3(ball.global_position.x - bot.global_position.x, 0, team_attack_sign).normalized()
                 if clear_direction.length_squared() < 0.01:
                     clear_direction = Vector3(0, 0, team_attack_sign)
