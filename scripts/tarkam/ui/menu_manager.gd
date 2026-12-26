@@ -131,7 +131,7 @@ func _draw() -> void:
     for i in range(36):
         var x := 430.0 + float(i) * 23.0
         var y := 379.0 + float((i * 11) % 18)
-        var shirt := [Color("#293e59"), Color("#7b4636"), Color("#d09a56"), Color("#455c49")][i % 4]
+        var shirt: Color = [Color("#293e59"), Color("#7b4636"), Color("#d09a56"), Color("#455c49")][i % 4]
         draw_circle(Vector2(x, y) * scale_xy, 5.0 * radius_scale, Color("#b98562"))
         draw_line(Vector2(x, y + 5) * scale_xy, Vector2(x - 2, y + 22) * scale_xy, shirt, 8.0 * radius_scale, true)
         if i % 7 == 0:
