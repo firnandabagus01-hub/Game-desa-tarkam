@@ -384,7 +384,13 @@ func _check_runtime_humanoid_retarget() -> void:
     modifier.set_rotation_enabled(true)
     modifier.set_scale_enabled(false)
     source_skeleton.add_child(modifier)
-    target_scene.remove_child(target_skeleton)
+    var target_skeleton_parent := target_skeleton.get_parent()
+    if target_skeleton_parent == null:
+        _fail("Retarget: target Skeleton3D tidak memiliki parent untuk dilepas")
+        target_scene.free()
+        source_scene.free()
+        return
+    target_skeleton_parent.remove_child(target_skeleton)
     modifier.add_child(target_skeleton)
 
     var retargeted_clips := ["Walk_forwards.glb", "Run_sprint.glb"]
@@ -452,7 +458,8 @@ func _check_runtime_humanoid_retarget() -> void:
         target_skeleton.reset_bone_poses()
         source_player.play("retarget_runtime_test/retarget_test")
         source_player.advance(minf(0.24, converted.length * 0.35))
-        source_skeleton.advance(0.0)
+        await process_frame
+        source_skeleton.force_update_all_bone_transforms()
         target_skeleton.force_update_all_bone_transforms()
 
         var changed_bones := 0
