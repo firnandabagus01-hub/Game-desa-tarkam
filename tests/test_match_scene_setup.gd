@@ -772,8 +772,16 @@ func _run_contract() -> void:
     var test_opponent: CharacterBody3D = game.away_team[0]["node"]
     var opponent_home := test_opponent.global_position
     test_opponent.global_position = game.player.global_position + Vector3(1.0, 0.0, 0.0)
-    game.ball.global_position = game.player.global_position + Vector3(0.0, 0.2, 0.8)
+    game.ball.global_position = game.player.global_position + Vector3(0.0, 0.2, 4.0)
     game.tackle_cooldown = 0.0
+    var unreachable_tackles_before := int(game.match_stats.get("tackles", 0))
+    game._execute_tackle(false)
+    if int(game.match_stats.get("tackles", 0)) != unreachable_tackles_before or game.tackle_cooldown > 0.0:
+        push_error("TEST FAILED: tackle succeeded while the ball was outside player reach")
+        game.free()
+        quit(1)
+        return
+    game.ball.global_position = game.player.global_position + Vector3(0.0, 0.2, 0.8)
     var tackles_before := int(game.match_stats.get("tackles", 0))
     _tap_button("TEKEL", 66)
     if int(game.match_stats.get("tackles", 0)) != tackles_before + 1:
