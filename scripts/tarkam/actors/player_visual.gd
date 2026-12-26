@@ -530,14 +530,30 @@ func _clear_kinemiq_retarget() -> void:
     kinemiq_retarget_modifier = null
 
 
+func _find_head_bone() -> String:
+    if not is_instance_valid(rigged_skeleton):
+        return ""
+    for bone_index in range(rigged_skeleton.get_bone_count()):
+        var candidate := rigged_skeleton.get_bone_name(bone_index).to_lower()
+        candidate = candidate.replace(" ", "").replace("_", "").replace("-", "").replace(":", "")
+        if candidate.ends_with("head"):
+            return rigged_skeleton.get_bone_name(bone_index)
+    return ""
+
 func _ensure_rigged_hair_style() -> void:
     if not is_instance_valid(rigged_skeleton):
+        return
+    var head_bone := _find_head_bone()
+    if head_bone.is_empty():
+        push_warning("TARKAM SORE: tulang kepala tidak ditemukan; rambut bawaan model dipertahankan.")
         return
     if not is_instance_valid(rigged_hair_attachment):
         rigged_hair_attachment = BoneAttachment3D.new()
         rigged_hair_attachment.name = "TarkamHairAttachment"
-        rigged_hair_attachment.bone_name = "Head"
+        rigged_hair_attachment.bone_name = head_bone
         rigged_skeleton.add_child(rigged_hair_attachment)
+    else:
+        rigged_hair_attachment.bone_name = head_bone
     if is_instance_valid(rigged_hair_style_root):
         rigged_hair_style_root.queue_free()
     rigged_hair_style_root = Node3D.new()
@@ -579,6 +595,7 @@ func _apply_rigged_appearance() -> void:
     if not rigged_model_active or not is_instance_valid(rigged_body):
         return
     var hair_tint: Color = [Color("#100e0d"), Color("#211712"), Color("#302018")][hair_style_index]
+    _hide_named_footwear(rigged_body)
     if is_instance_valid(kinemiq_retarget_modifier) and is_instance_valid(rigged_skeleton):
         # The skinned body mesh moves with its Skeleton3D under the retarget
         # modifier, so apply team/skin materials to that live subtree.
