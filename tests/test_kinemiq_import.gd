@@ -598,7 +598,7 @@ func _fail(message: String) -> void:
     push_error(message)
 
 func _check_target_body_topology() -> void:
-    print("--- ALL TARGET BODY SKELETON TOPOLOGIES ---")
+    print("--- AVAILABLE TARGET BODY SKELETON TOPOLOGIES ---")
     var target_bone_names := [
         "Hips", "Spine", "Spine01", "Spine02", "neck", "Head",
         "LeftShoulder", "LeftArm", "LeftForeArm", "LeftHand",
@@ -606,14 +606,12 @@ func _check_target_body_topology() -> void:
         "LeftUpLeg", "LeftLeg", "LeftFoot", "LeftToeBase",
         "RightUpLeg", "RightLeg", "RightFoot", "RightToeBase"
     ]
-    var body_files := [
-        "man-slim.glb",
-        "man-average.glb",
-        "man-heavy.glb",
-        "man-short.glb"
-    ]
+    # Only man-slim.glb is currently included in the repository. The README
+    # explicitly records that the other body variants are pending; don't
+    # pretend missing assets have been validated.
+    var body_files: Array[String] = ["man-slim.glb"]
     for filename in body_files:
-        var target_path := "res://assets/characters/base_bodies/" + filename
+        var target_path: String = "res://assets/characters/base_bodies/" + filename
         var document := GLTFDocument.new()
         var state := GLTFState.new()
         if document.append_from_file(target_path, state) != OK:
@@ -649,7 +647,7 @@ func _check_target_body_topology() -> void:
             print("PASS: ", filename, " memiliki seluruh ", mapped_count,
                 " target bones untuk KinemIQ humanoid mapping.")
         instance.free()
-
+    print("INFO: man-average, man-heavy, and man-short are not present; they remain unvalidated.")
 
 func _check_humanoid_bone_maps() -> void:
     print("--- HUMANOID PROFILE BONE MAPS ---")
