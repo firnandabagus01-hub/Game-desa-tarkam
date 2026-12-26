@@ -58,6 +58,35 @@ func _run_tests() -> void:
         quit(1)
         return
 
+    # The source GLB has a complete leg chain. Verify a shot articulates the
+    # striking thigh, knee, ankle and toe, then restores every captured pose.
+    var kick_visual: Variant = PLAYER_VISUAL.new()
+    var kick_skeleton := Skeleton3D.new()
+    for bone_name in ["RightUpLeg", "RightLeg", "RightFoot", "RightToeBase", "LeftLeg", "LeftFoot"]:
+        kick_skeleton.add_bone(bone_name)
+    kick_visual.rigged_skeleton = kick_skeleton
+    kick_visual.rigged_bone_indices = {
+        "rightupleg": 0, "rightleg": 1, "rightfoot": 2,
+        "righttoebase": 3, "leftleg": 4, "leftfoot": 5
+    }
+    kick_visual.set_action_pose(6, 0.40)
+    kick_visual._process_rigged_pose()
+    for bone_index in [0, 1, 2, 3]:
+        var articulated := kick_skeleton.get_bone_pose_rotation(bone_index)
+        if absf(absf(articulated.dot(Quaternion.IDENTITY)) - 1.0) < 0.0001:
+            push_error("TEST FAILED: shot did not articulate the full striking-leg chain at contact")
+            quit(1)
+            return
+    kick_visual.set_action_pose(-1, 0.0)
+    for bone_index in range(kick_skeleton.get_bone_count()):
+        var restored := kick_skeleton.get_bone_pose_rotation(bone_index)
+        if absf(absf(restored.dot(Quaternion.IDENTITY)) - 1.0) > 0.0001:
+            push_error("TEST FAILED: kick completion did not restore the full leg chain")
+            quit(1)
+            return
+    kick_visual.free()
+    kick_skeleton.free()
+
     var driver: Variant = ANIMATION_DRIVER.new()
     driver.motion = ANIMATION_DRIVER.Motion.SHOOT
     driver.action_time = 0.4
@@ -90,5 +119,5 @@ func _run_tests() -> void:
 
     visual.free()
     skeleton.free()
-    print("PASS: action poses restore base bones; kick curves are bounded; animation and skill states reset.")
+    print("PASS: action poses restore base bones; kick curves and full leg-chain articulation are valid; animation and skill states reset.")
     quit(0)
