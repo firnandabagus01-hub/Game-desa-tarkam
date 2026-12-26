@@ -52,7 +52,7 @@ jobs:
       - name: Import project and staged CC0 models
         run: |
           set -o pipefail
-          godot --headless --audio-driver Dummy --editor --path . --import 2>&1 | tee "${RUNNER_TEMP}/grab3d-youth-import.log"
+          godot --headless --audio-driver Dummy --editor --path . --import --quit 2>&1 | tee "${RUNNER_TEMP}/grab3d-youth-import.log"
           if grep -E "SCRIPT ERROR:|ERROR: Failed to load script" "${RUNNER_TEMP}/grab3d-youth-import.log"; then exit 1; fi
 
       - name: Validate 24-bone target and KinemIQ retarget for every youth model
