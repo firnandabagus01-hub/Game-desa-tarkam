@@ -30,6 +30,15 @@ var difficulty_select: OptionButton
 var selected_half_minutes := 5
 var selected_difficulty := 2
 var selected_audio_volume := 0.65
+var _menu_time := 0.0
+var _menu_redraw_accumulator := 0.0
+
+func _process(delta: float) -> void:
+    _menu_time += delta
+    _menu_redraw_accumulator += delta
+    if _menu_redraw_accumulator >= 0.033:
+        _menu_redraw_accumulator = 0.0
+        queue_redraw()
 
 func _ready() -> void:
     _load_or_create_team()
@@ -51,9 +60,17 @@ func _draw() -> void:
         var t := float(band) / 35.0
         var shade := Color("#101a24").lerp(Color("#754334"), pow(t, 1.7) * 0.76)
         draw_rect(Rect2(0, viewport.y * band / 36.0, viewport.x, viewport.y / 36.0 + 2.0), shade)
-    draw_circle(Vector2(1060, 205) * scale_xy, 190.0 * radius_scale, Color(1.0, 0.49, 0.23, 0.10))
-    draw_circle(Vector2(1060, 205) * scale_xy, 112.0 * radius_scale, Color(1.0, 0.60, 0.31, 0.12))
-    draw_circle(Vector2(1060, 205) * scale_xy, 52.0 * radius_scale, Color("#f6b36d", 0.16))
+    draw_circle(Vector2(1060, 205) * scale_xy, (190.0 + sin(_menu_time * 0.7) * 9.0) * radius_scale, Color(1.0, 0.49, 0.23, 0.10))
+    draw_circle(Vector2(1060, 205) * scale_xy, (112.0 + sin(_menu_time * 1.1) * 5.0) * radius_scale, Color(1.0, 0.60, 0.31, 0.12))
+    draw_circle(Vector2(1060, 205) * scale_xy, 52.0 * radius_scale, Color("#f6b36d", 0.16 + absf(sin(_menu_time * 1.2)) * 0.07))
+
+    # Slow firefly-like dust drifting through the sunset.
+    for mote in range(18):
+        var drift := fposmod(_menu_time * (9.0 + float(mote % 4) * 2.0) + float(mote * 67), 760.0)
+        var mote_x := 360.0 + float((mote * 79) % 850) + sin(_menu_time * 0.55 + float(mote)) * 8.0
+        var mote_y := 170.0 + float((mote * 43) % 245) - drift * 0.12
+        var mote_alpha := 0.16 + absf(sin(_menu_time * 1.7 + float(mote) * 0.8)) * 0.42
+        draw_circle(Vector2(mote_x, mote_y) * scale_xy, (1.0 + float(mote % 3) * 0.45) * radius_scale, Color(1.0, 0.76, 0.48, mote_alpha))
 
     # Distant village roofs and warm house windows.
     draw_rect(Rect2(Vector2(0, 344) * scale_xy, Vector2(viewport.x, viewport.y * 0.18)), Color("#17242a", 0.88))
