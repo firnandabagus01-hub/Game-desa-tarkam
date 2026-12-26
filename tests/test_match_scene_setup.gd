@@ -209,6 +209,56 @@ func _run_contract() -> void:
         quit(1)
         return
 
+    # With a forward teammate and nearby pressure, the same AI must choose a pass.
+    var ai_receiver: CharacterBody3D
+    for entry in game.home_team:
+        var candidate_receiver: CharacterBody3D = entry["node"]
+        if candidate_receiver != ai_kicker and candidate_receiver != game.player and not candidate_receiver.get_meta("keeper", false):
+            ai_receiver = candidate_receiver
+            break
+    var pressure_defender: CharacterBody3D
+    for entry in game.away_team:
+        var candidate_defender: CharacterBody3D = entry["node"]
+        if not candidate_defender.get_meta("keeper", false):
+            pressure_defender = candidate_defender
+            break
+    if ai_receiver == null or pressure_defender == null:
+        push_error("TEST FAILED: AI pass scenario could not find a receiver and defender")
+        game.free()
+        quit(1)
+        return
+    for entry in game.home_team:
+        var support_actor: CharacterBody3D = entry["node"]
+        if support_actor != ai_kicker and support_actor != ai_receiver:
+            support_actor.global_position = Vector3(10.0, 0.08, 10.0)
+            support_actor.velocity = Vector3.ZERO
+    for entry in game.away_team:
+        var defending_actor: CharacterBody3D = entry["node"]
+        if defending_actor != pressure_defender:
+            defending_actor.global_position = Vector3(-10.0, 0.08, 10.0)
+            defending_actor.velocity = Vector3.ZERO
+    game.player.global_position = Vector3(10.0, 0.08, 10.0)
+    ai_kicker.global_position = Vector3(0.0, 0.08, 0.50)
+    ai_kicker.velocity = Vector3.ZERO
+    ai_kicker.rotation.y = 0.0
+    ai_receiver.global_position = Vector3(4.0, 0.08, -5.0)
+    ai_receiver.velocity = Vector3.ZERO
+    pressure_defender.global_position = Vector3(0.0, 0.08, 2.0)
+    pressure_defender.velocity = Vector3.ZERO
+    game.ball.global_position = Vector3(0.0, 0.20, 0.0)
+    game.ball.linear_velocity = Vector3.ZERO
+    game.ball.angular_velocity = Vector3.ZERO
+    game.ball.freeze = false
+    game.ai_kick_cooldowns[ai_kicker_id] = 0.0
+    game.ai_chaser_ids.erase(1)
+    game.ball_last_touch_home = true
+    await physics_frame
+    if game.ball.linear_velocity.x <= 0.1 or game.ball.linear_velocity.z >= -0.1:
+        push_error("TEST FAILED: pressured AI did not pass toward its forward teammate")
+        game.free()
+        quit(1)
+        return
+
     game.ball_last_touch_home = true
     game._refresh_control_mode(true)
     var attacking_buttons := ["UMPAN", "TEMBAK", "TEROBOS", "SKILL", "LAMBUNG"]
@@ -341,5 +391,5 @@ func _run_contract() -> void:
         return
 
     game.free()
-    print("PASS: roster, physics, AI spacing/kick, HUD, Android lifecycle and halftime flow.")
+    print("PASS: roster, physics, AI spacing/pass/shot, HUD, Android lifecycle and halftime flow.")
     quit(0)
