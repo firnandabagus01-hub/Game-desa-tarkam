@@ -5,6 +5,9 @@ var age_scale := 1.0
 var shirt_color := Color(0.08, 0.28, 0.92)
 var walk_phase := 0.0
 var walk_amount := 0.0
+var movement_turn := 0.0
+var movement_sprinting := false
+var movement_has_ball := false
 
 var left_leg: Node3D
 var right_leg: Node3D
@@ -1068,6 +1071,16 @@ func _make_material(tint: Color) -> StandardMaterial3D:
     material.roughness = 0.82
     return material
 
+func set_movement_context(velocity: Vector3, facing: Vector3, sprinting: bool, has_ball: bool) -> void:
+    var horizontal_velocity := Vector3(velocity.x, 0.0, velocity.z)
+    movement_sprinting = sprinting
+    movement_has_ball = has_ball
+    if horizontal_velocity.length_squared() > 0.04 and facing.length_squared() > 0.04:
+        movement_turn = clampf(facing.normalized().cross(horizontal_velocity.normalized()).y, -1.0, 1.0)
+    else:
+        movement_turn = move_toward(movement_turn, 0.0, 0.14)
+
+
 func set_locomotion(speed: float, requested_state: String = "") -> void:
     var safe_speed := maxf(0.0, speed)
     walk_amount = clampf(safe_speed / 5.8, 0.0, 1.0)
@@ -1601,7 +1614,7 @@ func _process(delta: float) -> void:
             rigged_body.rotation = rigged_base_rotation + Vector3(
                 0.0,
                 gait_sway * 0.012 * walk_amount,
-                cos(rigged_gait_phase) * 0.014 * walk_amount
+                cos(rigged_gait_phase) * 0.014 * walk_amount - movement_turn * 0.065 * walk_amount
             )
         else:
             rigged_body.position = rigged_base_position
@@ -1610,8 +1623,10 @@ func _process(delta: float) -> void:
         return
     # Shorter, quicker child-like steps with restrained vertical travel.
     # The actor controller owns world translation; this visual cycle only adds gait.
-    walk_phase += delta * lerpf(0.0, 12.2, walk_amount)
-    var swing := sin(walk_phase) * walk_amount * 0.56
+    var stride_rate := 12.2 + (2.0 if movement_sprinting else 0.0)
+    walk_phase += delta * lerpf(0.0, stride_rate, walk_amount)
+    var stride_amplitude := 0.50 if movement_has_ball else 0.56
+    var swing := sin(walk_phase) * walk_amount * stride_amplitude
     var counter_swing := cos(walk_phase) * walk_amount
     var stride_lift := absf(cos(walk_phase)) * walk_amount * 0.026
     position.y = stride_lift + sin(walk_phase * 2.0) * walk_amount * 0.006
@@ -1734,7 +1749,7 @@ func _process(delta: float) -> void:
             rotation.x = 0.0
             rotation.z = 0.0
         if torso != null:
-            torso.rotation.z = sin(walk_phase * 0.5) * 0.025 * walk_amount
+            torso.rotation.z = sin(walk_phase * 0.5) * 0.025 * walk_amount - movement_turn * 0.085 * walk_amount
             var running_lean := -0.075 * walk_amount
             var action_lean := -0.22 * pulse if action_pose_id == 7 else (-0.10 * pulse if action_pose_id in [6, 8] else 0.0)
             torso.rotation.x = running_lean + action_lean + (0.38 * pulse if action_pose_id in [11, 12] else 0.0)
