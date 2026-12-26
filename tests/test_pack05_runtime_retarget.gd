@@ -54,7 +54,7 @@ func _run() -> void:
             push_error("AUTHORED HEAD FAILED: male face mesh did not load: " + male_variants[male_face_index])
             quit(1)
             return
-        if not visual.current_head_variant_path.ends_with(male_variants[face_index]):
+        if not visual.current_head_variant_path.ends_with(male_variants[male_face_index]):
             push_error("AUTHORED HEAD FAILED: wrong male head selected: " + visual.current_head_variant_path)
             quit(1)
             return
@@ -63,9 +63,9 @@ func _run() -> void:
             quit(1)
             return
         for bind_index in range(male_head.skin.get_bind_count()):
-            var bind_name := str(male_head.skin.get_bind_name(bind_index))
-            if visual.rigged_skeleton.find_bone(bind_name) < 0:
-                push_error("AUTHORED HEAD FAILED: unresolved male head Skin bind: " + bind_name)
+            var male_bind_name := str(male_head.skin.get_bind_name(bind_index))
+            if visual.rigged_skeleton.find_bone(male_bind_name) < 0:
+                push_error("AUTHORED HEAD FAILED: unresolved male head Skin bind: " + male_bind_name)
                 quit(1)
                 return
 
@@ -81,7 +81,7 @@ func _run() -> void:
             push_error("AUTHORED HEAD FAILED: female face mesh did not load: " + female_variants[female_face_index])
             quit(1)
             return
-        if not visual.current_head_variant_path.ends_with(female_variants[face_index]):
+        if not visual.current_head_variant_path.ends_with(female_variants[female_face_index]):
             push_error("AUTHORED HEAD FAILED: wrong female head selected: " + visual.current_head_variant_path)
             quit(1)
             return
@@ -90,9 +90,9 @@ func _run() -> void:
             quit(1)
             return
         for bind_index in range(female_head.skin.get_bind_count()):
-            var bind_name := str(female_head.skin.get_bind_name(bind_index))
-            if visual.rigged_skeleton.find_bone(bind_name) < 0:
-                push_error("AUTHORED HEAD FAILED: unresolved female head Skin bind: " + bind_name)
+            var female_bind_name := str(female_head.skin.get_bind_name(bind_index))
+            if visual.rigged_skeleton.find_bone(female_bind_name) < 0:
+                push_error("AUTHORED HEAD FAILED: unresolved female head Skin bind: " + female_bind_name)
                 quit(1)
                 return
 
