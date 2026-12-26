@@ -72,6 +72,29 @@ func _run() -> void:
             quit(1)
             return
 
+    # Verify the captured dribble clip is used as a real looping gameplay
+    # locomotion state, not as a timed one-shot or a procedural substitute.
+    visual.set_locomotion(3.8, "dribble")
+    if not visual.pack05_loop_action_active or not is_instance_valid(visual.pack05_source_player):
+        push_error("PACK05 RUNTIME FAILED: dribble locomotion did not start its authored loop")
+        quit(1)
+        return
+    if target.get_parent() != visual.pack05_retarget_modifier:
+        push_error("PACK05 RUNTIME FAILED: dribble loop did not bind the player skeleton")
+        quit(1)
+        return
+    for _frame in range(390):
+        await process_frame
+    if not visual.pack05_loop_action_active or not visual.pack05_source_player.is_playing():
+        push_error("PACK05 RUNTIME FAILED: Dribble_01 did not continue looping beyond its source duration")
+        quit(1)
+        return
+    visual.set_locomotion(0.0, "idle")
+    if target.get_parent() != original_parent or is_instance_valid(visual.pack05_source_scene):
+        push_error("PACK05 RUNTIME FAILED: KinemIQ locomotion was not restored after dribble ended")
+        quit(1)
+        return
+
     print("PACK05 RUNTIME PASS: all seven clips retargeted onto man-slim and restored the KinemIQ locomotion source")
     visual.queue_free()
     quit(0)
