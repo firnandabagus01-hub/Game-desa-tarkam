@@ -25,7 +25,7 @@ Dokumen ini menjadi sumber acuan arsitektur dan pemeriksaan. Status tidak boleh 
 | 7 | Kontrol pemain | Joystick lokal, deadzone, batas diagonal, reset saat lepas, gerak kamera-relatif. | `virtual_joystick.gd`, `_physics_process()`. | Regression test joystick tersedia; sentuhan multi-finger dan feel Android belum terbukti. |
 | 8 | Tombol aksi | Satu tekan = satu aksi; tombol tahan berhenti saat dilepas; mode tidak menumpuk. | HUD dibuat di `main.gd`; callback pass/shoot/skill/tackle/press/sprint/switch. | Tombol punya test handler, mode serang/bertahan, release sprint/press, dan overlap HUD; sentuhan nyata/multi-finger masih perlu uji Android. |
 | 9 | Bola/fisika | Bola bertabrakan dengan tanah/pemain, tendangan hanya saat kontak valid, reset bersih. | `RigidBody3D` di `main.gd`, delayed contact, dribble. | Collision mask, diameter 22 cm/massa 0,43 kg, friction/bounce, dan CCD diperbaiki; uji pantulan/impuls di runtime belum cukup. |
-| 10 | AI pemain | Satu chaser stabil, rekan membuka ruang, lawan menutup jalur, tidak saling berebut tanpa alasan. | `move_ai()` aktif di `main.gd`. | Logika aktif; tes skenario dan pengukuran jarak/overlap belum ada. |
+| 10 | AI pemain | Satu chaser stabil, rekan membuka ruang, lawan menutup jalur, tidak saling berebut tanpa alasan. | `move_ai()` aktif di `main.gd`; home AI tidak lagi mengejar bola ketika pemain terkendali sedang menguasainya. | Tes headless memeriksa satu chaser saat bertahan dan suppression saat carrier home dekat bola; marking/overlap seluruh formasi masih perlu skenario lanjutan. |
 | 11 | Kiper | Posisi menjaga gawang, prediksi tembakan, menyelamatkan lalu pulih. | Logika kiper di `move_ai()`. | Prosedural dan sederhana; bukan tangkapan/animasi skeletal final; perlu skenario uji. |
 | 12 | Kamera | Mengikuti pemain terpilih, bola tetap terbaca, tidak lompat saat AI mengejar. | `update_camera()`, orbit sentuh. | Anchor pemain aktif diperbaiki; framing dan gesture perlu uji Android. |
 | 13 | Lapangan | Garis, gawang, collision, batas dan geometri aturan konsisten. | `village_environment.gd`; batas di `main.gd`. | Arena aktif; ukuran batas dan garis harus tetap disinkronkan lewat tes. |
@@ -36,7 +36,7 @@ Dokumen ini menjadi sumber acuan arsitektur dan pemeriksaan. Status tidak boleh 
 | 18 | Pause/hasil/rematch | Pause menghentikan input/fisika/jam; resume pulihkan state; rematch reset semua state. | Panel pause/hasil, kembali ke menu, rematch, dan Android focus/back handler. | Jalur pause/resume dan lifecycle diuji headless; alur hasil/rematch perlu skenario integrasi tambahan. |
 | 19 | Android/performa | Landscape, safe-area, kontrol responsif, FPS/memori stabil. | Godot Compatibility renderer; orientation landscape; app focus loss dan Back ditangani. | Setting landscape/lifecycle diuji headless; CI tidak membuktikan start, safe-area, sentuhan, FPS, panas, atau black screen di perangkat. |
 | 20 | Tutorial/cara bermain | Menjelaskan joystick, tombol aksi, pergantian pemain, skill, aturan dan tujuan laga. | `show_tutorial()` kini menjelaskan joystick, kamera, aksi serang/bertahan, sprint, aturan, dan jeda. | Terintegrasi; keterbacaan dan layout perlu uji Android. |
-| 21 | Pengujian/regresi | Setiap kontrak punya tes yang gagal bila perilaku rusak. | Godot headless + SaveManager, animasi/skill reset, joystick, match flow, geometry, roster/formation, possession, HUD, tutorial, dan match transition. | Cakupan masih perlu diperluas untuk AI, rules last-touch/restart, dan visual Android. |
+| 21 | Pengujian/regresi | Setiap kontrak punya tes yang gagal bila perilaku rusak. | Godot headless + SaveManager, animasi/skill reset, joystick, match flow, geometry, roster/formation, possession, AI chaser spacing, HUD, tutorial, dan match transition. | Cakupan masih perlu diperluas untuk AI marking/support metrics, rules last-touch/restart, dan visual Android. |
 
 ## Perbaikan audit langsung
 
@@ -58,7 +58,7 @@ Dokumen ini menjadi sumber acuan arsitektur dan pemeriksaan. Status tidak boleh 
 - `MatchManager` dan `MatchRules` merupakan implementasi paralel yang tidak dipakai oleh pertandingan aktif. Hindari dua sumber kebenaran untuk skor/jam/aturan.
 - Modul AI/player/ball controller tambahan tidak otomatis memengaruhi game aktif karena AI utama berjalan di `main.gd`.
 - Kontrol aksi punya tes koneksi handler, mode serang/bertahan, release tombol tahan, dan overlap tombol; sentuhan Android, safe-area, dan kamera multi-touch tetap belum terbukti.
-- AI belum diuji terhadap metrik jarak pemain, tabrakan bola, pergantian chaser, atau penumpukan di sekitar bola.
+- AI kini punya tes chaser dan spacing terhadap pemain terkendali; metrik jarak pemain, marking, penumpukan formasi, dan keputusan oper/tembak masih perlu skenario deterministik.
 - Model GLB aktif hanya satu model dasar dengan Walk/Run; tidak ada klip Idle skeletal asli. Sepatu, material jersey terpisah, variasi model dan animasi aksi authored masih perlu dikerjakan.
 - Kiper masih menggunakan penyelamatan prosedural; belum ada tangkapan tangan/animasi dive skeletal yang memadai.
 - Aturan bola keluar/gol memakai geometri koordinat dengan tes penuh-bola, tiang/mistar, dan garis samping; skenario restart corner/goal kick serta last-touch pada skenario pertandingan masih perlu regression test.
