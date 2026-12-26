@@ -263,6 +263,7 @@ func _run_contract() -> void:
     game.ai_chaser_ids.erase(1)
     game.ball_last_touch_home = true
     await physics_frame
+    print("TRACE: AI pass kicker=", ai_kicker.global_position, " receiver=", ai_receiver.global_position, " pressure=", pressure_defender.global_position, " ball_velocity=", game.ball.linear_velocity, " chaser=", game.ai_chaser_ids.get(1, 0), " cooldown=", game.ai_kick_cooldowns.get(ai_kicker_id, 0.0))
     if game.ball.linear_velocity.x <= 0.1 or game.ball.linear_velocity.z >= -0.1:
         push_error("TEST FAILED: pressured AI did not pass toward its forward teammate")
         game.free()
