@@ -458,17 +458,10 @@ func _setup_kinemiq_retarget() -> bool:
     rigged_skeleton.global_transform = target_global_transform
 
     var rebound_mesh_count := 0
-    print("TARKAM RETARGET: captured meshes=", meshes.size(),
-        " skinned=", skinned_meshes.size(),
-        " target=", rigged_skeleton.get_path())
     for mesh in skinned_meshes:
         var target_node_path: NodePath = mesh.get_path_to(rigged_skeleton)
         mesh.skeleton = target_node_path
         var resolved_skeleton := mesh.get_node_or_null(target_node_path)
-        print("TARKAM RETARGET BIND mesh=", mesh.get_path(),
-            " path=", target_node_path,
-            " resolved=", resolved_skeleton.get_path() if resolved_skeleton != null else "<null>",
-            " expected=", rigged_skeleton.get_path())
         if resolved_skeleton == rigged_skeleton:
             rebound_mesh_count += 1
     if rebound_mesh_count == 0:
@@ -481,8 +474,6 @@ func _setup_kinemiq_retarget() -> bool:
         _clear_kinemiq_retarget()
         return false
 
-    print("TARKAM SORE: KinemIQ retarget aktif; ", rebound_mesh_count,
-        " skinned mesh terhubung, root motion tetap milik fisika.")
     return true
 
 
