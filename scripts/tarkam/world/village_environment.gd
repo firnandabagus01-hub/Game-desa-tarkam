@@ -143,11 +143,17 @@ func _build_pitch() -> void:
     _sphere(self, "CenterSpot", 0.12, 0.035, Vector3(0, 0.115, 0), materials["chalk_a"])
 
 func _make_earth_material() -> StandardMaterial3D:
-    var image := Image.create(256, 384, false, Image.FORMAT_RGBA8)
-    for y in range(384):
-        for x in range(256):
+    const MAP_WIDTH := 256
+    const MAP_HEIGHT := 384
+    var image := Image.create(MAP_WIDTH, MAP_HEIGHT, false, Image.FORMAT_RGBA8)
+    var height_map := Image.create(MAP_WIDTH, MAP_HEIGHT, false, Image.FORMAT_RF)
+    for y in range(MAP_HEIGHT):
+        for x in range(MAP_WIDTH):
             var grain := sin(float(x) * 1.71 + float(y) * 0.37) * 0.035 + cos(float(y) * 1.13 - float(x) * 0.29) * 0.025
             var patch := sin(float(x) * 0.045) * cos(float(y) * 0.032)
+            var rut := sin(float(x) * 0.11 + sin(float(y) * 0.025) * 2.0) * 0.5
+            var height := patch * 0.42 + rut * 0.12 + sin(float(x + y) * 0.31) * 0.035
+            height_map.set_pixel(x, y, Color(height, height, height, 1))
             var base := Color("#9b7652")
             if patch < -0.48:
                 base = Color("#594332") # damp, dark mud
@@ -156,13 +162,28 @@ func _make_earth_material() -> StandardMaterial3D:
             var crack := (x % 47 == 0 and y % 31 < 19) or ((x + y * 3) % 89 == 0 and y % 23 < 12)
             if crack:
                 base = base.darkened(0.32)
-            var shade := 1.0 + grain
+            var shade := 1.0 + grain - maxf(0.0, -height) * 0.10
             image.set_pixel(x, y, Color(clampf(base.r * shade, 0, 1), clampf(base.g * shade, 0, 1), clampf(base.b * shade, 0, 1), 1))
-    var texture := ImageTexture.create_from_image(image)
+
+    # Bake shallow ruts and packed-earth bumps into a tangent-space normal map.
+    # The collision plane stays stable so ball/player physics are not made bumpy.
+    var normal_image := Image.create(MAP_WIDTH, MAP_HEIGHT, false, Image.FORMAT_RGBA8)
+    for y in range(MAP_HEIGHT):
+        for x in range(MAP_WIDTH):
+            var left := height_map.get_pixel(maxi(0, x - 1), y).r
+            var right := height_map.get_pixel(mini(MAP_WIDTH - 1, x + 1), y).r
+            var up := height_map.get_pixel(x, maxi(0, y - 1)).r
+            var down := height_map.get_pixel(x, mini(MAP_HEIGHT - 1, y + 1)).r
+            var normal := Vector3((left - right) * 2.2, 1.0, (up - down) * 2.2).normalized()
+            normal_image.set_pixel(x, y, Color(normal.x * 0.5 + 0.5, normal.y * 0.5 + 0.5, normal.z * 0.5 + 0.5, 1))
+
     var material := StandardMaterial3D.new()
-    material.albedo_texture = texture
+    material.albedo_texture = ImageTexture.create_from_image(image)
+    material.normal_enabled = true
+    material.normal_texture = ImageTexture.create_from_image(normal_image)
+    material.normal_scale = 0.72
     material.roughness = 1.0
-    material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+    material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
     material.uv1_scale = Vector3(2.0, 2.0, 1.0)
     return material
 
