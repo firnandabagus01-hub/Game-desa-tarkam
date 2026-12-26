@@ -34,3 +34,5 @@ Jangan mengaktifkan modul paralel ini sebelum memindahkan tanggung jawab dengan 
 - Penentuan gol dan garis masih berbasis koordinat arena, bukan Area3D/trigger volume per gawang.
 - Semua kondisi restart dan pergantian sisi wajib mendapat regression test sebelum dinyatakan final.
 Geometri bola dan garis berada di `scripts/tarkam/gameplay/match_geometry.gd` dan memiliki tes regresi headless tersendiri.
+
+Bola memakai massa 0,43 kg, friction 0,65, bounce 0,22, dan continuous collision detection. Last-touch diperbarui oleh tendangan, dribble, skill, tekel, serta kontak fisik bola dengan pemain.
