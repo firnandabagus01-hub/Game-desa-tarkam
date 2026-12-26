@@ -504,5 +504,6 @@ func _run_contract() -> void:
         return
 
     game.free()
+    await process_frame
     print("PASS: roster, physics, AI, rules/restarts, HUD, Android lifecycle, halftime, rematch and menu.")
     quit(0)
