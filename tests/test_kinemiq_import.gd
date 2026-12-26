@@ -358,8 +358,11 @@ func _check_runtime_humanoid_retarget() -> void:
         _fail("Retarget: target scene null")
         source_scene.free()
         return
+    root.add_child(target_scene)
     var target_players: Array[AnimationPlayer] = []
     var target_skeletons: Array[Skeleton3D] = []
+    var target_meshes: Array[MeshInstance3D] = []
+    _collect_target_meshes(target_scene, target_meshes)
     _collect(target_scene, target_players, target_skeletons)
     if target_skeletons.is_empty():
         _fail("Retarget: target Skeleton3D tidak ditemukan")
@@ -397,6 +400,19 @@ func _check_runtime_humanoid_retarget() -> void:
     target_skeleton_parent.remove_child(target_skeleton)
     target_skeleton.owner = null
     modifier.add_child(target_skeleton)
+    var rebound_skin_meshes := 0
+    for skin_mesh in target_meshes:
+        if skin_mesh.skin == null:
+            continue
+        skin_mesh.skeleton = skin_mesh.get_path_to(target_skeleton)
+        if skin_mesh.get_node_or_null(skin_mesh.skeleton) == target_skeleton:
+            rebound_skin_meshes += 1
+        else:
+            _fail("Retarget: jalur Skeleton3D tidak tersambung kembali pada " + str(skin_mesh.get_path()))
+    if rebound_skin_meshes == 0:
+        _fail("Retarget: tidak ada skinned MeshInstance3D yang berhasil dihubungkan kembali")
+    else:
+        print("PASS: ", rebound_skin_meshes, " skinned MeshInstance3D tetap terhubung setelah skeleton dipasang di bawah RetargetModifier3D.")
     # Let Skeleton3D discover the newly attached modifier and complete its
     # deferred modifier-list update before sampling the first animation.
     await process_frame
@@ -503,6 +519,13 @@ func _check_runtime_humanoid_retarget() -> void:
 
     target_scene.free()
     source_scene.free()
+
+
+func _collect_target_meshes(node: Node, meshes: Array[MeshInstance3D]) -> void:
+    if node is MeshInstance3D:
+        meshes.append(node as MeshInstance3D)
+    for child in node.get_children():
+        _collect_target_meshes(child, meshes)
 
 
 func _capture_retarget_pose(skeleton: Skeleton3D, indices: Dictionary,
