@@ -264,7 +264,8 @@ func _hold_rigged_idle_pose() -> void:
     rigged_animation_player.seek(0.0, true)
     rigged_animation_player.pause()
 
-func _load_gltf_scene(resource_path: String) -> Node3D:
+func _load_gltf_scene(resource_path: String, require_skeleton := false,
+        require_animation_player := false) -> Node3D:
     if not FileAccess.file_exists(resource_path):
         return null
     if ResourceLoader.exists(resource_path):
@@ -272,12 +273,27 @@ func _load_gltf_scene(resource_path: String) -> Node3D:
         if packed != null:
             var packed_instance := packed.instantiate() as Node3D
             if packed_instance != null:
-                return packed_instance
+                var has_required_skeleton := not require_skeleton or _find_skeleton(packed_instance) != null
+                var has_required_player := not require_animation_player or _find_animation_player(packed_instance) != null
+                if has_required_skeleton and has_required_player:
+                    return packed_instance
+                packed_instance.free()
+    # Some imported PackedScene cache variants omit the skeletal subtree.
+    # Rebuild from the source GLB whenever the required runtime nodes are absent.
     var document := GLTFDocument.new()
     var state := GLTFState.new()
     if document.append_from_file(resource_path, state) != OK:
         return null
-    return document.generate_scene(state) as Node3D
+    var generated := document.generate_scene(state) as Node3D
+    if generated == null:
+        return null
+    if require_skeleton and _find_skeleton(generated) == null:
+        generated.free()
+        return null
+    if require_animation_player and _find_animation_player(generated) == null:
+        generated.free()
+        return null
+    return generated
 
 
 func _load_rigged_body() -> bool:
@@ -286,7 +302,7 @@ func _load_rigged_body() -> bool:
         push_warning("TARKAM SORE: file GLB humanoid tidak ditemukan: " + model_path)
         return false
 
-    var instance := _load_gltf_scene(model_path)
+    var instance := _load_gltf_scene(model_path, true)
     if instance == null:
         push_warning("TARKAM SORE: GLB humanoid gagal dimuat: " + model_path)
         return false
@@ -350,7 +366,7 @@ func _setup_kinemiq_retarget() -> bool:
     const MANNEQUIN_PATH := "res://assets/animations/kinemiq_cc0/KinemIQ_Mannequin.glb"
     if rigged_skeleton == null:
         return false
-    kinemiq_source_scene = _load_gltf_scene(MANNEQUIN_PATH)
+    kinemiq_source_scene = _load_gltf_scene(MANNEQUIN_PATH, true)
     if kinemiq_source_scene == null:
         push_warning("TARKAM SORE: KinemIQ mannequin tidak dapat dimuat; memakai animasi GLB bawaan.")
         return false
@@ -467,7 +483,7 @@ func _get_kinemiq_animation_library(skeleton_path: NodePath,
     }
     for animation_name in clips:
         var clip_path := "res://assets/animations/kinemiq_cc0/" + str(clips[animation_name])
-        var clip_scene := _load_gltf_scene(clip_path)
+        var clip_scene := _load_gltf_scene(clip_path, false, true)
         if clip_scene == null:
             push_warning("TARKAM SORE: clip KinemIQ tidak dapat dimuat: " + clip_path)
             return null
