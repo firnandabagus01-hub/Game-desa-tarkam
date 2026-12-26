@@ -189,3 +189,12 @@ Do not mark the game complete based only on source changes or a successful GitHu
 - Uji visual pada GPU/perangkat Android tetap belum dilakukan; lolosnya impor software OpenGL tidak membuktikan kualitas tekstur, material, atau performa pada Infinix.
 
 - Tes deterministik tambahan memicu tembakan ke kedua gawang, memverifikasi kiper mengalihkan bola menjauh dari gawang dan memperbarui last-touch ke tim yang benar. Penyelamatan masih prosedural melalui perubahan kecepatan bola, bukan tangkapan/defleksi berbasis kontak fisik.
+
+
+## Isolasi animasi tendangan dan artikulasi kaki — 2026-12-26
+
+- Saat aksi sepak bola dimulai, klip locomotion GLB Walk/Run kini dijeda pada frame berjalan terakhir agar gerakan langkah tidak terus berulang di bawah pose tendangan.
+- Saat aksi selesai, AnimationDriver kembali mengirim status locomotion; klip berjalan dilanjutkan sesuai kecepatan pemain.
+- Pose oper/tembak kini juga mengartikulasikan rantai kaki lengkap pada model yang tersedia: paha, lutut (LeftLeg/RightLeg), pergelangan (LeftFoot/RightFoot), dan jari kaki kanan (RightToeBase). Kaki tumpu mendapat fleksi ringan.
+- Tes regresi memeriksa artikulasi seluruh rantai kaki saat kontak tembakan dan pemulihan pose dasar setelah aksi. Ini membuktikan jalur matematis tulang, bukan penilaian visual atau orientasi anatomi final pada Android.
+- Sudut sumbu tulang GLB masih harus ditinjau melalui tampilan runtime Android; perubahan ini memakai sumbu lokal X yang sama dengan pose paha yang sudah ada.
