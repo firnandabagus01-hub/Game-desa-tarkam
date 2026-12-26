@@ -204,6 +204,11 @@ func _run_tests() -> void:
         return
     replay_probe.free()
 
+    # Enter a fresh state before testing the unavailable-clip path; the one-shot
+    # latch intentionally remains set until the previous action state exits.
+    driver.motion = ANIMATION_DRIVER.Motion.IDLE
+    driver._process(0.05)
+
     # If an authored soccer clip is absent on the active rig, never fake the
     # football action with procedural posing; preserve natural locomotion instead.
     var fallback_probe := AuthoredActionProbe.new()
