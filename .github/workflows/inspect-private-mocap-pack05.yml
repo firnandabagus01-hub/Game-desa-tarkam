@@ -2,6 +2,10 @@ name: Inspect Private Soccer Mocap Pack 05
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/inspect-private-mocap-pack05.yml
 
 permissions:
   contents: read
