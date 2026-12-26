@@ -34,6 +34,9 @@ var shorts_side_flaps: Array[Node3D] = []
 var motion_intensity := 0.0
 var jersey_number_front: Label3D
 var jersey_number_back: Label3D
+var jersey_number_value := 0
+var jersey_front_attachment: BoneAttachment3D
+var jersey_back_attachment: BoneAttachment3D
 
 # Production path: imported skinned humanoid GLB; face and hair variants must be authored mesh assets.
 var rigged_body: Node3D
@@ -110,6 +113,60 @@ const QUATERNIUS_HEAD_VARIANTS := [
         "res://assets/characters/quaternius/base/animated_woman.glb"
     ]
 ]
+
+func set_jersey_number(number: int) -> void:
+    jersey_number_value = clampi(number, 1, 99)
+    _ensure_jersey_number_labels()
+    if is_instance_valid(jersey_number_front):
+        jersey_number_front.text = str(jersey_number_value)
+    if is_instance_valid(jersey_number_back):
+        jersey_number_back.text = str(jersey_number_value)
+
+
+func _ensure_jersey_number_labels() -> void:
+    if not is_instance_valid(rigged_skeleton):
+        return
+    if is_instance_valid(jersey_number_front) and is_instance_valid(jersey_number_back):
+        return
+    var attachment_bone := "UpperChest"
+    if rigged_skeleton.find_bone(attachment_bone) < 0:
+        attachment_bone = "Chest"
+    if rigged_skeleton.find_bone(attachment_bone) < 0:
+        return
+
+    jersey_front_attachment = BoneAttachment3D.new()
+    jersey_front_attachment.name = "JerseyNumberFrontAttachment"
+    jersey_front_attachment.bone_name = attachment_bone
+    rigged_skeleton.add_child(jersey_front_attachment)
+
+    jersey_back_attachment = BoneAttachment3D.new()
+    jersey_back_attachment.name = "JerseyNumberBackAttachment"
+    jersey_back_attachment.bone_name = attachment_bone
+    rigged_skeleton.add_child(jersey_back_attachment)
+
+    jersey_number_front = Label3D.new()
+    jersey_number_front.name = "JerseyNumberFront"
+    jersey_number_front.font_size = 48
+    jersey_number_front.pixel_size = 0.0024
+    jersey_number_front.outline_size = 8
+    jersey_number_front.modulate = Color("#fff3d7")
+    jersey_number_front.position = Vector3(0.0, 0.02, -0.20)
+    jersey_front_attachment.add_child(jersey_number_front)
+
+    jersey_number_back = Label3D.new()
+    jersey_number_back.name = "JerseyNumberBack"
+    jersey_number_back.font_size = 48
+    jersey_number_back.pixel_size = 0.0024
+    jersey_number_back.outline_size = 8
+    jersey_number_back.modulate = Color("#fff3d7")
+    jersey_number_back.position = Vector3(0.0, 0.02, 0.20)
+    jersey_number_back.rotation.y = PI
+    jersey_back_attachment.add_child(jersey_number_back)
+
+    if jersey_number_value > 0:
+        jersey_number_front.text = str(jersey_number_value)
+        jersey_number_back.text = str(jersey_number_value)
+
 
 func configure(age_group: int, tint: Color) -> void:
     age_scale = [0.78, 0.91, 1.0][clampi(age_group, 0, 2)]
@@ -322,6 +379,7 @@ func _load_rigged_body() -> bool:
     rigged_animation_name = ""
     _apply_rigged_appearance()
     _apply_quaternius_head_variant(face_variant_index)
+    _ensure_jersey_number_labels()
     _hold_rigged_idle_pose()
     return true
 
