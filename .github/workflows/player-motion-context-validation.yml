@@ -47,3 +47,10 @@ jobs:
           set -o pipefail
           godot --headless --audio-driver Dummy --path . --script tests/test_player_motion_context.gd 2>&1 | tee /tmp/player-motion-context.log
           grep -F "PLAYER MOTION CONTEXT PASS" /tmp/player-motion-context.log
+
+      - name: Test acceleration, braking, reversal, and directional changes
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --audio-driver Dummy --path . --script tests/test_player_motion_solver.gd 2>&1 | tee /tmp/player-motion-solver.log
+          grep -F "PLAYER ACCELERATION SOLVER PASS" /tmp/player-motion-solver.log
