@@ -146,6 +146,10 @@ func make_ball():
     ball.mass = 0.45
     ball.linear_damp = 0.5
     ball.angular_damp = 0.5
+    # Player bodies live on layer 2; include that layer so the ball has
+    # real body contact instead of passing through footballers.
+    ball.collision_layer = 1
+    ball.collision_mask = 3
     add_child(ball)
 
     var visual = MeshInstance3D.new()
@@ -811,22 +815,21 @@ func update_camera(delta: float = 0.016) -> void:
     if not is_instance_valid(player) or not is_instance_valid(camera):
         return
 
-    # Side-on broadcast framing follows the actual nearest ball carrier,
-    # including an opponent, rather than remaining locked to the user-controlled actor.
-    var carrier := _find_camera_ball_carrier()
-    var anchor: Vector3 = carrier.global_position if is_instance_valid(carrier) else player.global_position
-    var anchor_focus := anchor + Vector3(0.0, 0.85, 0.0)
+    # The camera belongs to the selected footballer. Never switch its anchor
+    # to whichever AI happens to be nearest the ball: that caused sudden pans
+    # and made the joystick direction feel unrelated to the controlled player.
+    var anchor_focus := player.global_position + Vector3(0.0, 0.85, 0.0)
     var focus_position := anchor_focus
     if is_instance_valid(ball):
         var ball_focus := ball.global_position + Vector3(0.0, 0.25, 0.0)
-        var predicted_ball := ball_focus + Vector3(ball.linear_velocity.x, 0.0, ball.linear_velocity.z) * 0.32
+        var predicted_ball := ball_focus + Vector3(ball.linear_velocity.x, 0.0, ball.linear_velocity.z) * 0.22
         predicted_ball.y = ball_focus.y
-        if is_instance_valid(carrier):
-            # Keep the carrier visible while allowing the ball to lead the frame.
-            focus_position = anchor_focus.lerp(predicted_ball, 0.38)
-        else:
-            # Loose-ball framing expands toward the ball and its travel direction.
-            focus_position = anchor_focus.lerp(predicted_ball, 0.68)
+        var ball_offset := predicted_ball - anchor_focus
+        # Keep the selected player central and include a modest ball lead.
+        # Clamping avoids the view jumping away when a long pass is made.
+        if ball_offset.length() > 3.8:
+            ball_offset = ball_offset.normalized() * 3.8
+        focus_position = anchor_focus + ball_offset * 0.24
 
     var horizontal := cos(camera_pitch) * camera_distance
     var offset := Vector3(sin(camera_yaw) * horizontal, sin(camera_pitch) * camera_distance, cos(camera_yaw) * horizontal)
