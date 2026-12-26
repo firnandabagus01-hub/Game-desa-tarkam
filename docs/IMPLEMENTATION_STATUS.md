@@ -169,3 +169,5 @@ Do not mark the game complete based only on source changes or a successful GitHu
 - Godot Validation terakhir untuk source roster/AI pada commit `e498c45` berhasil: import/parse, headless scene, SaveManager, animasi + reset skill, match flow, dan joystick lulus. Tidak ada APK yang dibangun oleh perubahan ini.
 
 - Menambahkan halaman **CARA BERMAIN** pada menu utama yang menjelaskan joystick/kamera, serang, bertahan, sprint, aturan, dan jeda.
+
+- Menambahkan overlay transisi persiapan pertandingan dengan spinner dan fade sebelum kick-off. Ini transisi visual; arena masih dibuat saat startup, bukan proses loading aset asinkron.
