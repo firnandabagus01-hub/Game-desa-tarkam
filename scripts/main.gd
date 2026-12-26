@@ -55,10 +55,11 @@ var ball_frozen_before_pause := false
 var tackle_cooldown := 0.0
 var header_cooldown := 0.0
 var match_stats: Dictionary = {}
-var camera_yaw := 0.0
-# A slightly higher broadcast-style angle keeps the ball, players and pitch readable.
-var camera_pitch := deg_to_rad(32.0)
-var camera_distance := 17.0
+# Broadcast-style sideline camera: the long side of the pitch stays visible.
+var camera_yaw := PI * 0.5
+var camera_pitch := deg_to_rad(34.0)
+var camera_distance := 20.0
+var camera_focus_velocity := Vector3.ZERO
 var camera_dragging := false
 var camera_last_pointer := Vector2.ZERO
 var camera_touch_index := -1
@@ -270,8 +271,8 @@ func _switch_player() -> void:
 
 func make_camera():
     camera = Camera3D.new()
-    camera.position = Vector3(0, 7, 14)
-    camera.fov = 62.0
+    camera.position = Vector3(20, 12, 0)
+    camera.fov = 58.0
     camera.current = true
     add_child(camera)
     update_camera()
@@ -803,16 +804,27 @@ func update_score():
     if is_instance_valid(hud):
         hud.text = "%s  %d  -  %d  MERAH" % [active_team_name, home_score, away_score]
 
-func update_camera():
+func update_camera(delta: float = 0.016) -> void:
     if not is_instance_valid(player) or not is_instance_valid(camera):
         return
-    var focus_position := player.global_position + Vector3(0, 0.8, 0)
+
+    # Keep the controlled dribbler as the anchor, but pan toward the live ball
+    # and a short velocity prediction so passes and loose balls stay in frame.
+    var player_focus := player.global_position + Vector3(0.0, 0.85, 0.0)
+    var focus_position := player_focus
     if is_instance_valid(ball):
-        focus_position = focus_position.lerp(ball.global_position + Vector3(0, 0.25, 0), 0.38)
+        var ball_focus := ball.global_position + Vector3(0.0, 0.25, 0.0)
+        var ball_distance := player.global_position.distance_to(ball.global_position)
+        var ball_weight := remap(clampf(ball_distance, 1.5, 13.0), 1.5, 13.0, 0.42, 0.72)
+        var predicted_ball := ball_focus + Vector3(ball.linear_velocity.x, 0.0, ball.linear_velocity.z) * 0.28
+        predicted_ball.y = ball_focus.y
+        focus_position = player_focus.lerp(predicted_ball, ball_weight)
+
     var horizontal := cos(camera_pitch) * camera_distance
     var offset := Vector3(sin(camera_yaw) * horizontal, sin(camera_pitch) * camera_distance, cos(camera_yaw) * horizontal)
     var desired_position := focus_position + offset
-    camera.global_position = camera.global_position.lerp(desired_position, 0.18)
+    var smooth := 1.0 - exp(-5.0 * maxf(delta, 0.0))
+    camera.global_position = camera.global_position.lerp(desired_position, smooth)
     camera.look_at(focus_position, Vector3.UP)
 
 func _input(event: InputEvent) -> void:
@@ -1417,6 +1429,7 @@ func _process(delta: float) -> void:
             _finish_restart()
     if is_instance_valid(message_label):
         message_label.text = game_message
+    update_camera(delta)
 
 func _try_player_header() -> void:
     if header_cooldown > 0.0 or not is_instance_valid(player) or not is_instance_valid(ball):
@@ -1478,5 +1491,4 @@ func _physics_process(_delta):
 
     move_ai(home_team, true, _delta)
     move_ai(away_team, false, _delta)
-    update_camera()
     check_goal()
