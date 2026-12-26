@@ -457,6 +457,20 @@ func _run_contract() -> void:
         quit(1)
         return
 
+    game._restart_match()
+    if game.home_score != 0 or game.away_score != 0 or game.match_flow.phase != MATCH_FLOW.Phase.FIRST_HALF or game.restart_type != "KICK OFF":
+        push_error("TEST FAILED: rematch did not reset score and kickoff state")
+        game.free()
+        quit(1)
+        return
+
+    game._return_to_menu()
+    if not menu_manager.visible or game.is_physics_processing() or game.match_flow.phase != MATCH_FLOW.Phase.PRE_MATCH or game.move_axis != Vector2.ZERO:
+        push_error("TEST FAILED: return-to-menu did not stop match and restore main menu")
+        game.free()
+        quit(1)
+        return
+
     game.free()
-    print("PASS: roster, physics, AI, goal/restart rules, HUD, Android lifecycle and halftime flow.")
+    print("PASS: roster, physics, AI, rules/restarts, HUD, Android lifecycle, halftime, rematch and menu.")
     quit(0)
