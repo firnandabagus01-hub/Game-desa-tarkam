@@ -118,7 +118,7 @@ func set_appearance(age_group: int, tint: Color, secondary_tint: Color = Color("
             rigged_animation_player = null
             rigged_skeleton = null
             if not _load_rigged_body():
-                _build_character()
+                push_warning("TARKAM SORE: model karakter gagal dimuat; tidak memakai kepala atau tubuh prosedural.")
         else:
             rigged_body.scale = Vector3.ONE
     if rigged_model_active:
@@ -151,7 +151,7 @@ func set_appearance(age_group: int, tint: Color, secondary_tint: Color = Color("
 func _ready() -> void:
     set_process_priority(100)
     if not _load_rigged_body():
-        _build_character()
+        push_warning("TARKAM SORE: model karakter berlisensi tidak tersedia; visual pemain dinonaktifkan, tanpa fallback prosedural.")
 
 func _find_animation_player(root: Node) -> AnimationPlayer:
     if root is AnimationPlayer:
