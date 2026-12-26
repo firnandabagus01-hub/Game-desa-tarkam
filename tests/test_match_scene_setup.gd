@@ -172,6 +172,43 @@ func _run_contract() -> void:
         quit(1)
         return
 
+    # Verify an AI-controlled player can kick a slow ball when it is the sole chaser.
+    var ai_kicker: CharacterBody3D
+    for entry in game.home_team:
+        var candidate: CharacterBody3D = entry["node"]
+        if candidate != game.player and not candidate.get_meta("keeper", false):
+            ai_kicker = candidate
+            break
+    if ai_kicker == null:
+        push_error("TEST FAILED: no AI outfield player available for kick test")
+        game.free()
+        quit(1)
+        return
+    for entry in game.home_team:
+        var home_actor: CharacterBody3D = entry["node"]
+        if home_actor != ai_kicker:
+            home_actor.global_position = Vector3(10.0, 0.08, 10.0)
+    for entry in game.away_team:
+        var away_actor: CharacterBody3D = entry["node"]
+        away_actor.global_position = Vector3(-10.0, 0.08, 10.0)
+    game.player.global_position = Vector3(10.0, 0.08, 10.0)
+    game.ball.global_position = Vector3(0.0, 0.20, 0.0)
+    game.ball.linear_velocity = Vector3.ZERO
+    game.ball.angular_velocity = Vector3.ZERO
+    game.ball.freeze = false
+    ai_kicker.global_position = Vector3(0.0, 0.08, 0.50)
+    ai_kicker.rotation.y = 0.0
+    var ai_kicker_id := ai_kicker.get_instance_id()
+    game.ai_kick_cooldowns[ai_kicker_id] = 0.0
+    game.ai_chaser_ids.erase(1)
+    game.ball_last_touch_home = true
+    await physics_frame
+    if game.ball.linear_velocity.length() < 2.0 or float(game.ai_kick_cooldowns.get(ai_kicker_id, 0.0)) <= 0.0:
+        push_error("TEST FAILED: AI chaser did not execute a pass or shot")
+        game.free()
+        quit(1)
+        return
+
     game.ball_last_touch_home = true
     game._refresh_control_mode(true)
     var attacking_buttons := ["UMPAN", "TEMBAK", "TEROBOS", "SKILL", "LAMBUNG"]
@@ -304,5 +341,5 @@ func _run_contract() -> void:
         return
 
     game.free()
-    print("PASS: roster, physics, AI spacing, HUD, Android lifecycle and halftime flow.")
+    print("PASS: roster, physics, AI spacing/kick, HUD, Android lifecycle and halftime flow.")
     quit(0)
