@@ -539,7 +539,7 @@ func _run_contract() -> void:
         Vector2(-1, 1).normalized(), Vector2(1, 1).normalized()
     ]
     for direction in directions:
-        var local_drag := game.joystick.size * 0.5 + direction * game.joystick.radius
+        var local_drag: Vector2 = game.joystick.size * 0.5 + direction * game.joystick.radius
         var viewport_drag: Vector2 = game.joystick.get_global_transform_with_canvas() * local_drag
         _send_drag(viewport_drag, 40)
         if game.move_axis.dot(direction) < 0.99:
