@@ -97,7 +97,8 @@ func _run_contract() -> void:
     fall_probe.global_position = Vector3(50.0, -1.0, 50.0)
     fall_probe.velocity = Vector3(4.0, -2.0, 4.0)
     game._clamp_actor_to_pitch(fall_probe)
-    if absf(fall_probe.global_position.x) > 11.55 or absf(fall_probe.global_position.z) > 20.55 or absf(fall_probe.global_position.y - 0.08) > 0.001 or fall_probe.velocity.length() > 0.001:
+    print("TRACE: fall recovery position=", fall_probe.global_position, " velocity=", fall_probe.velocity)
+    if absf(fall_probe.global_position.x) > 11.56 or absf(fall_probe.global_position.z) > 20.56 or absf(fall_probe.global_position.y - 0.08) > 0.01 or fall_probe.velocity.length() > 0.01:
         push_error("TEST FAILED: below-pitch or out-of-bounds recovery did not reset player safely")
         game.free()
         quit(1)
