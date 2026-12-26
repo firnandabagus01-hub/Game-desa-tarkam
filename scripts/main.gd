@@ -1168,8 +1168,10 @@ func check_goal():
     if restart_countdown > 0.0 or ball.freeze:
         return
     var position := ball.global_position
-    if absf(position.z) > 20.5:
-        if absf(position.x) <= 3.5 and position.y <= 2.7:
+    # The goal line is at 21.0 m. The whole 24 cm ball must cross it,
+    # fit between the inner post edges, and stay below the crossbar.
+    if absf(position.z) > 21.12:
+        if absf(position.x) <= 3.27 and position.y >= 0.18 and position.y <= 2.17:
             var home_scored := position.z * home_attack_sign > 0.0
             if home_scored:
                 home_score += 1
