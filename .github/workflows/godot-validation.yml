@@ -142,6 +142,15 @@ jobs:
             exit 1
           fi
 
+      - name: Run restart delivery integration tests
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script tests/test_restart_integration.gd 2>&1 | tee /tmp/godot-restart-integration.log
+          if ! grep -F "PASS: corners and goal kicks for both teams hold the ball and match clock until authored foot-kick contact; throw-ins retain marker-synchronized releases." /tmp/godot-restart-integration.log; then
+            exit 1
+          fi
+
       - name: Run match geometry regression tests
         shell: bash
         run: |
