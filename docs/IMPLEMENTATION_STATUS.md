@@ -240,3 +240,10 @@ Development continues on branch feat/player-motion-and-head-integration, based o
 4. Validate the final packaged animations and character visuals on the target Android device. Headless CI does not establish foot planting, ball contact, visual quality, frame pacing, or device performance.
 
 Previously passed PACK05, KinemIQ, Godot import/runtime, source-license, and joystick checks are not to be repeated unless a concrete regression in the corresponding area is introduced.
+
+
+## Keeper hold movement stabilization — 2026-12-27
+
+- Saat tangkapan sah diamankan, momentum horizontal kiper kini langsung dinolkan. Ini mencegah sisa kecepatan pendekatan membuat kiper bergeser selama bola dibekukan dan mengikuti titik tangan.
+- Regression possession diperluas dengan kecepatan awal kiper nonnol dan memastikan komponen horizontal berhenti pada saat possession dimulai.
+- Perubahan ini hanya menstabilkan awal fase hold; distribusi tetap memakai impuls fisika sampai animasi lemparan overarm khusus tersedia.
