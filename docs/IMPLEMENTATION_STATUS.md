@@ -61,7 +61,7 @@ This document tracks code integration separately from final runtime verification
 - Outfield AI can mark nearby opposing players when play enters its own half, and returns to supporting lanes when defending pressure is lower.
 - Goalkeepers respond to nearby dangerous balls with lateral dive movement and the approved Pack05 `Goalkeeper_Save_01` action clip when the private pack is staged for export. Save contact is synchronized to the action marker and ball deflection is applied on the physics tick.
 - Keeper catch now secures a slow, nearby ball into a held kinematic state at the keeper's hands, blocks conflicting player/AI ball actions while held, and automatically distributes it after a short hold toward a usable teammate or the attacking direction. Restart/reset paths clear possession. The keeper uses the existing approved save/GetUp recovery path; hand-specific parries remain open.
-- Keeper distribution currently applies a controlled release impulse and updates match ownership. A dedicated authored keeper-throw animation is not integrated; the unrelated outfield foot-kick clip is deliberately not played for this action.
+- Keeper distribution now plays the CC0 KinemIQ `Action_-_overhand_throw` clip through the existing humanoid retarget path. The ball remains anchored to the keeper's hands until the animation contact marker, then the distribution impulse is applied on that marker; the unrelated outfield foot-kick clip is never used.
 - Set-piece restarts now include team assignment, taker positioning, countdown, and clock handling; dedicated throw-in hand animation and advanced referee choreography remain future work.
 
 ## Validation results
