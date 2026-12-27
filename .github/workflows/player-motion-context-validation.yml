@@ -175,6 +175,13 @@ jobs:
           godot --headless --audio-driver Dummy --path . --script tests/test_restart_rules.gd 2>&1 | tee /tmp/restart-rules.log
           grep -F "PASS: goal-kick, corner and throw-in awards and placements are mirrored across both halves." /tmp/restart-rules.log
 
+      - name: Test aerial ball landing prediction for AI second-ball pursuit
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --audio-driver Dummy --path . --script tests/test_ball_intercept_prediction.gd 2>&1 | tee /tmp/ball-intercept-prediction.log
+          grep -F "PASS: ground-ball pursuit stays unchanged; rising and descending aerial balls predict bounded landing zones with horizontal drag." /tmp/ball-intercept-prediction.log
+
       - name: Test integrated match restart lifecycle
         shell: bash
         run: |
