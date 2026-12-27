@@ -115,6 +115,10 @@ func _build_surroundings():
     _box(self, "WornSoilNear", Vector3(7, 0.04, 3), Vector3(0, -0.015, 24), materials["soil"])
     _box(self, "WornSoilWest", Vector3(4, 0.04, 12), Vector3(-14, -0.015, 0), materials["soil"])
 
+func get_pitch_surface_height(x: float, z: float) -> float:
+    return 0.083 + _pitch_height(x, z)
+
+
 func _pitch_height(x: float, z: float) -> float:
     # Gentle, broad village-ground undulation. Keep the playable surface subtle
     # enough for reliable barefoot foot planting and predictable ball movement.
