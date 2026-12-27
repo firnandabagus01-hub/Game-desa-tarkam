@@ -18,7 +18,9 @@ const KEEPER_SAVE_DECISION_SCRIPT = preload("res://scripts/tarkam/gameplay/keepe
 var player: CharacterBody3D
 var controlled_cursor: MeshInstance3D
 var manual_switch_priority := 0.0
+var manual_steering_grace := 0.0
 var auto_switch_cooldown := 0.0
+const MANUAL_STEERING_GRACE_DURATION := 2.4
 const AUTO_SWITCH_INTERVAL := 0.16
 const MANUAL_SWITCH_PRIORITY := 1.6
 var default_player: CharacterBody3D
@@ -507,7 +509,7 @@ func _update_auto_player_switch(delta: float) -> void:
     # Never transfer the camera/control target while the user is actively steering.
     # Without this guard, auto-interception can make a running player appear to
     # snap back toward the ball when control silently changes to a nearby teammate.
-    if move_axis.length_squared() > 0.04:
+    if move_axis.length_squared() > 0.04 or manual_steering_grace > 0.0:
         return
     # Keep the selected actor stable while a user-authored action is waiting
     # for its contact marker; do not transfer control mid-pass, shot, skill or tackle.
@@ -2193,6 +2195,7 @@ func _reset_team_runtime_state() -> void:
     shot_charge_active = false
     shot_charge_time = 0.0
     move_axis = Vector2.ZERO
+    manual_steering_grace = 0.0
     _clear_control_holds()
 
 func _reset_for_kickoff(awarded_home: bool = true) -> void:
@@ -2719,6 +2722,10 @@ func _accelerate_horizontal(
 func _physics_process(_delta):
     if not is_instance_valid(player) or restart_countdown > 0.0:
         return
+    if move_axis.length_squared() > 0.04:
+        manual_steering_grace = MANUAL_STEERING_GRACE_DURATION
+    else:
+        manual_steering_grace = maxf(0.0, manual_steering_grace - _delta)
     _update_auto_player_switch(_delta)
 
     var camera_right := camera.global_transform.basis.x
