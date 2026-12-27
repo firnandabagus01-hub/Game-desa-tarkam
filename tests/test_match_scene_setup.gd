@@ -294,7 +294,7 @@ func _run_contract() -> void:
                 grounded_actor.global_position.x, grounded_actor.global_position.z
             )
             if absf(grounded_actor.global_position.y - (ground_y + 0.02)) > 0.015:
-                push_error("TEST FAILED: roster player spawn is not aligned to the uneven pitch surface")
+                push_error("TEST FAILED: roster player spawn is not aligned to the uneven pitch surface; actor=%s position=%s expected_y=%.4f ground_y=%.4f" % [grounded_actor.name, str(grounded_actor.global_position), ground_y + 0.02, ground_y])
                 game.free()
                 quit(1)
                 return
