@@ -270,7 +270,7 @@ func make_player():
 func make_ball():
     ball = RigidBody3D.new()
     ball.position = Vector3(0, 0.0, 5)
-    ball.position.y = village_environment.get_pitch_surface_height(ball.position.x, ball.position.z) + 0.15
+    ball.position.y = village_environment.get_pitch_surface_height(ball.position.x, ball.position.z) + 0.12
     ball.mass = 0.43
     ball.linear_damp = 0.5
     ball.angular_damp = 0.5
@@ -291,8 +291,8 @@ func make_ball():
     var visual = MeshInstance3D.new()
     visual.name = "BallVisual"
     var sphere = SphereMesh.new()
-    sphere.radius = 0.15
-    sphere.height = 0.30
+    sphere.radius = 0.12
+    sphere.height = 0.24
     visual.mesh = sphere
     var ball_visual_material := StandardMaterial3D.new()
     ball_visual_material.albedo_color = Color("#f7f4e9")
@@ -305,7 +305,7 @@ func make_ball():
 
     var collision = CollisionShape3D.new()
     var shape = SphereShape3D.new()
-    shape.radius = 0.15
+    shape.radius = 0.12
     collision.shape = shape
     collision.name = "BallCollision"
     ball.add_child(collision)
@@ -2285,7 +2285,7 @@ func _start_restart(kind: String, awarded_home: bool, location: Vector3) -> void
     ball.angular_velocity = Vector3.ZERO
     var ball_location := location
     if ball_location.y <= 0.30:
-        ball_location.y = village_environment.get_pitch_surface_height(ball_location.x, ball_location.z) + 0.15
+        ball_location.y = village_environment.get_pitch_surface_height(ball_location.x, ball_location.z) + 0.12
     ball.global_position = ball_location
     ball_last_touch_home = awarded_home
     game_message = "%s • %s • 3" % [kind, "BIRU" if awarded_home else "MERAH"]
@@ -2388,7 +2388,7 @@ func _reset_ball_to(position: Vector3) -> void:
     ball.angular_velocity = Vector3.ZERO
     var ball_position := position
     if ball_position.y <= 0.30:
-        ball_position.y = village_environment.get_pitch_surface_height(ball_position.x, ball_position.z) + 0.15
+        ball_position.y = village_environment.get_pitch_surface_height(ball_position.x, ball_position.z) + 0.12
     ball.global_position = ball_position
 
 func _on_match_requested(config: MatchConfig) -> void:
