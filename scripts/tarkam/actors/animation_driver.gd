@@ -1,7 +1,7 @@
 extends Node
 class_name TarkamAnimationDriver
 
-enum Motion { IDLE, WALK, RUN, SPRINT, DRIBBLE, PASS, SHOOT, TACKLE, SKILL, FALL, RECOVER, HEADER, KEEPER_CATCH, KEEPER_DIVE, KEEPER_THROW, KEEPER_PARRY_LEFT, KEEPER_PARRY_RIGHT, SOMERSAULT }
+enum Motion { IDLE, WALK, RUN, SPRINT, DRIBBLE, PASS, SHOOT, TACKLE, SKILL, FALL, RECOVER, HEADER, KEEPER_CATCH, KEEPER_DIVE, KEEPER_THROW, THROW_IN, KEEPER_PARRY_LEFT, KEEPER_PARRY_RIGHT, SOMERSAULT }
 
 signal action_contact(action: int)
 
@@ -39,7 +39,7 @@ func set_motion_from_speed(speed: float, has_ball: bool, sprinting: bool):
     movement_speed = maxf(0.0, speed)
     movement_has_ball = has_ball
     movement_sprinting = sprinting
-    if motion in [Motion.PASS, Motion.SHOOT, Motion.TACKLE, Motion.SKILL, Motion.FALL, Motion.RECOVER, Motion.HEADER, Motion.KEEPER_CATCH, Motion.KEEPER_DIVE, Motion.KEEPER_THROW, Motion.KEEPER_PARRY_LEFT, Motion.KEEPER_PARRY_RIGHT, Motion.SOMERSAULT]:
+    if motion in [Motion.PASS, Motion.SHOOT, Motion.TACKLE, Motion.SKILL, Motion.FALL, Motion.RECOVER, Motion.HEADER, Motion.KEEPER_CATCH, Motion.KEEPER_DIVE, Motion.KEEPER_THROW, Motion.THROW_IN, Motion.KEEPER_PARRY_LEFT, Motion.KEEPER_PARRY_RIGHT, Motion.SOMERSAULT]:
         return
     if speed < 0.15:
         motion = Motion.IDLE
@@ -169,13 +169,13 @@ func _process(delta: float):
                     visual.call("set_action_pose", -1, 0.0)
                     if visual.has_method("set_locomotion"):
                         visual.call("set_locomotion", movement_speed, _locomotion_state_name())
-            elif motion in [Motion.PASS, Motion.SHOOT, Motion.TACKLE, Motion.KEEPER_CATCH, Motion.KEEPER_DIVE, Motion.KEEPER_THROW, Motion.KEEPER_PARRY_LEFT, Motion.KEEPER_PARRY_RIGHT] and visual.has_method("play_authored_action"):
+            elif motion in [Motion.PASS, Motion.SHOOT, Motion.TACKLE, Motion.KEEPER_CATCH, Motion.KEEPER_DIVE, Motion.KEEPER_THROW, Motion.THROW_IN, Motion.KEEPER_PARRY_LEFT, Motion.KEEPER_PARRY_RIGHT] and visual.has_method("play_authored_action"):
                 # Soccer Mocap Pack 05 is mandatory for these football actions.
                 # Start once per state; if unavailable, do not fake the action
                 # with procedural posing. Keep natural locomotion visible instead.
                 if authored_action_motion != motion:
                     authored_action_motion = motion
-                    var mocap_clip := "Keeper_Overhand_Throw" if motion == Motion.KEEPER_THROW else _soccer_mocap_clip_for_motion(motion)
+                    var mocap_clip := "Keeper_Overhand_Throw" if motion in [Motion.KEEPER_THROW, Motion.THROW_IN] else _soccer_mocap_clip_for_motion(motion)
                     authored_action_started = not mocap_clip.is_empty() and bool(
                         visual.call("play_authored_action", mocap_clip, action_duration)
                     )
