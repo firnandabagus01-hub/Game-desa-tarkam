@@ -16,7 +16,19 @@ func _run_tests() -> void:
         quit(1)
         return
 
-    flow._process(12.0)
+    for frame in range(30):
+        flow._process(1.0 / 60.0)
+    if not is_equal_approx(flow.elapsed_seconds, 0.5):
+        push_error("TEST FAILED: match clock must preserve half-second frame accumulation")
+        quit(1)
+        return
+    for frame in range(30):
+        flow._process(1.0 / 60.0)
+    if not is_equal_approx(flow.elapsed_seconds, 1.0):
+        push_error("TEST FAILED: sixty 60-FPS frames must advance the match clock by one second")
+        quit(1)
+        return
+    flow._process(11.0)
     var before_pause: float = float(flow.elapsed_seconds)
     flow.pause_match()
     if flow.phase != FLOW_SCRIPT.Phase.PAUSED or flow.clock_running:
