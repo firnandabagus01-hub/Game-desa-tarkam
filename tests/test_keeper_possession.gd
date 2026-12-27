@@ -21,12 +21,15 @@ func _run_test() -> void:
     root.add_child(keeper)
     ball.global_position = keeper.global_position + Vector3.UP * 0.8
     ball.linear_velocity = Vector3(2.0, 0.0, 0.0)
+    keeper.velocity = Vector3(3.0, 0.0, -2.0)
     game.set("ball", ball)
     game.set("home_team", [{"node": keeper}])
     game.set("away_team", [])
 
     game.call("_begin_keeper_possession", keeper, true)
     if not _expect(game.get("keeper_ball_carrier") == keeper, "A valid low-speed catch must assign the keeper as ball owner."):
+        return
+    if not _expect(is_zero_approx(keeper.velocity.x) and is_zero_approx(keeper.velocity.z), "Securing the ball must cancel horizontal approach momentum so the keeper does not drift during the hold."):
         return
     if not _expect(ball.freeze, "A secured ball must leave free rigid-body simulation."):
         return
