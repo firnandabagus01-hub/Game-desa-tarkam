@@ -64,6 +64,7 @@ var restart_countdown := 0.0
 var restart_type := ""
 var restart_team_home := true
 var restart_taker: CharacterBody3D
+var restart_delivery_pending := false
 var paused_ball_linear_velocity := Vector3.ZERO
 var paused_ball_angular_velocity := Vector3.ZERO
 var ball_frozen_before_pause := false
@@ -1151,8 +1152,9 @@ func _apply_pending_ball_contact() -> void:
         ball.sleeping = false
         ball_last_touch_home = true
         game_message = pending_ball_contact_label
-        if contact_action == TarkamAnimationDriver.Motion.THROW_IN and match_flow != null:
+        if restart_delivery_pending and match_flow != null:
             match_flow.complete_restart()
+            restart_delivery_pending = false
     pending_ball_contact_time = 0.0
     pending_ball_impulse = Vector3.ZERO
     pending_ball_contact_label = ""
@@ -1189,13 +1191,14 @@ func _queue_ai_contact(
         if capture_ball and _can_keeper_secure_ball(actor):
             _begin_keeper_possession(actor, home_team_contact)
         else:
-            if action == TarkamAnimationDriver.Motion.THROW_IN:
+            if restart_delivery_pending:
                 ball.freeze = false
             ball.apply_central_impulse(impulse)
             ball.sleeping = false
             ball_last_touch_home = home_team_contact
-            if action == TarkamAnimationDriver.Motion.THROW_IN and match_flow != null:
+            if restart_delivery_pending and match_flow != null:
                 match_flow.complete_restart()
+                restart_delivery_pending = false
         return true
     _connect_action_contact(animation, actor)
     var actor_id := actor.get_instance_id()
@@ -1207,6 +1210,7 @@ func _queue_ai_contact(
         "capture_ball": capture_ball,
         "time_left": maxf(0.04, contact_time + 0.08),
         "marker_fired": false,
+        "restart_delivery": restart_delivery_pending,
     }
     animation.play_action(action, duration, contact_time)
     return true
@@ -1219,14 +1223,16 @@ func _apply_pending_ai_contact(actor_id: int, pending: Dictionary) -> void:
             _begin_keeper_possession(actor, bool(pending.get("home", false)))
         else:
             var pending_action := int(pending.get("action", -1))
-            if pending_action == TarkamAnimationDriver.Motion.THROW_IN:
+            var is_restart_delivery := bool(pending.get("restart_delivery", false))
+            if is_restart_delivery:
                 ball.freeze = false
             var impulse: Vector3 = pending.get("impulse", Vector3.ZERO)
             ball.apply_central_impulse(impulse)
             ball.sleeping = false
             ball_last_touch_home = bool(pending.get("home", false))
-            if pending_action == TarkamAnimationDriver.Motion.THROW_IN and match_flow != null:
+            if is_restart_delivery and match_flow != null:
                 match_flow.complete_restart()
+                restart_delivery_pending = false
     pending_ai_contacts.erase(actor_id)
 
 func _can_keeper_secure_ball(actor: CharacterBody3D) -> bool:
@@ -2037,6 +2043,7 @@ func _start_restart(kind: String, awarded_home: bool, location: Vector3) -> void
     pending_ball_contact_marker_fired = false
     pending_ai_contacts.clear()
     pending_player_tackle.clear()
+    restart_delivery_pending = false
     restart_type = kind
     restart_team_home = awarded_home
     if audio_manager != null:
@@ -2089,15 +2096,17 @@ func _finish_restart() -> void:
     var completed_taker := restart_taker
     ball.linear_velocity = Vector3.ZERO
     ball.angular_velocity = Vector3.ZERO
-    if completed_type != "LEMPARAN KE DALAM":
-        ball.freeze = false
-    if match_flow != null and completed_type != "LEMPARAN KE DALAM":
-        match_flow.complete_restart()
-    game_message = "MULAI LAGI • %s" % ("BIRU" if completed_team_home else "MERAH")
     if completed_type == "LEMPARAN KE DALAM":
         _start_throw_in_delivery(completed_taker, completed_team_home)
-    elif not completed_team_home and is_instance_valid(completed_taker):
-        ai_kick_cooldowns[completed_taker.get_instance_id()] = 0.0
+    elif completed_type in ["TENDANGAN SUDUT", "TENDANGAN GAWANG"]:
+        _start_kick_restart_delivery(completed_taker, completed_team_home, completed_type)
+    else:
+        ball.freeze = false
+        if match_flow != null:
+            match_flow.complete_restart()
+        if not completed_team_home and is_instance_valid(completed_taker):
+            ai_kick_cooldowns[completed_taker.get_instance_id()] = 0.0
+    game_message = "MULAI LAGI • %s" % ("BIRU" if completed_team_home else "MERAH")
     restart_type = ""
     restart_taker = null
     _set_match_controls_enabled(true)
@@ -2131,6 +2140,45 @@ func _start_throw_in_delivery(taker: CharacterBody3D, awarded_home: bool) -> voi
             0.62,
             false
         )
+
+func _start_kick_restart_delivery(taker: CharacterBody3D, awarded_home: bool, kind: String) -> void:
+    if not is_instance_valid(taker) or not is_instance_valid(ball):
+        ball.freeze = false
+        if match_flow != null:
+            match_flow.complete_restart()
+        return
+    var attack_sign := home_attack_sign if awarded_home else -home_attack_sign
+    var target_velocity := Vector3.ZERO
+    var action := TarkamAnimationDriver.Motion.PASS
+    var duration := 0.82
+    var contact_time := 0.43
+    if kind == "TENDANGAN SUDUT":
+        var inward_sign := -signf(ball.global_position.x)
+        target_velocity = Vector3(inward_sign * 7.0, 3.8, attack_sign * 8.5)
+        action = TarkamAnimationDriver.Motion.PASS
+        game_message = "TENDANGAN SUDUT"
+    else:
+        target_velocity = Vector3(0.0, 2.2, attack_sign * 13.0)
+        action = TarkamAnimationDriver.Motion.SHOOT
+        duration = 1.0
+        contact_time = 0.54
+        game_message = "TENDANGAN GAWANG"
+    var impulse := (target_velocity - ball.linear_velocity) * ball.mass
+    var animation := taker.get_node_or_null("AnimationDriver") as TarkamAnimationDriver
+    restart_delivery_pending = true
+    if awarded_home:
+        pending_ball_impulse = impulse
+        pending_ball_contact_time = duration
+        pending_ball_contact_label = game_message
+        pending_ball_contact_action = action
+        pending_ball_contact_actor_id = taker.get_instance_id()
+        pending_ball_contact_marker_fired = false
+        if animation != null:
+            animation.play_action(action, duration, contact_time)
+        else:
+            _apply_pending_ball_contact()
+    else:
+        _queue_ai_contact(taker, animation, impulse, action, duration, contact_time, false)
 
 func _reset_ball_to(position: Vector3) -> void:
     _clear_keeper_possession()
