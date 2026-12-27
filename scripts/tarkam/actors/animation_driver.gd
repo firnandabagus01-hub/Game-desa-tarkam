@@ -186,17 +186,14 @@ func _process(delta: float):
                     if visual.has_method("set_locomotion"):
                         visual.call("set_locomotion", movement_speed, _locomotion_state_name())
             elif motion == Motion.SKILL:
-                # Prefer an authored skill clip when one is available. Until
-                # the dedicated nine-skill mocap set is integrated, use the
-                # existing distinct skill-specific choreography as fallback.
+                # Dedicated authored skill clips are not integrated yet.
+                # Keep natural locomotion visible rather than synthesizing a
+                # football skill from procedural bone offsets.
                 authored_action_motion = Motion.IDLE
                 authored_action_started = false
-                if visual.has_method("set_skill_pose"):
-                    visual.call("set_skill_pose", skill_variant, action_progress)
-                else:
-                    visual.call("set_action_pose", -1, 0.0)
-                    if visual.has_method("set_locomotion"):
-                        visual.call("set_locomotion", movement_speed, _locomotion_state_name())
+                visual.call("set_action_pose", -1, 0.0)
+                if visual.has_method("set_locomotion"):
+                    visual.call("set_locomotion", movement_speed, _locomotion_state_name())
             else:
                 # HEADER, SOMERSAULT and any other action without a mapped
                 # authored clip remain visually unsupported instead of being
