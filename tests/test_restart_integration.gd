@@ -103,9 +103,15 @@ func _run_tests() -> void:
         quit(1)
         return
     main._on_animation_action_contact(TarkamAnimationDriver.Motion.THROW_IN, away_taker)
+    var marked_away_throw: Dictionary = main.pending_ai_contacts.get(away_taker.get_instance_id(), {})
+    if not bool(marked_away_throw.get("marker_fired", false)):
+        push_error("TEST FAILED: away throw-in action contact signal must mark the pending release")
+        main.queue_free()
+        quit(1)
+        return
     main._resolve_pending_ai_contacts(0.016)
     if main.ball.freeze or main.ball.linear_velocity.length() < 1.0 or not main.match_flow.clock_running:
-        push_error("TEST FAILED: away throw-in marker must release the ball and resume the match clock")
+        push_error("TEST FAILED: away throw-in marker release state freeze=%s speed=%.3f clock=%s phase=%s pending=%d" % [main.ball.freeze, main.ball.linear_velocity.length(), main.match_flow.clock_running, main.match_flow.phase, main.pending_ai_contacts.size()])
         main.queue_free()
         quit(1)
         return
