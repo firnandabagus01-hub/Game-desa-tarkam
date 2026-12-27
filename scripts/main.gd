@@ -1824,6 +1824,8 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
             # toward the ball; stagger depth so runners do not form one flat line.
             var ball_side_shift := clampf(ball_focus_position.x * 0.22, -1.8, 1.8)
             var support_lane := 0.0
+            var role_depth_scale := TEAM_TACTICAL_ROLES_SCRIPT.attack_depth_scale(player_role)
+            var role_lane_scale := TEAM_TACTICAL_ROLES_SCRIPT.attack_lane_scale(player_role)
             if bool(ball_prediction.get("airborne", false)):
                 # Use distinct lanes only for aerial drops and their second ball.
                 var support_lane_offset := float(support_lane_offsets.get(bot.get_instance_id(), 0.0))
@@ -1833,8 +1835,6 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
                 var lane_bias := signf(home.x) * 1.25
                 support_lane = clampf(home.x * role_lane_scale + lane_bias + ball_side_shift, -6.2, 6.2)
             var role_depth := clampf((-home.z * attack_sign - 2.0) * 0.11, 0.0, 1.35)
-            var role_depth_scale := TEAM_TACTICAL_ROLES_SCRIPT.attack_depth_scale(player_role)
-            var role_lane_scale := TEAM_TACTICAL_ROLES_SCRIPT.attack_lane_scale(player_role)
             var support_depth := (2.6 + role_depth + clampf(absf(home.x) * 0.10, 0.0, 0.65)) * role_depth_scale
             # Base the support triangle on the landing point during aerial
             # deliveries; this spreads runners around the expected second ball.
