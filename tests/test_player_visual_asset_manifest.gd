@@ -18,8 +18,8 @@ func _run() -> void:
             failures.append("Player body variant did not resolve to a shipped model: " + str(variant))
 
     var fallback_path := str(constants.get("FALLBACK_BODY_FILE", ""))
-    if fallback_path.is_empty() or not FileAccess.file_exists(fallback_path):
-        failures.append("Verified full-body fallback asset is missing from the Android export.")
+    if fallback_path.is_empty() or (not ResourceLoader.exists(fallback_path) and not FileAccess.file_exists(fallback_path)):
+        failures.append("Verified full-body fallback asset is missing from the Android export or ResourceLoader.")
     else:
         var fallback_document := GLTFDocument.new()
         var fallback_state := GLTFState.new()
@@ -58,8 +58,8 @@ func _run() -> void:
     # existing on disk is not enough: it must generate a skinned humanoid scene.
     for model_path_value in model_paths:
         var model_path := str(model_path_value)
-        if not FileAccess.file_exists(model_path):
-            failures.append("Configured player model is missing from Android export: " + model_path)
+        if not ResourceLoader.exists(model_path) and not FileAccess.file_exists(model_path):
+            failures.append("Configured player model is missing from Android export/ResourceLoader: " + model_path)
             continue
         var document := GLTFDocument.new()
         var state := GLTFState.new()
