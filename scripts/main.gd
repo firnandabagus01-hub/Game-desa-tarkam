@@ -2851,12 +2851,14 @@ func _physics_process(_delta):
     if pressure_mode:
         _face_ball()
     else:
-        var facing_velocity := current_horizontal
-        if facing_velocity.length_squared() < 0.04 and has_input:
-            facing_velocity = direction
-        if facing_velocity.length_squared() > 0.04:
-            var target_angle := atan2(-facing_velocity.x, -facing_velocity.z)
-            var turn_rate := 7.2 if sprinting else 11.0
+        # Face the current stick direction immediately as a target, while the
+        # body rotation itself remains smoothly interpolated. Momentum still
+        # controls translation, but must not make a 180-degree input reversal
+        # look like backward walking during the braking phase.
+        var facing_direction := direction if has_input else current_horizontal
+        if facing_direction.length_squared() > 0.04:
+            var target_angle := atan2(-facing_direction.x, -facing_direction.z)
+            var turn_rate := 9.0 if sprinting else 11.0
             player.rotation.y = lerp_angle(player.rotation.y, target_angle, minf(_delta * turn_rate, 1.0))
     if is_instance_valid(player_animation):
         player_animation.set_motion_from_speed(actual_speed, has_ball_control, sprinting)
