@@ -113,6 +113,25 @@ func _run_test() -> void:
     var run_leg := visual.rigged_skeleton.find_bone("LeftUpperLeg")
     if not _expect(run_leg >= 0, "Target rig must expose LeftUpperLeg for backward running.") :
         return
+    # Authored reverse-run speed must ease instead of snapping when movement speed changes.
+    visual.pack05_source_player.speed_scale = 1.68
+    visual.set_locomotion(2.0, "run")
+    if not _expect(is_equal_approx(visual.pack05_locomotion_speed_target, 0.68),
+            "Backward run speed target must respect the minimum locomotion playback rate."):
+        return
+    if not _expect(visual.pack05_locomotion_speed_blending,
+            "Backward run speed change must enter the easing state."):
+        return
+    visual._update_pack05_locomotion_animation_speed(0.1)
+    if not _expect(visual.pack05_source_player.speed_scale < 1.68 and visual.pack05_source_player.speed_scale > 0.68,
+            "Backward run playback speed must ease between its previous and target rates."):
+        return
+    visual._update_pack05_locomotion_animation_speed(2.0)
+    if not _expect(is_equal_approx(visual.pack05_source_player.speed_scale, 0.68)
+            and not visual.pack05_locomotion_speed_blending,
+            "Backward run playback speed must settle exactly at its target."):
+        return
+
     var run_pose_before := visual.rigged_skeleton.get_bone_global_pose(run_leg)
     await create_timer(0.24).timeout
     visual.pack05_source_skeleton.force_update_all_bone_transforms()
