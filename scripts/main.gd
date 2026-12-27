@@ -2212,8 +2212,11 @@ func _restore_first_half_ends() -> void:
             var actor: CharacterBody3D = entry["node"]
             var home_position: Vector3 = entry["home"]
             home_position.z = -home_position.z
+            home_position = _grounded_pitch_position(home_position)
             entry["home"] = home_position
-            actor.global_position.z = -actor.global_position.z
+            var actor_position := actor.global_position
+            actor_position.z = -actor_position.z
+            actor.global_position = _grounded_pitch_position(actor_position)
             actor.rotation.y = wrapf(actor.rotation.y + PI, -PI, PI)
     home_attack_sign = -1.0
 
