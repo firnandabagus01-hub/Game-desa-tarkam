@@ -92,6 +92,26 @@ func _run_contract() -> void:
         quit(1)
         return
 
+    # Releasing the joystick must not silently transfer the camera/control
+    # target while the manual-steering grace period is still active.
+    var selected_before_grace := game.player
+    var saved_grace := game.manual_steering_grace
+    var saved_priority := game.manual_switch_priority
+    var saved_cooldown := game.auto_switch_cooldown
+    game.move_axis = Vector2.ZERO
+    game.manual_steering_grace = 1.0
+    game.manual_switch_priority = 0.0
+    game.auto_switch_cooldown = 0.0
+    game._update_auto_player_switch(0.016)
+    if game.player != selected_before_grace:
+        push_error("TEST FAILED: automatic player switching interrupted recent manual steering")
+        game.free()
+        quit(1)
+        return
+    game.manual_steering_grace = saved_grace
+    game.manual_switch_priority = saved_priority
+    game.auto_switch_cooldown = saved_cooldown
+
     # Every live roster member must use the production CC0 retarget path,
     # not just the isolated player-visual regression fixture.
     var retargeted_player_count := 0
