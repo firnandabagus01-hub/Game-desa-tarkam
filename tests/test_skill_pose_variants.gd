@@ -51,6 +51,11 @@ func _run_test() -> void:
     if not _expect(driver.motion == DRIVER_SCRIPT.Motion.IDLE and driver.action_contact_time == -1.0,
             "Unknown skill IDs must not silently trigger Step Over or any skill action."):
         return
+    driver.play_skill("  STEP OVER  ", 0.5)
+    if not _expect(driver.motion == DRIVER_SCRIPT.Motion.SKILL and driver.skill_variant == 0,
+            "Skill IDs must accept case and surrounding whitespace consistently."):
+        return
+    driver.reset_motion()
     for variant in range(9):
         visual.set_action_pose(-1, 0.0)
         await process_frame
