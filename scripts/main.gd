@@ -1215,6 +1215,10 @@ func _begin_keeper_possession(actor: CharacterBody3D, home_team_carrier: bool) -
     keeper_ball_carrier = actor
     keeper_hold_elapsed = 0.0
     ball_last_touch_home = home_team_carrier
+    # Cancel the keeper's approach momentum at the instant the catch is secured.
+    # The held-ball AI then keeps the actor planted while the ball follows the hand anchor.
+    actor.velocity.x = 0.0
+    actor.velocity.z = 0.0
     ball.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
     ball.freeze = true
     ball.linear_velocity = Vector3.ZERO
