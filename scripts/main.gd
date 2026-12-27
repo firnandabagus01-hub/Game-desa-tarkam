@@ -2355,7 +2355,9 @@ func _return_to_menu() -> void:
 
 func _resume_match() -> void:
     if match_flow.phase == TarkamMatchFlowController.Phase.PAUSED:
-        match_flow.resume_match()
+        # A restart countdown pauses match time; resuming gameplay must not
+        # restart the clock until _finish_restart() completes the countdown.
+        match_flow.resume_match(restart_countdown <= 0.0)
         ball.freeze = ball_frozen_before_pause
         if not ball.freeze:
             ball.linear_velocity = paused_ball_linear_velocity
