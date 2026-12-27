@@ -14,6 +14,7 @@ var right_foot_locked := false
 var sprinting := false
 var run_style := 0
 var carrying_ball := false
+var turn_amount := 0.0
 
 func configure(target: Skeleton3D) -> void:
     target_skeleton = target
@@ -36,7 +37,7 @@ func configure(target: Skeleton3D) -> void:
 func set_motion_context(
         lateral: float, weight: float, phase: float = 0.0,
         is_sprinting: bool = false, style_index: int = 0,
-        has_ball: bool = false
+        has_ball: bool = false, turn: float = 0.0
     ) -> void:
     lateral_amount = clampf(lateral, -1.0, 1.0)
     locomotion_weight = clampf(weight, 0.0, 1.0)
@@ -44,6 +45,7 @@ func set_motion_context(
     sprinting = is_sprinting
     run_style = posmod(style_index, 6)
     carrying_ball = has_ball
+    turn_amount = clampf(turn, -1.0, 1.0)
     if locomotion_weight <= 0.02:
         left_foot_locked = false
         right_foot_locked = false
@@ -92,6 +94,8 @@ func _process_modification() -> void:
         _apply_sprint_personality()
     if carrying_ball:
         _apply_ball_carry_pose()
+    if absf(turn_amount) > 0.04:
+        _apply_turn_pose()
     if locomotion_weight > 0.02:
         _update_foot_lock("left", gait_phase < 0.5)
         _update_foot_lock("right", gait_phase >= 0.5)
@@ -154,6 +158,16 @@ func _apply_ball_carry_pose() -> void:
     _apply_bone_offset("LeftLowerArm", Vector3.RIGHT, -0.12)
     _apply_bone_offset("RightLowerArm", Vector3.RIGHT, -0.12)
 
+
+func _apply_turn_pose() -> void:
+    # Counter-lean the torso and arms into directional changes. This is a
+    # visual-only overlay; root motion, steering and foot-contact timing stay intact.
+    var turn := turn_amount * locomotion_weight
+    _apply_bone_offset("Spine", Vector3.FORWARD, -turn * 0.075)
+    _apply_bone_offset("UpperChest", Vector3.FORWARD, -turn * 0.11)
+    _apply_bone_offset("Head", Vector3.FORWARD, turn * 0.035)
+    _apply_bone_offset("LeftUpperArm", Vector3.UP, turn * 0.055)
+    _apply_bone_offset("RightUpperArm", Vector3.UP, -turn * 0.055)
 
 func _update_foot_lock(side: String, should_lock: bool) -> void:
     var locked_key := side + "_foot_locked"
