@@ -27,6 +27,22 @@ func _initialize() -> void:
         push_error("TEST FAILED: specific defensive positions do not preserve goal-side cover priorities")
         quit(1)
         return
+    var run_progress := ROLES.striker_run_progress(8.0, 10.0)
+    if not is_equal_approx(run_progress, 10.8):
+        push_error("TEST FAILED: striker did not target a playable run behind the defensive line")
+        quit(1)
+        return
+    var capped_run := ROLES.striker_run_progress(8.0, 20.0)
+    if not is_equal_approx(capped_run, 11.5):
+        push_error("TEST FAILED: striker run stretched too far ahead of the ball carrier")
+        quit(1)
+        return
+    var defenders: Array[Vector3] = [Vector3(-2.0, 0.08, -12.0), Vector3(-1.0, 0.08, -10.0)]
+    var open_channel := ROLES.choose_open_channel(0.0, 10.8, -1.0, defenders)
+    if open_channel <= 0.0:
+        push_error("TEST FAILED: striker did not choose the clearer right-side channel")
+        quit(1)
+        return
     if ROLES.attack_depth_scale("UNKNOWN") != 1.0 or ROLES.defensive_cover_distance("UNKNOWN") != 2.0:
         push_error("TEST FAILED: unknown roles do not safely fall back to balanced midfield behavior")
         quit(1)
