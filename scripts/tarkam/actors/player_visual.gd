@@ -1216,7 +1216,7 @@ func set_locomotion(speed: float, requested_state: String = "") -> void:
         return
 
     var state := requested_state.to_lower()
-    var requested_state := state
+    var requested_locomotion_state := state
     if not movement_has_ball and movement_backward:
         state = "backward_diagonal" if not _backward_diagonal_action_name().is_empty() else (
             "walk_backwards" if state == "walk"
@@ -1229,7 +1229,7 @@ func set_locomotion(speed: float, requested_state: String = "") -> void:
             if is_instance_valid(pack05_source_player):
                 pack05_source_player.speed_scale = clampf(safe_speed / 2.0, 0.68, 1.68)
             return
-        state = "walk_backwards" if requested_state == "walk" else "run_backwards"
+        state = "walk_backwards" if requested_locomotion_state == "walk" else "run_backwards"
     if state == "dribble" and safe_speed >= 0.15:
         rigged_idle_breathing = false
         var dribble_clip := "Dribble_01" if body_variant_index % 2 == 0 else "Dribble_02"
