@@ -6,6 +6,7 @@ on:
       - feat/player-motion-and-head-integration
     paths:
       - "scripts/tarkam/actors/player_visual.gd"
+      - "scripts/tarkam/actors/lateral_pose_modifier.gd"
       - "scripts/main.gd"
       - "scripts/tarkam/actors/animation_driver.gd"
       - "tests/test_grab3d_youth_visual.gd"
