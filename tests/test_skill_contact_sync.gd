@@ -114,6 +114,38 @@ func _run_test() -> void:
         actor.free()
         ball.free()
 
+    # A ball that leaves contact range during the wind-up must not receive a
+    # remote impulse when the queued physics event resolves.
+    var missed_actor := CharacterBody3D.new()
+    var missed_ball := RigidBody3D.new()
+    var missed_driver = ANIMATION_DRIVER.new()
+    var missed_skills = SKILL_CONTROLLER.new()
+    missed_actor.add_child(missed_driver)
+    root.add_child(missed_actor)
+    root.add_child(missed_ball)
+    root.add_child(missed_skills)
+    missed_skills.configure(missed_actor, missed_ball, missed_driver)
+    missed_ball.position = Vector3(0.0, 0.0, -1.0)
+    missed_ball.mass = 0.43
+    missed_ball.gravity_scale = 0.0
+    missed_ball.sleeping = true
+    if not _expect(missed_skills.request_skill("step_over"),
+            "A nearby ball must allow the skill to begin before a missed contact scenario."):
+        return
+    var missed_contact_time := float(missed_skills.SKILLS["step_over"]["duration"]) * 0.42
+    missed_driver._process(missed_contact_time)
+    missed_skills._process(missed_contact_time)
+    missed_ball.position = Vector3(0.0, 0.0, -2.5)
+    missed_skills._physics_process(0.016)
+    await physics_frame
+    if not _expect(missed_skills.ball_action_applied
+            and missed_ball.linear_velocity.length_squared() < 0.001,
+            "A ball outside the 2.0 m contact radius must not receive a remote skill impulse."):
+        return
+    missed_skills.free()
+    missed_actor.free()
+    missed_ball.free()
+
     print("SKILL CONTACT MARKER PHYSICS SYNC PASS")
     print("ALL NINE SKILL CONTACT MARKERS AND PHYSICS IMPULSES PASS")
     quit(0)
