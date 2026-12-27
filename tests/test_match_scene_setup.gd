@@ -184,13 +184,13 @@ func _run_contract() -> void:
     var ball_shape := game.ball.get_node("BallCollision").shape as SphereShape3D
     var ball_visual := game.ball.get_node_or_null("BallVisual") as MeshInstance3D
     var ball_mesh := ball_visual.mesh as SphereMesh if ball_visual != null else null
-    if ball_shape == null or absf(ball_shape.radius - 0.15) > 0.001 or ball_mesh == null or absf(ball_mesh.radius - 0.15) > 0.001 or not ball_visual.visible or absf(game.ball.mass - 0.43) > 0.001 or not game.ball.continuous_cd:
+    if ball_shape == null or absf(ball_shape.radius - 0.12) > 0.001 or ball_mesh == null or absf(ball_mesh.radius - 0.12) > 0.001 or not ball_visual.visible or absf(game.ball.mass - 0.43) > 0.001 or not game.ball.continuous_cd:
         push_error("TEST FAILED: football size, mass or continuous collision configuration is incorrect")
         game.free()
         quit(1)
         return
     var ball_surface_y: float = game.village_environment.get_pitch_surface_height(game.ball.global_position.x, game.ball.global_position.z)
-    if absf(game.ball.global_position.y - (ball_surface_y + 0.15)) > 0.015:
+    if absf(game.ball.global_position.y - (ball_surface_y + 0.12)) > 0.015:
         push_error("TEST FAILED: football must rest on top of the uneven village pitch, not sink into or float above the ground")
         game.free()
         quit(1)
@@ -1044,7 +1044,7 @@ func _run_contract() -> void:
     game.ball.sleeping = false
     game.ball.linear_velocity = Vector3.ZERO
     game.ball.angular_velocity = Vector3.ZERO
-    game.ball.global_position = tackle_foot + Vector3(0.0, 0.15, 0.0)
+    game.ball.global_position = tackle_foot + Vector3(0.0, 0.12, 0.0)
     game.ball_last_touch_home = false
     game._refresh_control_mode(true)
     if not game.hud_buttons["TEKEL"].visible:
@@ -1059,7 +1059,7 @@ func _run_contract() -> void:
     await create_timer(0.18).timeout
     var active_tackle_feet: Dictionary = tackle_visual.get_foot_contact_positions()
     var active_tackle_foot: Vector3 = active_tackle_feet.get("left", active_tackle_feet.values()[0])
-    game.ball.global_position = active_tackle_foot + Vector3(0.0, 0.15, 0.0)
+    game.ball.global_position = active_tackle_foot + Vector3(0.0, 0.12, 0.0)
     await create_timer(0.06).timeout
     if int(game.match_stats.get("tackles", 0)) != tackles_before + 1:
         push_error("TEST FAILED: TEKEL touch did not execute a tackle")
@@ -1099,7 +1099,7 @@ func _run_contract() -> void:
     game.ball.angular_velocity = Vector3.ZERO
     tackle_feet = tackle_visual.get_foot_contact_positions()
     tackle_foot = tackle_feet.get("left", tackle_feet.values()[0])
-    game.ball.global_position = tackle_foot + Vector3(0.0, 0.15, 0.0)
+    game.ball.global_position = tackle_foot + Vector3(0.0, 0.12, 0.0)
     game.ball.sleeping = false
     game.ball_last_touch_home = false
     game._refresh_control_mode(true)
@@ -1113,7 +1113,7 @@ func _run_contract() -> void:
     if active_slide_feet.has("right"):
         var active_slide_right_foot: Vector3 = active_slide_feet["right"]
         active_slide_foot = active_slide_foot.lerp(active_slide_right_foot, 0.5)
-    game.ball.global_position = active_slide_foot + Vector3(0.0, 0.15, 0.0)
+    game.ball.global_position = active_slide_foot + Vector3(0.0, 0.12, 0.0)
     await create_timer(0.04).timeout
     if int(game.match_stats.get("tackles", 0)) != tackles_before + 1:
         push_error("TEST FAILED: SLIDE touch did not execute a sliding tackle")
