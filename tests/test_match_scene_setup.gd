@@ -41,7 +41,7 @@ func _run_contract() -> void:
     var game: Variant = MAIN_SCENE.instantiate()
     active_game = game
     root.add_child(game)
-    var pitch_collider: CollisionShape3D = game.village_environment.get_node_or_null("PitchCollision/CollisionShape3D")
+    var pitch_collider: CollisionShape3D = game.village_environment.get_node_or_null("PitchCollision/PitchHeightmapShape")
     if pitch_collider == null or not (pitch_collider.shape is HeightMapShape3D):
         push_error("TEST FAILED: pitch collision must use a heightmap for reliable player floor contact")
         game.free()
