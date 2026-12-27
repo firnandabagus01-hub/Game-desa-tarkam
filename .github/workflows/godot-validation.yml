@@ -93,6 +93,15 @@ jobs:
             exit 1
           fi
 
+      - name: Verify village pitch remains packed earth
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script tests/test_village_pitch_visual.gd 2>&1 | tee /tmp/godot-village-pitch-visual.log
+          if ! grep -F "PASS: playable pitch keeps its brown packed-earth texture and all green grass slabs stay outside the field." /tmp/godot-village-pitch-visual.log; then
+            exit 1
+          fi
+
       - name: Run goalkeeper catch decision regression tests
         shell: bash
         run: |
