@@ -1079,6 +1079,12 @@ func _apply_quaternius_head_variant(variant_index: int) -> bool:
     var selected_index := posmod(variant_index, variants.size())
     var source_path: String = str(variants[selected_index])
     if source_path == current_head_variant_path:
+        # Roster appearance can change skin tone or hair without changing the
+        # selected head mesh. Refresh its material overrides on that fast path.
+        var existing_head := _find_head_mesh(rigged_skeleton)
+        if existing_head == null or existing_head.mesh == null:
+            return false
+        _apply_quaternius_head_materials(existing_head)
         return true
 
     var target_head := _find_head_mesh(rigged_skeleton)
