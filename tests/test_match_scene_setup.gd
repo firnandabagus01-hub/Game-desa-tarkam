@@ -387,6 +387,61 @@ func _run_contract() -> void:
         game.free()
         quit(1)
         return
+    # Low, reachable shots must be caught and secured rather than merely deflected.
+    var home_keeper_id := home_keeper.get_instance_id()
+    game.pending_ai_contacts.clear()
+    game.keeper_save_cooldowns[home_keeper_id] = 0.0
+    game.ball.freeze = false
+    game.ball.sleeping = false
+    game.ball.global_position = home_keeper.global_position + Vector3(0.0, 0.82, -0.90)
+    game.ball.linear_velocity = Vector3(0.0, 0.0, 2.4)
+    game.move_ai(game.home_team, true, 0.016)
+    if not game.pending_ai_contacts.has(home_keeper_id):
+        push_error("TEST FAILED: home goalkeeper did not react to a reachable low shot")
+        game.free()
+        quit(1)
+        return
+    var catch_contact: Dictionary = game.pending_ai_contacts[home_keeper_id]
+    if int(catch_contact.get("action", -1)) != TarkamAnimationDriver.Motion.KEEPER_CATCH or not bool(catch_contact.get("capture_ball", false)):
+        push_error("TEST FAILED: goalkeeper did not choose a secure catch for a reachable low-speed shot")
+        game.free()
+        quit(1)
+        return
+    game._on_animation_action_contact(int(catch_contact["action"]), home_keeper)
+    game._apply_pending_ai_contact(home_keeper_id, game.pending_ai_contacts[home_keeper_id])
+    if game.keeper_ball_carrier != home_keeper or not game.ball.freeze:
+        push_error("TEST FAILED: goalkeeper catch did not secure possession and freeze the ball")
+        game.free()
+        quit(1)
+        return
+    game._clear_keeper_possession()
+
+    # A low shot outside safe hand reach must use a physical dive/deflection.
+    game.pending_ai_contacts.clear()
+    game.keeper_save_cooldowns[home_keeper_id] = 0.0
+    game.ball.freeze = false
+    game.ball.sleeping = false
+    game.ball.global_position = home_keeper.global_position + Vector3(0.0, 0.82, -3.0)
+    game.ball.linear_velocity = Vector3(0.0, 0.0, 5.0)
+    game.move_ai(game.home_team, true, 0.016)
+    if not game.pending_ai_contacts.has(home_keeper_id):
+        push_error("TEST FAILED: goalkeeper did not react to a low shot outside catch reach")
+        game.free()
+        quit(1)
+        return
+    var dive_contact: Dictionary = game.pending_ai_contacts[home_keeper_id]
+    if int(dive_contact.get("action", -1)) != TarkamAnimationDriver.Motion.KEEPER_DIVE or bool(dive_contact.get("capture_ball", false)):
+        push_error("TEST FAILED: goalkeeper attempted an unsafe catch instead of a dive")
+        game.free()
+        quit(1)
+        return
+    game._on_animation_action_contact(int(dive_contact["action"]), home_keeper)
+    game._apply_pending_ai_contact(home_keeper_id, game.pending_ai_contacts[home_keeper_id])
+    if game.ball.linear_velocity.z >= 0.0 or not game.ball_last_touch_home:
+        push_error("TEST FAILED: goalkeeper dive did not clear an unsafe low shot away from its goal")
+        game.free()
+        quit(1)
+        return
     game.set_physics_process(true)
 
     # A controlled player with the ball should make teammates spread out;
