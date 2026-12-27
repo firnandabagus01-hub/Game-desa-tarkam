@@ -11,13 +11,15 @@ var left_foot_anchor_world := Vector3.ZERO
 var right_foot_anchor_world := Vector3.ZERO
 var left_foot_locked := false
 var right_foot_locked := false
+var sprinting := false
+var run_style := 0
 
 func configure(target: Skeleton3D) -> void:
     target_skeleton = target
     target_bones.clear()
     if target_skeleton == null:
         return
-    for bone_name in ["LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg", "LeftUpperArm", "RightUpperArm", "Spine"]:
+    for bone_name in ["LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg", "LeftUpperArm", "RightUpperArm", "LeftLowerArm", "RightLowerArm", "Spine", "UpperChest", "Head"]:
         target_bones[bone_name] = target_skeleton.find_bone(bone_name)
     foot_bones = {
         "left_upper": target_skeleton.find_bone("LeftUpperLeg"),
@@ -30,10 +32,15 @@ func configure(target: Skeleton3D) -> void:
     left_foot_locked = false
     right_foot_locked = false
 
-func set_motion_context(lateral: float, weight: float, phase: float = 0.0) -> void:
+func set_motion_context(
+        lateral: float, weight: float, phase: float = 0.0,
+        is_sprinting: bool = false, style_index: int = 0
+    ) -> void:
     lateral_amount = clampf(lateral, -1.0, 1.0)
     locomotion_weight = clampf(weight, 0.0, 1.0)
     gait_phase = fposmod(phase, 1.0)
+    sprinting = is_sprinting
+    run_style = posmod(style_index, 4)
     if locomotion_weight <= 0.02:
         left_foot_locked = false
         right_foot_locked = false
@@ -78,9 +85,43 @@ func _process_modification() -> void:
     _apply_bone_offset("LeftUpperArm", Vector3.BACK, lateral_pose * 0.06)
     _apply_bone_offset("RightUpperArm", Vector3.BACK, -lateral_pose * 0.06)
     _apply_bone_offset("Spine", Vector3.UP, lateral_pose * 0.055)
+    if sprinting:
+        _apply_sprint_personality()
     if locomotion_weight > 0.02:
         _update_foot_lock("left", gait_phase < 0.5)
         _update_foot_lock("right", gait_phase >= 0.5)
+
+func _apply_sprint_personality() -> void:
+    # Four lightweight, post-retarget sprint personalities. These offsets are
+    # applied after the shared CC0 locomotion clip, so one base cycle can read
+    # differently across the roster without changing gameplay movement.
+    var phase_angle := gait_phase * TAU
+    var alternating := sin(phase_angle)
+    match run_style:
+        0: # Balanced footballer: compact, natural arm pump.
+            _apply_bone_offset("LeftUpperArm", Vector3.RIGHT, -0.16 + alternating * 0.10)
+            _apply_bone_offset("RightUpperArm", Vector3.RIGHT, -0.16 - alternating * 0.10)
+            _apply_bone_offset("Spine", Vector3.RIGHT, -0.045)
+        1: # Power runner: stronger forward drive and shoulder counter-swing.
+            _apply_bone_offset("LeftUpperArm", Vector3.RIGHT, -0.28 + alternating * 0.20)
+            _apply_bone_offset("RightUpperArm", Vector3.RIGHT, -0.28 - alternating * 0.20)
+            _apply_bone_offset("Spine", Vector3.RIGHT, -0.10)
+            _apply_bone_offset("UpperChest", Vector3.RIGHT, -0.035)
+        2: # Agile runner: elbows tucked and quicker, narrower arm carriage.
+            _apply_bone_offset("LeftUpperArm", Vector3.RIGHT, -0.38 + alternating * 0.08)
+            _apply_bone_offset("RightUpperArm", Vector3.RIGHT, -0.38 - alternating * 0.08)
+            _apply_bone_offset("LeftLowerArm", Vector3.RIGHT, -0.42)
+            _apply_bone_offset("RightLowerArm", Vector3.RIGHT, -0.42)
+            _apply_bone_offset("Spine", Vector3.RIGHT, -0.065)
+        3: # Ninja / Naruto-inspired sprint: chest low, both arms swept back.
+            _apply_bone_offset("LeftUpperArm", Vector3.RIGHT, -1.02)
+            _apply_bone_offset("RightUpperArm", Vector3.RIGHT, -1.02)
+            _apply_bone_offset("LeftLowerArm", Vector3.RIGHT, -0.20)
+            _apply_bone_offset("RightLowerArm", Vector3.RIGHT, -0.20)
+            _apply_bone_offset("Spine", Vector3.RIGHT, -0.20)
+            _apply_bone_offset("UpperChest", Vector3.RIGHT, -0.08)
+            _apply_bone_offset("Head", Vector3.RIGHT, 0.08)
+
 
 func _update_foot_lock(side: String, should_lock: bool) -> void:
     var locked_key := side + "_foot_locked"
