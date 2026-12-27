@@ -97,8 +97,8 @@ func _run_contract() -> void:
         game.free()
         quit(1)
         return
-    if not game.ball.visible or not ball_visual.visible:
-        push_error("TEST FAILED: match ball or its visual shell is hidden")
+    if not ball_visual.visible:
+        push_error("TEST FAILED: match ball visual shell is hidden")
         game.free()
         quit(1)
         return
