@@ -94,6 +94,27 @@ func _run_variants() -> void:
             idle_pose_delta += before_pose.basis.get_rotation_quaternion().angle_to(after_pose.basis.get_rotation_quaternion())
         if not _expect(idle_pose_delta > 0.0001, "Body variant %d skeletal idle must animate the target spine/arms, not freeze a walk frame." % body_variant):
             return
+        var original_skeleton_parent := visual.rigged_skeleton.get_parent()
+        var right_arm_index := visual.rigged_skeleton.find_bone("RightUpperArm")
+        var throw_pose_before := visual.rigged_skeleton.get_bone_global_pose(right_arm_index)
+        if not _expect(visual.play_authored_action("Keeper_Overhand_Throw", 1.30),
+                "Body variant %d must accept the native KinemIQ keeper throw retarget." % body_variant):
+            return
+        if not _expect(visual.rigged_skeleton.get_parent() == visual.pack05_retarget_modifier,
+                "Body variant %d target skeleton must switch to the keeper throw Humanoid modifier." % body_variant):
+            return
+        await create_timer(0.24).timeout
+        visual.pack05_source_skeleton.force_update_all_bone_transforms()
+        visual.rigged_skeleton.force_update_all_bone_transforms()
+        var throw_pose_after := visual.rigged_skeleton.get_bone_global_pose(right_arm_index)
+        if not _expect(not throw_pose_before.is_equal_approx(throw_pose_after),
+                "Body variant %d right arm must animate during the authored keeper throw." % body_variant):
+            return
+        await create_timer(1.15).timeout
+        if not _expect(visual.rigged_skeleton.get_parent() == original_skeleton_parent and visual.pack05_source_scene == null,
+                "Body variant %d must restore and dispose the temporary throw source rig." % body_variant):
+            return
+
         print("GRAB3D BODY VARIANT PASS: ", body_variant, " / ", visual.rigged_body.get_meta("source_path"))
         visual.queue_free()
         await process_frame
