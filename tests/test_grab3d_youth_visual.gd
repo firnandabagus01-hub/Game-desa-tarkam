@@ -1,7 +1,7 @@
 extends SceneTree
 
 const VISUAL_SCRIPT = preload("res://scripts/tarkam/actors/player_visual.gd")
-const BODY_VARIANTS := [2]
+const BODY_VARIANTS := [2, 3, 4, 5]
 const REQUIRED_HUMANOID_BONES := [
     "Hips", "Spine", "Chest", "UpperChest", "Neck", "Head",
     "LeftUpperArm", "RightUpperArm", "LeftUpperLeg", "RightUpperLeg",
@@ -114,6 +114,36 @@ func _run_variants() -> void:
         if not _expect(visual.rigged_skeleton.get_parent() == original_skeleton_parent and visual.pack05_source_scene == null,
                 "Body variant %d must restore and dispose the temporary throw source rig." % body_variant):
             return
+
+        var backward_cases := [
+            {"name": "Walk_Backwards", "velocity": Vector3(0.0, 0.0, 3.5), "bone": "LeftUpperLeg"},
+            {"name": "Walk_Backwards_Left", "velocity": Vector3(-2.4, 0.0, 3.0), "bone": "LeftUpperLeg"},
+            {"name": "Walk_Backwards_Right", "velocity": Vector3(2.4, 0.0, 3.0), "bone": "RightUpperLeg"}
+        ]
+        for backward_case in backward_cases:
+            var backward_velocity: Vector3 = backward_case["velocity"]
+            visual.set_movement_context(backward_velocity, Vector3(0.0, 0.0, -1.0), false, false)
+            visual.set_locomotion(backward_velocity.length(), "walk")
+            if not _expect(visual.pack05_current_action_name == backward_case["name"],
+                    "Body variant %d must select authored %s locomotion." % [body_variant, backward_case["name"]]):
+                return
+            if not _expect(visual.rigged_skeleton.get_parent() == visual.pack05_retarget_modifier,
+                    "Body variant %d backward locomotion must use the Humanoid retarget modifier." % body_variant):
+                return
+            var backward_bone_index := visual.rigged_skeleton.find_bone(backward_case["bone"])
+            var backward_pose_before := visual.rigged_skeleton.get_bone_global_pose(backward_bone_index)
+            await create_timer(0.24).timeout
+            visual.pack05_source_skeleton.force_update_all_bone_transforms()
+            visual.rigged_skeleton.force_update_all_bone_transforms()
+            var backward_pose_after := visual.rigged_skeleton.get_bone_global_pose(backward_bone_index)
+            if not _expect(not backward_pose_before.is_equal_approx(backward_pose_after),
+                    "Body variant %d must receive visible %s leg motion." % [body_variant, backward_case["name"]]):
+                return
+            visual.stop_authored_loop_action()
+            await process_frame
+            if not _expect(visual.rigged_skeleton.get_parent() == original_skeleton_parent and visual.pack05_source_scene == null,
+                    "Body variant %d must clean up after %s locomotion." % [body_variant, backward_case["name"]]):
+                return
 
         print("GRAB3D BODY VARIANT PASS: ", body_variant, " / ", visual.rigged_body.get_meta("source_path"))
         visual.queue_free()
