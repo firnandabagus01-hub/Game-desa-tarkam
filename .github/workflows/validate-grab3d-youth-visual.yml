@@ -7,6 +7,7 @@ on:
     paths:
       - "scripts/tarkam/actors/player_visual.gd"
       - "scripts/main.gd"
+      - "scripts/tarkam/actors/animation_driver.gd"
       - "tests/test_grab3d_youth_visual.gd"
       - ".github/workflows/validate-grab3d-youth-visual.yml"
   workflow_dispatch:
