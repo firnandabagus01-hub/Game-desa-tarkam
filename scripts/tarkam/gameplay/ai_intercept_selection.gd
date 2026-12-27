@@ -31,3 +31,18 @@ static func estimate_arrival_time(
         safe_base_speed * MAX_SPEED_FACTOR
     )
     return distance / effective_speed
+
+static func should_keep_current_chaser(
+        previous_arrival_time: float,
+        best_arrival_time: float,
+        stability_margin: float = 0.18
+    ) -> bool:
+    return previous_arrival_time <= best_arrival_time + maxf(stability_margin, 0.0)
+
+
+static func should_auto_switch(
+        current_arrival_time: float,
+        candidate_arrival_time: float,
+        minimum_lead: float = 0.32
+    ) -> bool:
+    return current_arrival_time - candidate_arrival_time >= maxf(minimum_lead, 0.0)
