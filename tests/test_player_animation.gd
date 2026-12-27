@@ -235,12 +235,31 @@ func _run_tests() -> void:
         return
     fallback_probe.free()
 
-    # Unsupported skills, headers and somersaults must not be faked with
-    # procedural bone poses while their authored clips are unavailable.
+    # The nine mapped football skills intentionally use their dedicated,
+    # distinct visual pose variants; they are not unsupported actions.
+    var skill_probe := AuthoredActionProbe.new()
+    driver.visual = skill_probe
+    driver.motion = ANIMATION_DRIVER.Motion.SKILL
+    driver.skill_variant = 3
+    driver.action_time = 0.0
+    driver.action_duration = 1.0
+    driver._process(0.05)
+    driver._process(0.05)
+    if skill_probe.skill_pose_calls != 2:
+        push_error("TEST FAILED: supported football skill did not dispatch its selected visual pose")
+        quit(1)
+        return
+    if skill_probe.pose_actions.any(func(action_id: int) -> bool: return action_id >= 0):
+        push_error("TEST FAILED: supported football skill also applied a conflicting generic action pose")
+        quit(1)
+        return
+    skill_probe.free()
+
+    # Headers and somersaults remain unsupported until authored clips exist.
+    # Do not synthesize those football actions with procedural bone poses.
     var unsupported_probe := AuthoredActionProbe.new()
     driver.visual = unsupported_probe
     for unsupported_motion in [
-        ANIMATION_DRIVER.Motion.SKILL,
         ANIMATION_DRIVER.Motion.HEADER,
         ANIMATION_DRIVER.Motion.SOMERSAULT
     ]:
@@ -250,7 +269,7 @@ func _run_tests() -> void:
         driver._process(0.05)
         driver._process(0.05)
     if unsupported_probe.skill_pose_calls != 0:
-        push_error("TEST FAILED: unsupported skill used procedural pose animation")
+        push_error("TEST FAILED: unsupported football action used a skill pose")
         quit(1)
         return
     for pose_action in unsupported_probe.pose_actions:
@@ -258,7 +277,7 @@ func _run_tests() -> void:
             push_error("TEST FAILED: unsupported football action used a procedural pose")
             quit(1)
             return
-    if unsupported_probe.locomotion_calls < 6:
+    if unsupported_probe.locomotion_calls < 4:
         push_error("TEST FAILED: unsupported football actions did not preserve locomotion")
         quit(1)
         return
