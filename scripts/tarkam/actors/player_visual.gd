@@ -12,6 +12,7 @@ var movement_lateral := 0.0
 var movement_backward := false
 var movement_sprinting := false
 var movement_has_ball := false
+const RUN_STYLE_COUNT := 6
 var run_style_index := 0
 
 var left_leg: Node3D
@@ -240,7 +241,7 @@ func set_appearance(age_group: int, tint: Color, secondary_tint: Color = Color("
     _ensure_grab3d_team_badges()
     face_variant_index = maxi(0, face_variant)
     # Roster index also selects a stable locomotion personality per player.
-    run_style_index = posmod(face_variant_index, 4)
+    run_style_index = posmod(face_variant_index, RUN_STYLE_COUNT)
     skin_color = [Color("#d9a47d"), Color("#b97c56"), Color("#986044"), Color("#704832")][skin_tone_index]
     hair_style_index = clampi(hair_style, 0, 2)
     scale = Vector3.ONE * age_scale
