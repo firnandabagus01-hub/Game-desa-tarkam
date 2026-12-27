@@ -36,6 +36,7 @@ func _initialize() -> void:
     actor.velocity = Vector3(3.5, 0.0, 0.0)
 
     var probe := MotionProbe.new()
+    root.add_child(probe)
     var driver = ANIMATION_DRIVER.new()
     actor.add_child(driver)
     driver.set_visual(probe)
@@ -51,6 +52,7 @@ func _initialize() -> void:
     assert(probe.context_velocity.x > 3.4, "Visual must receive actual horizontal velocity.")
 
     var visual = PLAYER_VISUAL.new()
+    root.add_child(visual)
     visual.set_movement_context(Vector3(3.5, 0.0, 0.0), Vector3(0.0, 0.0, -1.0), true, true)
     assert(absf(visual.movement_turn) > 0.9, "Lateral movement must generate a counter-balance response.")
     assert(visual.movement_lateral > 0.9, "Rightward movement must select a right-footwork pose.")
@@ -101,8 +103,9 @@ func _initialize() -> void:
     assert(contact_events.size() == 1, "Shot contact marker must never emit twice.")
     assert(driver.motion == ANIMATION_DRIVER.Motion.IDLE, "Completed football action must release its animation lock.")
 
-    # SceneTree owns actor; detached Node3D probes are released with the tree.
-    # Calling Object.free() on detached Node3D instances queries a global transform
-    # outside the scene tree and emits engine errors despite a passing assertion.
+    visual.queue_free()
+    probe.queue_free()
+    actor.queue_free()
+    await process_frame
     print("PLAYER MOTION CONTEXT PASS")
     quit(0)
