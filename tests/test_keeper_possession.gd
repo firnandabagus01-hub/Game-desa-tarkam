@@ -39,6 +39,7 @@ func _run_test() -> void:
         return
 
     game.call("_release_keeper_ball")
+    await physics_frame
     if not _expect(game.get("keeper_ball_carrier") == null, "Release must clear keeper ownership."):
         return
     if not _expect(not ball.freeze, "Release must restore free ball simulation."):
