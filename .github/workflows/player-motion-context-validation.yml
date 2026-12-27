@@ -110,7 +110,7 @@ jobs:
         run: |
           set -o pipefail
           godot --headless --audio-driver Dummy --path . --script tests/test_locomotion_idle_transition.gd 2>&1 | tee /tmp/locomotion-idle-transition.log
-          grep -F "SMOOTH AUTHORED IDLE TRANSITION PASS" /tmp/locomotion-idle-transition.log
+          grep -F "SMOOTH AUTHORED IDLE AND LOCOMOTION SPEED TRANSITIONS PASS" /tmp/locomotion-idle-transition.log
 
       - name: Inspect CC0 KinemIQ goalkeeper throw GLB source rig and animation
         shell: bash
