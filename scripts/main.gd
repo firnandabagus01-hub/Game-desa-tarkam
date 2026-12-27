@@ -1852,6 +1852,22 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
             # Base the support triangle on the landing point during aerial
             # deliveries; this spreads runners around the expected second ball.
             target = ball_focus_position + Vector3(support_lane, 0.0, attack_sign * support_depth)
+            if player_role in ["ST", "FW", "CF"] and ball_focus_position.z * attack_sign > 5.0:
+                var opposing_roster: Array[Dictionary] = away_team if is_home_team else home_team
+                var opponent_positions: Array[Vector3] = []
+                var last_defender_progress := 0.0
+                for opponent_entry in opposing_roster:
+                    var opponent_actor: CharacterBody3D = opponent_entry["node"]
+                    if opponent_actor.get_meta("keeper", false) or float(opponent_actor.get_meta("fall_time", 0.0)) > 0.25:
+                        continue
+                    opponent_positions.append(opponent_actor.global_position)
+                    last_defender_progress = maxf(last_defender_progress, opponent_actor.global_position.z * attack_sign)
+                var ball_progress := ball_focus_position.z * attack_sign
+                var striker_progress := TEAM_TACTICAL_ROLES_SCRIPT.striker_run_progress(ball_progress, last_defender_progress)
+                target.z = striker_progress * attack_sign
+                target.x += TEAM_TACTICAL_ROLES_SCRIPT.choose_open_channel(
+                    ball_focus_position.x, striker_progress, attack_sign, opponent_positions
+                )
             target.x = clampf(target.x, -9.2, 9.2)
             target.z = clampf(target.z, -18.5, 18.5)
         else:
