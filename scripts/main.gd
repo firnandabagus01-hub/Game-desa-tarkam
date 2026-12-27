@@ -1193,6 +1193,8 @@ func _queue_ai_contact(
             ball.apply_central_impulse(impulse)
             ball.sleeping = false
             ball_last_touch_home = home_team_contact
+            if action == TarkamAnimationDriver.Motion.THROW_IN and match_flow != null:
+                match_flow.complete_restart()
         return true
     _connect_action_contact(animation, actor)
     var actor_id := actor.get_instance_id()
