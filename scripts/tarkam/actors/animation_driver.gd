@@ -135,7 +135,7 @@ func _process(delta: float):
             authored_action_visual_id = current_visual_id
             authored_action_motion = Motion.IDLE
             authored_action_started = false
-        var action_active := motion in [Motion.PASS, Motion.SHOOT, Motion.TACKLE, Motion.SKILL, Motion.FALL, Motion.RECOVER, Motion.HEADER, Motion.KEEPER_CATCH, Motion.KEEPER_DIVE, Motion.KEEPER_THROW, Motion.SOMERSAULT]
+        var action_active := motion in [Motion.PASS, Motion.SHOOT, Motion.TACKLE, Motion.SKILL, Motion.FALL, Motion.RECOVER, Motion.HEADER, Motion.KEEPER_CATCH, Motion.KEEPER_DIVE, Motion.KEEPER_THROW, Motion.KEEPER_PARRY_LEFT, Motion.KEEPER_PARRY_RIGHT, Motion.SOMERSAULT]
         if not action_active:
             # Release the one-shot latch so a later pass/shot/tackle can replay its captured clip.
             authored_action_motion = Motion.IDLE
@@ -144,7 +144,7 @@ func _process(delta: float):
                 visual.call("set_locomotion", movement_speed, _locomotion_state_name())
         _animate_visual(delta)
         if visual.has_method("set_action_pose"):
-            var action_progress := clampf(action_time / action_duration, 0.0, 1.0) if motion in [Motion.PASS, Motion.SHOOT, Motion.TACKLE, Motion.SKILL, Motion.FALL, Motion.RECOVER, Motion.HEADER, Motion.KEEPER_CATCH, Motion.KEEPER_DIVE, Motion.KEEPER_THROW, Motion.SOMERSAULT] else 0.0
+            var action_progress := clampf(action_time / action_duration, 0.0, 1.0) if motion in [Motion.PASS, Motion.SHOOT, Motion.TACKLE, Motion.SKILL, Motion.FALL, Motion.RECOVER, Motion.HEADER, Motion.KEEPER_CATCH, Motion.KEEPER_DIVE, Motion.KEEPER_THROW, Motion.KEEPER_PARRY_LEFT, Motion.KEEPER_PARRY_RIGHT, Motion.SOMERSAULT] else 0.0
             if motion in [Motion.FALL, Motion.RECOVER] and visual.has_method("play_authored_action"):
                 # Start each authored recovery clip once on state entry. Calling
                 # play_authored_action every frame can restart a clip after it
