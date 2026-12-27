@@ -1239,7 +1239,7 @@ func _run_contract() -> void:
     # RigidBody3D applies queued impulses on the next physics tick; wait before asserting velocity.
     await physics_frame
     if game.ball.linear_velocity.z >= -0.01 or absf(game.ball.linear_velocity.x) > 0.01:
-        push_error("TEST FAILED: forward dribble did not produce a forward-only foot tap")
+        push_error("TEST FAILED: forward dribble did not produce a forward-only foot tap; ball_velocity=%s player_velocity=%s ball=%s foot=%s freeze=%s sleeping=%s" % [game.ball.linear_velocity, game.player.velocity, game.ball.global_position, dribble_foot, game.ball.freeze, game.ball.sleeping])
         game.free()
         quit(1)
         return
