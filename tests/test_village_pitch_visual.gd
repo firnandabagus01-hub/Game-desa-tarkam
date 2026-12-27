@@ -88,10 +88,21 @@ func _run() -> void:
     if tree_backdrop == null or tree_backdrop.get_child_count() < 26:
         failures.append("Dense village tree backdrop is missing or too sparse.")
     elif tree_backdrop != null:
+        if tree_backdrop.get_child_count() < 30:
+            failures.append("Village tree line must frame both touchlines and both ends of the pitch.")
         for tree in tree_backdrop.get_children():
-            var tree_position := (tree as Node3D).position
+            var tree_node := tree as Node3D
+            var tree_position := tree_node.position
             if absf(tree_position.x) <= 16.0 and absf(tree_position.z) <= 23.0:
                 failures.append("Village tree intrudes into the playable pitch: " + tree.name)
+            if tree_node.get_node_or_null("BroadleafTrunk") == null or tree_node.get_node_or_null("LeafCrown") == null:
+                failures.append("Village broadleaf tree is missing its trunk or main canopy: " + tree.name)
+            var foliage_clusters := 0
+            for foliage in tree_node.get_children():
+                if str(foliage.name).begins_with("LeafCluster_") or str(foliage.name).begins_with("OuterCanopy_"):
+                    foliage_clusters += 1
+            if foliage_clusters < 8:
+                failures.append("Village tree canopy is too sparse: " + tree.name)
 
     environment.queue_free()
     await process_frame
