@@ -69,12 +69,45 @@ func _run_tests() -> void:
         quit(1)
         return
 
+    var corner_taker: CharacterBody3D = main.restart_taker
+    main._finish_restart()
+    var corner_pending: Dictionary = main.pending_ai_contacts.get(corner_taker.get_instance_id(), {})
+    if corner_pending.is_empty() or int(corner_pending.get("action", -1)) != TarkamAnimationDriver.Motion.PASS or not bool(corner_pending.get("restart_delivery", false)) or not main.ball.freeze or main.match_flow.clock_running:
+        push_error("TEST FAILED: away corner must queue a foot-kick action and hold the ball/clock until contact")
+        main.queue_free()
+        quit(1)
+        return
+    main._on_animation_action_contact(TarkamAnimationDriver.Motion.PASS, corner_taker)
+    main._resolve_pending_ai_contacts(0.016)
+    await physics_frame
+    if main.ball.freeze or main.ball.linear_velocity.length() < 1.0 or not main.match_flow.clock_running:
+        push_error("TEST FAILED: away corner contact must release the ball and resume the clock")
+        main.queue_free()
+        quit(1)
+        return
+
     _prepare_next_restart(main)
     # First-half away-end miss after a home touch: away goal kick.
     main.ball.global_position = Vector3(4.0, 0.20, -22.0)
     main.ball_last_touch_home = true
     main.check_goal()
     if not _expect_integrated_restart(main, "TENDANGAN GAWANG", false, Vector3(0.0, 0.20, -16.0), "first-half goal kick"):
+        main.queue_free()
+        quit(1)
+        return
+    var goal_kick_taker: CharacterBody3D = main.restart_taker
+    main._finish_restart()
+    var goal_kick_pending: Dictionary = main.pending_ai_contacts.get(goal_kick_taker.get_instance_id(), {})
+    if goal_kick_pending.is_empty() or int(goal_kick_pending.get("action", -1)) != TarkamAnimationDriver.Motion.SHOOT or not bool(goal_kick_pending.get("restart_delivery", false)) or not main.ball.freeze or main.match_flow.clock_running:
+        push_error("TEST FAILED: away goal kick must queue a shot action and hold the ball/clock until contact")
+        main.queue_free()
+        quit(1)
+        return
+    main._on_animation_action_contact(TarkamAnimationDriver.Motion.SHOOT, goal_kick_taker)
+    main._resolve_pending_ai_contacts(0.016)
+    await physics_frame
+    if main.ball.freeze or main.ball.linear_velocity.length() < 1.0 or not main.match_flow.clock_running:
+        push_error("TEST FAILED: away goal-kick contact must release the ball and resume the clock")
         main.queue_free()
         quit(1)
         return
@@ -152,7 +185,47 @@ func _run_tests() -> void:
         main.queue_free()
         quit(1)
         return
+    var home_corner_taker: CharacterBody3D = main.restart_taker
+    main._finish_restart()
+    if int(main.pending_ball_contact_action) != TarkamAnimationDriver.Motion.PASS or main.pending_ball_contact_time <= 0.0 or not main.ball.freeze or main.match_flow.clock_running:
+        push_error("TEST FAILED: home corner must hold the ball and clock until the foot-kick contact marker")
+        main.queue_free()
+        quit(1)
+        return
+    main._on_animation_action_contact(TarkamAnimationDriver.Motion.PASS, home_corner_taker)
+    main._resolve_ball_contact(0.016)
+    await physics_frame
+    if main.ball.freeze or main.ball.linear_velocity.length() < 1.0 or not main.match_flow.clock_running:
+        push_error("TEST FAILED: home corner contact must release the ball and resume the clock")
+        main.queue_free()
+        quit(1)
+        return
+
+    _prepare_next_restart(main)
+    # Second-half home-end miss after an away touch: home goal kick.
+    main.ball.global_position = Vector3(4.0, 0.20, -22.0)
+    main.ball_last_touch_home = false
+    main.check_goal()
+    if not _expect_integrated_restart(main, "TENDANGAN GAWANG", true, Vector3(0.0, 0.20, -16.0), "home goal kick"):
+        main.queue_free()
+        quit(1)
+        return
+    var home_goal_taker: CharacterBody3D = main.restart_taker
+    main._finish_restart()
+    if int(main.pending_ball_contact_action) != TarkamAnimationDriver.Motion.SHOOT or main.pending_ball_contact_time <= 0.0 or not main.ball.freeze or main.match_flow.clock_running:
+        push_error("TEST FAILED: home goal kick must hold the ball and clock until the shot contact marker")
+        main.queue_free()
+        quit(1)
+        return
+    main._on_animation_action_contact(TarkamAnimationDriver.Motion.SHOOT, home_goal_taker)
+    main._resolve_ball_contact(0.016)
+    await physics_frame
+    if main.ball.freeze or main.ball.linear_velocity.length() < 1.0 or not main.match_flow.clock_running:
+        push_error("TEST FAILED: home goal-kick contact must release the ball and resume the clock")
+        main.queue_free()
+        quit(1)
+        return
 
     main.queue_free()
-    print("PASS: match restarts freeze and assign correctly; home and away throw-ins hold the ball, play authored actions, and release it on the contact marker.")
+    print("PASS: corners and goal kicks for both teams hold the ball and match clock until authored foot-kick contact; throw-ins retain marker-synchronized releases.")
     quit(0)
