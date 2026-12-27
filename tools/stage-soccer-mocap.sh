@@ -29,13 +29,17 @@ if [ -z "$TOKEN" ]; then
 fi
 
 mkdir -p "$DEST"
+AUTH_HEADER="${TEMP_DIR}/auth-header"
+umask 077
+printf 'Authorization: Bearer %s\n' "$TOKEN" > "$AUTH_HEADER"
+unset TOKEN
 curl --fail --location --silent --show-error \
-  -H "Authorization: Bearer ${TOKEN}" \
+  --header "@$AUTH_HEADER" \
   -H "Accept: application/vnd.github.raw+json" \
   -H "X-GitHub-Api-Version: 2022-11-28" \
   "https://api.github.com/repos/firnandabagus01-hub/tarkam-mocap-intake/contents/Tarkam-Soccer-Mocap-Evaluation.zip" \
   --output "$ARCHIVE"
-unset TOKEN
+rm -f "$AUTH_HEADER"
 
 python3 - "$ARCHIVE" "$DEST" <<'PY'
 import hashlib, os, sys, zipfile
