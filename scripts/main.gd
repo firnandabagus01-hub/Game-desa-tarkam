@@ -313,7 +313,7 @@ func make_teams():
     for i in range(home_positions.size()):
         var keeper = i == 0
         var p = make_character(blue, home_positions[i], keeper, home_body_variants[i], home_age_groups[i])
-        p.set_meta("position_name", ["GK", "DF", "DF", "MF"][i])
+        p.set_meta("position_name", ["GK", "CB", "FB", "CM"][i])
         _apply_ai_appearance(p, i, blue, Color("#e7e8ec"), home_body_variants[i], home_age_groups[i])
         _attach_player_components(p)
         home_team.append({"node": p, "home": home_positions[i]})
@@ -321,7 +321,7 @@ func make_teams():
     # The controlled player is the fifth member of the home team.
     # Keeping the actor in the roster makes team AI, passing, switching,
     # appearance assignment, and match resets share one consistent lineup.
-    default_player.set_meta("position_name", "FW")
+    default_player.set_meta("position_name", "ST")
     home_team.append({"node": default_player, "home": Vector3(0, 0.08, 8)})
 
     var away_positions = [
@@ -336,7 +336,7 @@ func make_teams():
     for i in range(away_positions.size()):
         var keeper = i == 0
         var p = make_character(red, away_positions[i], keeper, away_body_variants[i], away_age_groups[i])
-        p.set_meta("position_name", ["GK", "DF", "DF", "MF", "FW"][i])
+        p.set_meta("position_name", ["GK", "CB", "FB", "CM", "ST"][i])
         _apply_ai_appearance(p, i + 2, red, Color("#252b34"), away_body_variants[i], away_age_groups[i])
         _attach_player_components(p)
         away_team.append({"node": p, "home": away_positions[i]})
