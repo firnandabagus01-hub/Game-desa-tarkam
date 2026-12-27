@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - feat/player-motion-and-head-integration
+      - feat/realistic-player-textures-animation
 
 permissions:
   contents: read
