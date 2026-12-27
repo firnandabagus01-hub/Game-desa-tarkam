@@ -14,6 +14,9 @@ var movement_sprinting := false
 var movement_has_ball := false
 const RUN_STYLE_COUNT := 6
 const IDLE_TRANSITION_BLEND_SECONDS := 0.18
+const LOCOMOTION_SPEED_BLEND_RATE := 10.0
+var rigged_locomotion_speed_target := 1.0
+var rigged_locomotion_speed_blending := false
 var run_style_index := 0
 
 var left_leg: Node3D
@@ -362,7 +365,8 @@ func _hold_rigged_idle_pose() -> void:
     var idle_clip := _find_animation_name(PackedStringArray(["Idle"]))
     if not idle_clip.is_empty():
         _play_rigged_animation(PackedStringArray(["Idle"]), IDLE_TRANSITION_BLEND_SECONDS)
-        rigged_animation_player.speed_scale = 0.52
+        rigged_locomotion_speed_target = 0.52
+        rigged_locomotion_speed_blending = true
         return
 
     # This GLB has Walk and Run but no Idle. Hold the first Walk frame.
@@ -1289,7 +1293,8 @@ func set_locomotion(speed: float, requested_state: String = "") -> void:
 
     _play_rigged_animation(candidates)
     if rigged_animation_player != null and not rigged_animation_name.is_empty():
-        rigged_animation_player.speed_scale = clampf(safe_speed / reference_speed, 0.68, 1.68)
+        rigged_locomotion_speed_target = clampf(safe_speed / reference_speed, 0.68, 1.68)
+        rigged_locomotion_speed_blending = true
 
 
 func _rename_pack05_animation_tracks(
@@ -1552,6 +1557,7 @@ func _dispose_pack05_source() -> void:
 func play_authored_action(action_name: String, duration: float) -> bool:
     if not rigged_model_active or rigged_animation_player == null:
         return false
+    rigged_locomotion_speed_blending = false
     if _play_pack05_action(action_name, duration):
         return true
     if PACK05_ACTIONS.has(action_name):
@@ -1578,6 +1584,8 @@ func set_motion_intensity(value: float) -> void:
 func set_action_pose(action_id: int, progress: float) -> void:
     if action_id != action_pose_id:
         var entering_action := action_id >= 0 and action_pose_id < 0
+        if entering_action:
+            rigged_locomotion_speed_blending = false
         _restore_rigged_action_base_pose()
         rigged_action_base_poses.clear()
         if action_id >= 0 and rigged_skeleton != null:
@@ -1841,8 +1849,23 @@ func _process_rigged_pose() -> void:
     _set_rigged_bone_pose("spine", Vector3.BACK, torso_roll)
     _set_rigged_bone_pose("spine01", Vector3.UP, torso_twist)
 
+func _update_locomotion_animation_speed(delta: float) -> void:
+    if not rigged_locomotion_speed_blending or not is_instance_valid(rigged_animation_player):
+        return
+    if action_pose_id >= 0 or rigged_action_paused_locomotion:
+        return
+    var blend_weight := 1.0 - exp(-LOCOMOTION_SPEED_BLEND_RATE * maxf(delta, 0.0))
+    rigged_animation_player.speed_scale = lerpf(
+        rigged_animation_player.speed_scale, rigged_locomotion_speed_target, blend_weight
+    )
+    if absf(rigged_animation_player.speed_scale - rigged_locomotion_speed_target) <= 0.005:
+        rigged_animation_player.speed_scale = rigged_locomotion_speed_target
+        rigged_locomotion_speed_blending = false
+
+
 func _process(delta: float) -> void:
     _sync_lateral_pose_modifier()
+    _update_locomotion_animation_speed(delta)
     if rigged_model_active:
         if rigged_idle_breathing and rigged_animation_player != null and not rigged_animation_player.is_playing():
             # The source GLB has no Idle clip. Add restrained breathing and
