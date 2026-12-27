@@ -20,10 +20,12 @@ on:
       - feat/realistic-player-textures-animation
     paths:
       - "project.godot"
+      - "export_presets.cfg"
       - "assets/**"
       - "**/*.gd"
       - "**/*.tscn"
       - ".github/workflows/godot-validation.yml"
+      - ".github/workflows/android-apk.yml"
       - "tools/**"
   workflow_dispatch:
 
