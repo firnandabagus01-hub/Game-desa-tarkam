@@ -1,7 +1,7 @@
 # Opt-in ARM64 debug visual-test export only; this workflow never creates a release APK.
 name: TARKAM SORE Android APK
 
-# Debug visual-test export for the current role-AI and gameplay validation snapshot.
+# Debug visual-test export for the current role-AI, chaser hysteresis and cursor-switch regression snapshot.
 # APK export is deliberately manual-only. Keep implementation pushes focused on
 # source changes and regression validation; export after the project is complete.
 on:
