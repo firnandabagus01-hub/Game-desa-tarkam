@@ -257,6 +257,8 @@ Previously passed PACK05, KinemIQ, Godot import/runtime, source-license, and joy
 - Selector animasi memprioritaskan klip authored `Walk_Backwards` / `Run_Backwards` (beserta variasi nama umum), lalu fallback ke klip locomotion yang tersedia bila aset khusus belum diimpor.
 - Regression menguji deteksi arah mundur dan urutan prioritas klip. Aset animasi mundur KinemIQ ditemukan (Walk Backwards, CC BY 3.0); klip belum berada di repository, sehingga penggunaan gerak mundur authored masih menunggu file GLB/retarget validation.
 
+
+- Kandidat klip lari mundur lurus: KinemIQ `Run - backwards`, 2,5 detik / 77 frame / 30 FPS, GLB untuk Godot, CC BY 3.0; atribusi wajib `Open Motion Project by ACCAD / The Ohio State University` ([sumber dan ekspor](https://kinemiq.app/animations/run-backwards/)). Ekspor tersedia lewat KinemIQ Studio; file GLB belum diunggah. Jalur runtime kini sudah mendaftarkan nama file `run_backwards.glb` dan akan memuatnya melalui retarget Humanoid setelah aset tersedia; sebelum itu, fallback Run yang ada tetap dipakai.
 - Kandidat sumber CC0 yang lebih baik untuk gerak mundur diagonal: [Walk Backwards Left](https://kinemiq.app/animations/walk-backwards-left/) dan [Walk Backwards Right](https://kinemiq.app/animations/walk-backwards-right/), keduanya 1,3 detik / 41 frame / 30 FPS, GLB tersedia untuk Godot, CC0 1.0. Belum diunduh atau diintegrasikan; kedua file perlu diimpor dan diuji retarget pada rig game sebelum selector dapat menggunakannya.
 
 
