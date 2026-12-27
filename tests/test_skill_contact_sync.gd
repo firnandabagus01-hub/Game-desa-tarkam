@@ -80,5 +80,6 @@ func _run_test() -> void:
         actor.free()
         ball.free()
 
+    print("SKILL CONTACT MARKER PHYSICS SYNC PASS")
     print("ALL NINE SKILL CONTACT MARKERS AND PHYSICS IMPULSES PASS")
     quit(0)
