@@ -1225,7 +1225,10 @@ func set_movement_context(velocity: Vector3, facing: Vector3, sprinting: bool, h
         var right_direction := facing_direction.cross(Vector3.UP).normalized()
         movement_turn = clampf(facing_direction.cross(horizontal_velocity.normalized()).y, -1.0, 1.0)
         movement_lateral = clampf(horizontal_velocity.normalized().dot(right_direction), -1.0, 1.0)
-        movement_backward = horizontal_velocity.normalized().dot(facing_direction) < -0.25
+        # Locomotion always uses forward-facing gait. The actor itself turns
+        # toward the stick-driven movement direction; temporary rotation lag
+        # must never select a backwards-walking animation.
+        movement_backward = false
     else:
         movement_turn = move_toward(movement_turn, 0.0, 0.14)
         movement_lateral = move_toward(movement_lateral, 0.0, 0.14)
@@ -1276,10 +1279,9 @@ func set_locomotion(speed: float, requested_state: String = "") -> void:
     if not rigged_model_active:
         return
 
+    # The player always turns to face the movement direction. Never play
+    # reverse-walk/run clips while the body is catching up with a stick turn.
     var state := requested_state.to_lower()
-    var requested_locomotion_state := state
-    if not movement_has_ball and movement_backward:
-        state = _backward_locomotion_state(state)
     if state == "backward_diagonal":
         var backward_action := _backward_diagonal_action_name()
         if play_authored_loop_action(backward_action):
