@@ -257,6 +257,7 @@ func set_appearance(age_group: int, tint: Color, secondary_tint: Color = Color("
     if rigged_model_active:
         if rigged_grab3d_body:
             _ensure_jersey_number_labels()
+            _apply_youth_head_shape_variant(face_variant_index)
         else:
             _apply_rigged_appearance()
             _apply_quaternius_head_variant(face_variant_index)
@@ -1089,6 +1090,47 @@ func _find_head_mesh(root: Node) -> MeshInstance3D:
         if found != null:
             return found
     return null
+
+
+func _find_youth_head_mesh(root: Node) -> MeshInstance3D:
+    if root is MeshInstance3D:
+        var candidate := root as MeshInstance3D
+        var node_name := str(candidate.name).to_lower()
+        var mesh_name := candidate.mesh.resource_name.to_lower() if candidate.mesh != null else ""
+        if candidate.mesh != null and (node_name.contains("head") or mesh_name.contains("head")):
+            return candidate
+    for child in root.get_children():
+        var found := _find_youth_head_mesh(child)
+        if found != null:
+            return found
+    return null
+
+
+func _apply_youth_head_shape_variant(variant_index: int) -> void:
+    if not rigged_model_active or not rigged_grab3d_body or not is_instance_valid(rigged_body):
+        return
+    var head_mesh := _find_youth_head_mesh(rigged_body)
+    if head_mesh == null:
+        push_warning("TARKAM SORE: mesh kepala model youth tidak ditemukan; bentuk wajah tetap memakai model sumber.")
+        return
+    # Store the imported head transform once so repeated roster refreshes never
+    # compound scaling. Six restrained silhouette presets make youth faces
+    # distinguishable without replacing the authored mesh or breaking its rig.
+    if not head_mesh.has_meta("tarkam_head_base_transform"):
+        head_mesh.set_meta("tarkam_head_base_transform", head_mesh.transform)
+    var base_transform: Transform3D = head_mesh.get_meta("tarkam_head_base_transform")
+    var face_shapes := [
+        Vector3(0.96, 1.04, 1.00),
+        Vector3(1.05, 0.97, 1.00),
+        Vector3(0.92, 0.98, 1.06),
+        Vector3(1.08, 1.02, 0.96),
+        Vector3(0.98, 1.08, 0.94),
+        Vector3(1.03, 0.94, 1.07)
+    ]
+    var shape_scale: Vector3 = face_shapes[posmod(variant_index, face_shapes.size())]
+    var adjusted := base_transform
+    adjusted.basis = base_transform.basis * Basis.from_scale(shape_scale)
+    head_mesh.transform = adjusted
 
 
 func _apply_quaternius_head_variant(variant_index: int) -> bool:
