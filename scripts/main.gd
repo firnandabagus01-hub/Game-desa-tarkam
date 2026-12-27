@@ -12,6 +12,7 @@ const RESTART_RULES_SCRIPT = preload("res://scripts/tarkam/gameplay/restart_rule
 const BALL_INTERCEPT_SCRIPT = preload("res://scripts/tarkam/gameplay/ball_intercept_prediction.gd")
 const AI_INTERCEPT_SELECTION_SCRIPT = preload("res://scripts/tarkam/gameplay/ai_intercept_selection.gd")
 const SECOND_BALL_SUPPORT_SCRIPT = preload("res://scripts/tarkam/gameplay/second_ball_support.gd")
+const TEAM_TACTICAL_ROLES_SCRIPT = preload("res://scripts/tarkam/gameplay/team_tactical_roles.gd")
 
 var player: CharacterBody3D
 var controlled_cursor: MeshInstance3D
@@ -1826,17 +1827,14 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
             if bool(ball_prediction.get("airborne", false)):
                 # Use distinct lanes only for aerial drops and their second ball.
                 var support_lane_offset := float(support_lane_offsets.get(bot.get_instance_id(), 0.0))
-                support_lane = clampf(home.x * 0.22 + support_lane_offset + ball_side_shift, -6.2, 6.2)
+                support_lane = clampf(home.x * role_lane_scale + support_lane_offset + ball_side_shift, -6.2, 6.2)
             else:
                 # Preserve the established ground-possession support shape.
                 var lane_bias := signf(home.x) * 1.25
-                support_lane = clampf(home.x * 0.48 + lane_bias + ball_side_shift, -6.2, 6.2)
+                support_lane = clampf(home.x * role_lane_scale + lane_bias + ball_side_shift, -6.2, 6.2)
             var role_depth := clampf((-home.z * attack_sign - 2.0) * 0.11, 0.0, 1.35)
-            var role_depth_scale := 1.0
-            if player_role == "DF":
-                role_depth_scale = 0.68
-            elif player_role == "FW":
-                role_depth_scale = 1.28
+            var role_depth_scale := TEAM_TACTICAL_ROLES_SCRIPT.attack_depth_scale(player_role)
+            var role_lane_scale := TEAM_TACTICAL_ROLES_SCRIPT.attack_lane_scale(player_role)
             var support_depth := (2.6 + role_depth + clampf(absf(home.x) * 0.10, 0.0, 0.65)) * role_depth_scale
             # Base the support triangle on the landing point during aerial
             # deliveries; this spreads runners around the expected second ball.
@@ -1872,12 +1870,10 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
                     goal_side.y = 0.0
                     if goal_side.length_squared() > 0.01:
                         goal_side = goal_side.normalized()
-                    var cover_distance := 2.0
-                    if player_role == "DF":
-                        cover_distance = 2.55
-                    elif player_role == "FW":
-                        cover_distance = 1.45
+                    var cover_distance := TEAM_TACTICAL_ROLES_SCRIPT.defensive_cover_distance(player_role)
+                    var defensive_lane_scale := TEAM_TACTICAL_ROLES_SCRIPT.defensive_shift_scale(player_role)
                     var goal_cover := marked_opponent.global_position + goal_side * cover_distance
+                    goal_cover.x += home.x * defensive_lane_scale
                     var passing_lane_cover := ball_focus_position.lerp(marked_opponent.global_position, 0.58)
                     target = goal_cover.lerp(passing_lane_cover, 0.38)
                     target.x = clampf(target.x, -8.5, 8.5)
