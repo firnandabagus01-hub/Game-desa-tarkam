@@ -32,6 +32,14 @@ func _run() -> void:
                     failures.append("Playable pitch texture is not earth-brown; possible green-grass regression.")
                 print("PITCH TEXTURE SAMPLE: ", sample)
 
+    var earth_base := environment.get_node_or_null("PackedEarthBase") as MeshInstance3D
+    if earth_base == null or not (earth_base.mesh is BoxMesh):
+        failures.append("Solid packed-earth fallback underlay is missing.")
+    else:
+        var base_material := earth_base.material_override as StandardMaterial3D
+        if base_material == null or not (base_material.albedo_color.r > base_material.albedo_color.g and base_material.albedo_color.g > base_material.albedo_color.b):
+            failures.append("Solid packed-earth fallback underlay is not brown.")
+
     var village_ground := environment.get_node_or_null("VillageGround") as MeshInstance3D
     if village_ground == null:
         failures.append("Village ground base is missing.")
