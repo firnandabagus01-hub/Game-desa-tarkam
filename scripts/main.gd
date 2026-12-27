@@ -9,6 +9,7 @@ const VILLAGE_ENVIRONMENT_SCRIPT = preload("res://scripts/tarkam/world/village_e
 const AUDIO_SCRIPT = preload("res://scripts/tarkam/core/audio_manager.gd")
 const MATCH_GEOMETRY_SCRIPT = preload("res://scripts/tarkam/gameplay/match_geometry.gd")
 const RESTART_RULES_SCRIPT = preload("res://scripts/tarkam/gameplay/restart_rules.gd")
+const BALL_INTERCEPT_SCRIPT = preload("res://scripts/tarkam/gameplay/ball_intercept_prediction.gd")
 
 var player: CharacterBody3D
 var default_player: CharacterBody3D
@@ -1611,13 +1612,15 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
     var closest: CharacterBody3D
     var best_distance := INF
     var team_key := 1 if is_home_team else 0
+    var ball_prediction: Dictionary = BALL_INTERCEPT_SCRIPT.predict_landing_position(ball.global_position, ball.linear_velocity)
+    var ball_focus_position: Vector3 = ball_prediction["position"] if bool(ball_prediction.get("airborne", false)) else ball.global_position
     for entry in team:
         var candidate: CharacterBody3D = entry["node"]
         if candidate == player or candidate.get_meta("keeper", false):
             continue
         if float(candidate.get_meta("fall_time", 0.0)) > 0.25:
             continue
-        var distance_to_ball := candidate.global_position.distance_to(ball.global_position)
+        var distance_to_ball := candidate.global_position.distance_to(ball_focus_position)
         if distance_to_ball < best_distance:
             best_distance = distance_to_ball
             closest = candidate
@@ -1631,7 +1634,7 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
             if previous_chaser.get_instance_id() != previous_chaser_id:
                 continue
             if previous_chaser != player and not previous_chaser.get_meta("keeper", false) and float(previous_chaser.get_meta("fall_time", 0.0)) <= 0.25:
-                var previous_distance := previous_chaser.global_position.distance_to(ball.global_position)
+                var previous_distance := previous_chaser.global_position.distance_to(ball_focus_position)
                 if previous_distance <= best_distance + 1.15:
                     closest = previous_chaser
             break
@@ -1687,10 +1690,15 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
                 target.x = lerpf(clampf(ball.global_position.x, -2.7, 2.7), shot_lane_x, 0.72)
                 target.z = home.z
         elif bot == closest:
-            # Intercept the ball's near-future path instead of chasing its current position.
-            var intercept_time := clampf(bot.global_position.distance_to(ball.global_position) / 4.2, 0.0, 0.62)
-            target = ball.global_position + ball.linear_velocity * intercept_time
-            target.y = 0.08
+            # When a delivery is airborne, converge on its predicted landing zone
+            # so the first receiver can contest the drop and teammates can attack
+            # the loose second ball. Ground-ball pursuit retains the short lead.
+            if bool(ball_prediction.get("airborne", false)):
+                target = ball_focus_position
+            else:
+                var intercept_time := clampf(bot.global_position.distance_to(ball.global_position) / 4.2, 0.0, 0.62)
+                target = ball.global_position + ball.linear_velocity * intercept_time
+                target.y = 0.08
             target.x = clampf(target.x, -10.0, 10.0)
             target.z = clampf(target.z, -19.0, 19.0)
         elif ball_last_touch_home == is_home_team:
@@ -1709,7 +1717,9 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
             elif player_role == "FW":
                 role_depth_scale = 1.28
             var support_depth := (2.6 + role_depth + clampf(absf(home.x) * 0.10, 0.0, 0.65)) * role_depth_scale
-            target = ball.global_position + Vector3(support_lane, 0.0, attack_sign * support_depth)
+            # Base the support triangle on the landing point during aerial
+            # deliveries; this spreads runners around the expected second ball.
+            target = ball_focus_position + Vector3(support_lane, 0.0, attack_sign * support_depth)
             target.x = clampf(target.x, -9.2, 9.2)
             target.z = clampf(target.z, -18.5, 18.5)
         else:
