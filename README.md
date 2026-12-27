@@ -19,7 +19,7 @@ Game sepak bola tarkam 3D bergaya street-football Indonesia, dibangun dengan God
 - Lapangan kampung, gawang, warung, rumah, pohon kelapa, dan penonton.
 - Bola fisika, dribble, umpan, tembakan, tekel, pergantian pemain, dan restart pertandingan.
 - HUD, kontrol sentuh, kamera mengikuti permainan, statistik, dan layar hasil.
-- Audio orisinal, ambience, serta sembilan entri skill.
+- Audio sintetis orisinal untuk musik menu, ambience kampung, cue pertandingan, serta sembilan entri skill.
 - AI rekan tim, lawan, dan penjaga gawang.
 
 Daftar ini menjelaskan integrasi kode, bukan bukti bahwa setiap fitur sudah lulus uji perangkat atau memenuhi target visual.
