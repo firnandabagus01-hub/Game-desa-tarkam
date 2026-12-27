@@ -32,6 +32,8 @@ func _expect_integrated_restart(main: Node, kind: String, awarded_home: bool, ex
 func _prepare_next_restart(main: Node) -> void:
     main.restart_countdown = 0.0
     main.ball.freeze = false
+    main.ball.linear_velocity = Vector3.ZERO
+    main.ball.angular_velocity = Vector3.ZERO
     main.restart_type = ""
     main.restart_taker = null
     main.pending_ai_contacts.clear()
@@ -95,8 +97,15 @@ func _run_tests() -> void:
         quit(1)
         return
     var away_impulse: Vector3 = away_pending.get("impulse", Vector3.ZERO)
-    if away_impulse.length() < 1.0:
-        push_error("TEST FAILED: away throw-in must queue a meaningful ball release impulse")
+    if away_impulse.length() < 1.0 or not main.ball.freeze:
+        push_error("TEST FAILED: away throw-in must hold the ball until its authored release marker")
+        main.queue_free()
+        quit(1)
+        return
+    main._on_animation_action_contact(TarkamAnimationDriver.Motion.THROW_IN, away_taker)
+    main._resolve_pending_ai_contacts(0.016)
+    if main.ball.freeze or main.ball.linear_velocity.length() < 1.0:
+        push_error("TEST FAILED: away throw-in marker must unfreeze and release the ball")
         main.queue_free()
         quit(1)
         return
@@ -112,8 +121,8 @@ func _run_tests() -> void:
         return
     var home_taker: CharacterBody3D = main.restart_taker
     main._finish_restart()
-    if int(main.pending_ball_contact_action) != TarkamAnimationDriver.Motion.THROW_IN or main.pending_ball_contact_time <= 0.0:
-        push_error("TEST FAILED: home throw-in must wait for the authored animation contact marker")
+    if int(main.pending_ball_contact_action) != TarkamAnimationDriver.Motion.THROW_IN or main.pending_ball_contact_time <= 0.0 or not main.ball.freeze:
+        push_error("TEST FAILED: home throw-in must hold the ball until the authored animation contact marker")
         main.queue_free()
         quit(1)
         return
@@ -137,5 +146,5 @@ func _run_tests() -> void:
         return
 
     main.queue_free()
-    print("PASS: match restarts freeze and assign correctly; home and away throw-ins play authored actions and release the ball on the contact marker.")
+    print("PASS: match restarts freeze and assign correctly; home and away throw-ins hold the ball, play authored actions, and release it on the contact marker.")
     quit(0)
