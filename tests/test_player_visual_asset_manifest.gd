@@ -7,51 +7,130 @@ func _initialize() -> void:
     call_deferred("_run")
 
 func _run() -> void:
-    var visual = PLAYER_VISUAL_SCRIPT.new()
-    var constants: Dictionary = visual.get_script().get_script_constant_map()
+    var visual_probe = PLAYER_VISUAL_SCRIPT.new()
+    var constants: Dictionary = visual_probe.get_script().get_script_constant_map()
     var model_paths: Array = constants.get("RIGGED_BODY_FILES", [])
-    if model_paths.is_empty():
-        failures.append("Player visual has no shipped humanoid model paths.")
+    if model_paths.size() < 2:
+        failures.append("Roster must retain at least two authored full-body variants.")
     for variant in range(12):
-        visual.set_appearance(2, Color.WHITE, Color.BLACK, 1, 0, variant, variant)
-        if visual.body_variant_index != posmod(variant, model_paths.size()):
+        visual_probe.set_appearance(2, Color.WHITE, Color.BLACK, 1, 0, variant, variant)
+        if model_paths.is_empty() or visual_probe.body_variant_index != posmod(variant, model_paths.size()):
             failures.append("Player body variant did not resolve to a shipped model: " + str(variant))
-    visual.free()
+    visual_probe.free()
+
+    # Import every configured source GLB through Godot's GLTF pipeline. A file
+    # existing on disk is not enough: it must generate a skinned humanoid scene.
     for model_path_value in model_paths:
         var model_path := str(model_path_value)
         if not FileAccess.file_exists(model_path):
-            failures.append("Configured player model is missing from export: " + model_path)
+            failures.append("Configured player model is missing from Android export: " + model_path)
             continue
-        var packed := ResourceLoader.load(model_path) as PackedScene
-        if packed == null:
-            failures.append("Configured player model cannot be imported: " + model_path)
+        var document := GLTFDocument.new()
+        var state := GLTFState.new()
+        if document.append_from_file(model_path, state) != OK:
+            failures.append("Configured player model cannot be imported by GLTFDocument: " + model_path)
             continue
-        var instance := packed.instantiate()
-        var has_skeleton := _has_skeleton(instance)
-        var has_skinned_mesh := _has_skinned_mesh(instance)
-        if not has_skeleton or not has_skinned_mesh:
-            failures.append("Configured player model is not a complete skinned humanoid: " + model_path)
+        var instance := document.generate_scene(state)
+        if instance == null:
+            failures.append("Configured player model generated a null scene: " + model_path)
+            continue
+        var skeletons: Array[Skeleton3D] = []
+        var meshes: Array[MeshInstance3D] = []
+        _collect(instance, skeletons, meshes)
+        var skinned_mesh_count := 0
+        for mesh in meshes:
+            if mesh.skin != null and mesh.mesh != null and mesh.mesh.get_surface_count() > 0:
+                skinned_mesh_count += 1
+        if skeletons.is_empty() or skeletons[0].get_bone_count() < 20 or skinned_mesh_count == 0:
+            failures.append("Configured player model is not a skinned humanoid: " + model_path)
+        print("PLAYER MODEL SOURCE: ", model_path, " bones=",
+            skeletons[0].get_bone_count() if not skeletons.is_empty() else 0,
+            " skinned_meshes=", skinned_mesh_count)
         instance.free()
+
+    # Exercise the actual production player scene for every roster body model.
+    # This catches failures hidden by isolated GLB import or skeleton-only tests.
+    for variant in range(model_paths.size()):
+        var visual = PLAYER_VISUAL_SCRIPT.new()
+        visual.set_appearance(2, Color("#285b9a"), Color("#e7e8ec"), 1, 0, variant, 0)
+        root.add_child(visual)
+        await process_frame
+        await process_frame
+        await process_frame
+
+        var expected_path := str(model_paths[variant])
+        if not visual.rigged_model_active:
+            failures.append("Runtime player body failed to activate for variant " + str(variant))
+        if not is_instance_valid(visual.rigged_body):
+            failures.append("Runtime player body node is missing for variant " + str(variant))
+        elif str(visual.rigged_body.get_meta("source_path", "")) != expected_path:
+            failures.append("Runtime player loaded the wrong body asset for variant " + str(variant))
+
+        if not is_instance_valid(visual.rigged_skeleton):
+            failures.append("Runtime player skeleton is missing for variant " + str(variant))
+        elif visual.rigged_skeleton.get_bone_count() < 20:
+            failures.append("Runtime player skeleton has fewer than 20 bones for variant " + str(variant))
+
+        var runtime_meshes: Array[MeshInstance3D] = []
+        if is_instance_valid(visual.rigged_body):
+            _collect_meshes(visual.rigged_body, runtime_meshes)
+        var visible_skinned_meshes := 0
+        var correctly_bound_meshes := 0
+        for mesh in runtime_meshes:
+            if mesh.skin == null:
+                continue
+            if mesh.mesh == null or mesh.mesh.get_surface_count() == 0:
+                failures.append("Runtime skinned mesh has no renderable surface: " + mesh.name)
+                continue
+            if mesh.visible and mesh.is_visible_in_tree():
+                visible_skinned_meshes += 1
+            if is_instance_valid(visual.rigged_skeleton) and mesh.get_node_or_null(mesh.skeleton) == visual.rigged_skeleton:
+                correctly_bound_meshes += 1
+            else:
+                failures.append("Runtime skinned mesh is detached from the active player skeleton: " + mesh.name)
+
+        if visible_skinned_meshes == 0:
+            failures.append("Runtime player has no visible skinned body mesh for variant " + str(variant))
+        if correctly_bound_meshes == 0:
+            failures.append("Runtime player has no skinned mesh bound to its active skeleton for variant " + str(variant))
+
+        if not is_instance_valid(visual.kinemiq_retarget_modifier) or not visual.kinemiq_retarget_modifier.active:
+            failures.append("Runtime KinemIQ retarget modifier is inactive for variant " + str(variant))
+        if not is_instance_valid(visual.rigged_animation_player):
+            failures.append("Runtime KinemIQ animation player is missing for variant " + str(variant))
+
+        var head = visual._find_head_mesh(visual.rigged_skeleton) if is_instance_valid(visual.rigged_skeleton) else null
+        if head == null or head.mesh == null or head.skin == null or not head.visible:
+            failures.append("Runtime player head mesh is missing, unskinned or hidden for variant " + str(variant))
+
+        print("PLAYER RUNTIME VARIANT ", variant,
+            ": visible_skinned_meshes=", visible_skinned_meshes,
+            " bound_meshes=", correctly_bound_meshes,
+            " skeleton_bones=", visual.rigged_skeleton.get_bone_count() if is_instance_valid(visual.rigged_skeleton) else 0,
+            " head_visible=", head != null and head.visible)
+
+        visual.queue_free()
+        await process_frame
+
     if not failures.is_empty():
         for failure in failures:
             push_error(failure)
         quit(1)
         return
-    print("PASS: every configured Android player model exists, imports and contains a skinned humanoid.")
+
+    print("PASS: every roster body variant imports and renders a complete skinned player with a visible head, bound body meshes and active KinemIQ retarget.")
     quit(0)
 
-func _has_skeleton(node: Node) -> bool:
+func _collect(node: Node, skeletons: Array[Skeleton3D], meshes: Array[MeshInstance3D]) -> void:
     if node is Skeleton3D:
-        return true
+        skeletons.append(node as Skeleton3D)
+    if node is MeshInstance3D:
+        meshes.append(node as MeshInstance3D)
     for child in node.get_children():
-        if _has_skeleton(child):
-            return true
-    return false
+        _collect(child, skeletons, meshes)
 
-func _has_skinned_mesh(node: Node) -> bool:
-    if node is MeshInstance3D and (node as MeshInstance3D).skin != null:
-        return true
+func _collect_meshes(node: Node, meshes: Array[MeshInstance3D]) -> void:
+    if node is MeshInstance3D:
+        meshes.append(node as MeshInstance3D)
     for child in node.get_children():
-        if _has_skinned_mesh(child):
-            return true
-    return false
+        _collect_meshes(child, meshes)
