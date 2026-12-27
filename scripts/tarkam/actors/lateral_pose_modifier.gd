@@ -102,9 +102,15 @@ func _process_modification() -> void:
         if absf(turn_amount) > 0.04:
             _apply_turn_pose()
     _apply_head_tracking(lateral_pose)
-    if locomotion_weight > 0.02:
+    if locomotion_weight > 0.02 and not sprinting:
+        # Authored run/sprint cycles already contain fast foot flight and
+        # contact timing. Locking a foot across a sprint half-cycle can pull
+        # the knee into an unnatural arc on short youth rigs.
         _update_foot_lock("left", gait_phase < 0.5)
         _update_foot_lock("right", gait_phase >= 0.5)
+    elif sprinting:
+        left_foot_locked = false
+        right_foot_locked = false
 
 func _apply_sprint_personality() -> void:
     # Four lightweight, post-retarget sprint personalities. These offsets are
