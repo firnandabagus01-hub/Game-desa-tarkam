@@ -228,12 +228,14 @@ func material(color: Color, roughness := 0.9) -> StandardMaterial3D:
     m.roughness = roughness
     return m
 
-func make_character(tint: Color, at: Vector3, is_keeper := false, body_variant: int = 0, age_group: int = 2) -> CharacterBody3D:
+func make_character(tint: Color, at: Vector3, is_keeper := false, body_variant: int = 2, age_group: int = 1) -> CharacterBody3D:
+    var youth_age_group := clampi(age_group, PlayerProfile.AgeGroup.CHILD, PlayerProfile.AgeGroup.TEEN)
+    var youth_body_variant := 5 if youth_age_group == PlayerProfile.AgeGroup.CHILD else clampi(body_variant if body_variant >= 2 and body_variant <= 4 else 2 + posmod(body_variant, 2), 2, 4)
     var body = CharacterBody3D.new()
     body.position = at
     body.set_meta("keeper", is_keeper)
-    body.set_meta("body_variant", body_variant)
-    body.set_meta("age_group", age_group)
+    body.set_meta("body_variant", youth_body_variant)
+    body.set_meta("age_group", youth_age_group)
     # Player capsules collide with the pitch, not with one another.
     # This prevents stacked capsules from being pushed vertically into the air.
     body.collision_layer = 2
@@ -243,8 +245,8 @@ func make_character(tint: Color, at: Vector3, is_keeper := false, body_variant: 
 
     var visual := TarkamPlayerVisual.new()
     visual.name = "BodyVisual"
-    visual.configure(age_group, tint)
-    visual.set_appearance(age_group, tint, Color("#e7e8ec"), 1, 0, body_variant, 0)
+    visual.configure(youth_age_group, tint)
+    visual.set_appearance(youth_age_group, tint, Color("#e7e8ec"), 1, 0, youth_body_variant, 0)
     body.add_child(visual)
 
     var collision = CollisionShape3D.new()
@@ -258,7 +260,7 @@ func make_character(tint: Color, at: Vector3, is_keeper := false, body_variant: 
     return body
 
 func make_player():
-    player = make_character(Color(0.08, 0.28, 0.92), Vector3(0, 0.08, 8))
+    player = make_character(Color(0.08, 0.28, 0.92), Vector3(0, 0.08, 8), false, 2, PlayerProfile.AgeGroup.TEEN)
     var visual := player.get_node_or_null("BodyVisual") as TarkamPlayerVisual
     if visual != null:
         visual.set_jersey_number(10)
@@ -284,16 +286,23 @@ func make_ball():
     ball.body_entered.connect(_on_ball_body_entered)
 
     var visual = MeshInstance3D.new()
+    visual.name = "BallVisual"
     var sphere = SphereMesh.new()
-    sphere.radius = 0.11
-    sphere.height = 0.22
+    sphere.radius = 0.15
+    sphere.height = 0.30
     visual.mesh = sphere
-    visual.material_override = material(Color.WHITE)
+    var ball_visual_material := StandardMaterial3D.new()
+    ball_visual_material.albedo_color = Color("#f7f4e9")
+    ball_visual_material.roughness = 0.78
+    ball_visual_material.metallic = 0.0
+    ball_visual_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    visual.material_override = ball_visual_material
+    visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
     ball.add_child(visual)
 
     var collision = CollisionShape3D.new()
     var shape = SphereShape3D.new()
-    shape.radius = 0.11
+    shape.radius = 0.15
     collision.shape = shape
     collision.name = "BallCollision"
     ball.add_child(collision)
@@ -308,8 +317,8 @@ func make_teams():
         Vector3(5, 0.08, 9),
         Vector3(-3, 0.08, 1)
     ]
-    var home_body_variants := [0, 2, 5, 3]
-    var home_age_groups := [2, 1, 0, 1]
+    var home_body_variants := [2, 3, 5, 4]
+    var home_age_groups := [1, 1, 0, 1]
     for i in range(home_positions.size()):
         var keeper = i == 0
         var p = make_character(blue, home_positions[i], keeper, home_body_variants[i], home_age_groups[i])
@@ -331,8 +340,8 @@ func make_teams():
         Vector3(-3, 0.08, -3),
         Vector3(3, 0.08, -3)
     ]
-    var away_body_variants := [1, 2, 5, 3, 4]
-    var away_age_groups := [2, 1, 0, 1, 1]
+    var away_body_variants := [3, 2, 5, 4, 3]
+    var away_age_groups := [1, 1, 0, 1, 1]
     for i in range(away_positions.size()):
         var keeper = i == 0
         var p = make_character(red, away_positions[i], keeper, away_body_variants[i], away_age_groups[i])
@@ -493,6 +502,11 @@ func _update_auto_player_switch(delta: float) -> void:
     manual_switch_priority = maxf(0.0, manual_switch_priority - delta)
     auto_switch_cooldown = maxf(0.0, auto_switch_cooldown - delta)
     if manual_switch_priority > 0.0 or auto_switch_cooldown > 0.0 or not is_instance_valid(player):
+        return
+    # Never transfer the camera/control target while the user is actively steering.
+    # Without this guard, auto-interception can make a running player appear to
+    # snap back toward the ball when control silently changes to a nearby teammate.
+    if move_axis.length_squared() > 0.04:
         return
     # Keep the selected actor stable while a user-authored action is waiting
     # for its contact marker; do not transfer control mid-pass, shot, skill or tackle.
@@ -2441,11 +2455,15 @@ func _apply_team_appearance(team_data: TeamData) -> void:
         actor.set_meta("jersey_number", profile.jersey_number)
         actor.set_meta("position_name", profile.position_name)
         actor.set_meta("keeper", profile.position_name == "GK")
-        var age_scale := profile.height_scale()
+        var youth_age_group := clampi(int(profile.age_group), PlayerProfile.AgeGroup.CHILD, PlayerProfile.AgeGroup.TEEN)
+        var age_scale := 0.78 if youth_age_group == PlayerProfile.AgeGroup.CHILD else 0.91
+        var youth_body_variant := 5 if youth_age_group == PlayerProfile.AgeGroup.CHILD else 2 + clampi(int(profile.body_variant), 0, 1)
+        actor.set_meta("age_group", youth_age_group)
+        actor.set_meta("body_variant", youth_body_variant)
         var body_visual := actor.get_node_or_null("BodyVisual") as TarkamPlayerVisual
         var collision := actor.get_node_or_null("PlayerCollision") as CollisionShape3D
         if body_visual != null:
-            body_visual.set_appearance(int(profile.age_group), team_data.primary_color, team_data.secondary_color, profile.skin_tone, profile.hair_style)
+            body_visual.set_appearance(youth_age_group, team_data.primary_color, team_data.secondary_color, profile.skin_tone, profile.hair_style, youth_body_variant, profile.face_variant)
         if collision != null and collision.shape is CapsuleShape3D:
             var capsule_shape := collision.shape as CapsuleShape3D
             capsule_shape.height = 1.7 * age_scale
@@ -2454,14 +2472,8 @@ func _apply_team_appearance(team_data: TeamData) -> void:
         var old_tag := actor.get_node_or_null("NameTag")
         if old_tag != null:
             old_tag.queue_free()
-        var name_tag := Label3D.new()
-        name_tag.name = "NameTag"
-        name_tag.text = "%s  #%02d" % [profile.player_name, profile.jersey_number]
-        name_tag.position.y = 2.2 * age_scale
-        name_tag.font_size = 30
-        name_tag.outline_size = 5
-        name_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-        actor.add_child(name_tag)
+        # Player names and jersey numbers stay in the roster/HUD; floating
+        # labels above every character clutter the match camera and look like debug values.
 
 func _on_match_phase_changed(phase: String) -> void:
     if phase == "FIRST_HALF":
