@@ -14,7 +14,14 @@ if [ -z "$TOKEN" ]; then
     echo "GAGAL: GitHub CLI (gh) belum tersedia. Pasang gh atau sediakan GH_TOKEN melalui environment." >&2
     exit 1
   fi
-  TOKEN="$(gh auth token)"
+  if ! TOKEN="$(gh auth token 2>/dev/null)"; then
+    echo "GAGAL: GitHub belum login. Jalankan gh auth login di Termux." >&2
+    exit 1
+  fi
+fi
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "GAGAL: Python belum tersedia. Pasang dengan: pkg install python" >&2
+  exit 1
 fi
 if [ -z "$TOKEN" ]; then
   echo "GAGAL: autentikasi GitHub tidak tersedia. Jalankan gh auth login." >&2
