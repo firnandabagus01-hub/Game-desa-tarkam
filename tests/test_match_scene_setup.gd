@@ -1221,7 +1221,15 @@ func _run_contract() -> void:
         game.free()
         quit(1)
         return
-    var dribble_foot: Vector3 = dribble_feet.get("left", dribble_feet.values()[0])
+    var dribble_foot: Vector3 = dribble_feet.values()[0]
+    var best_forward_foot_score := -INF
+    for foot_value in dribble_feet.values():
+        if foot_value is Vector3:
+            var candidate_foot: Vector3 = foot_value
+            var forward_foot_score := (candidate_foot - game.player.global_position).dot(Vector3(0.0, 0.0, -1.0))
+            if forward_foot_score > best_forward_foot_score:
+                best_forward_foot_score = forward_foot_score
+                dribble_foot = candidate_foot
     var ball_at_toe := dribble_foot + Vector3(0.0, 0.18, -0.22)
     # Earlier player-switch coverage freezes the ball; unfreeze it so the
     # impulse contract measures physical response rather than a frozen body.
