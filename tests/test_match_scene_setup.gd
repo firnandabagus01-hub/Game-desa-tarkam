@@ -393,7 +393,7 @@ func _run_contract() -> void:
     game.keeper_save_cooldowns[home_keeper_id] = 0.0
     game.ball.freeze = false
     game.ball.sleeping = false
-    game.ball.global_position = home_keeper.global_position + Vector3(0.0, 0.82, -0.90)
+    game.ball.global_position = Vector3(home_keeper.global_position.x, 0.90, home_keeper.global_position.z - 0.90)
     game.ball.linear_velocity = Vector3(0.0, 0.0, 2.4)
     game.move_ai(game.home_team, true, 0.016)
     if not game.pending_ai_contacts.has(home_keeper_id):
@@ -421,7 +421,7 @@ func _run_contract() -> void:
     game.keeper_save_cooldowns[home_keeper_id] = 0.0
     game.ball.freeze = false
     game.ball.sleeping = false
-    game.ball.global_position = home_keeper.global_position + Vector3(0.0, 0.82, -3.0)
+    game.ball.global_position = Vector3(home_keeper.global_position.x, 0.90, home_keeper.global_position.z - 3.0)
     game.ball.linear_velocity = Vector3(0.0, 0.0, 5.0)
     game.move_ai(game.home_team, true, 0.016)
     if not game.pending_ai_contacts.has(home_keeper_id):
