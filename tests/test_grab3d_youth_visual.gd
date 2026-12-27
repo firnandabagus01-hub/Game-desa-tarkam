@@ -59,6 +59,23 @@ func _run_variants() -> void:
         if not _expect(visual.current_head_variant_path.is_empty(), "Grab3D original face/hair must not be replaced by a Quaternius head."):
             return
 
+        # Roster-indexed sprint styles must produce different upper-body poses.
+        var left_upper_arm := visual.rigged_skeleton.find_bone("LeftUpperArm")
+        var right_upper_arm := visual.rigged_skeleton.find_bone("RightUpperArm")
+        var sprint_arm_before := visual.rigged_skeleton.get_bone_pose_rotation(left_upper_arm)
+        visual.lateral_pose_modifier.set_motion_context(0.0, 1.0, 0.25, true, 3)
+        visual.lateral_pose_modifier._process_modification()
+        visual.rigged_skeleton.force_update_all_bone_transforms()
+        var ninja_left_arm := visual.rigged_skeleton.get_bone_pose_rotation(left_upper_arm)
+        var ninja_right_arm := visual.rigged_skeleton.get_bone_pose_rotation(right_upper_arm)
+        if not _expect(sprint_arm_before.angle_to(ninja_left_arm) > 0.20,
+                "Body variant %d Naruto-inspired sprint must sweep the left arm back." % body_variant):
+            return
+        if not _expect(ninja_left_arm.angle_to(ninja_right_arm) < 0.20,
+                "Body variant %d Naruto-inspired sprint must keep both arms in a matching swept-back pose." % body_variant):
+            return
+        visual.lateral_pose_modifier.set_motion_context(0.0, 0.0, 0.0, false, 0)
+
         var left_leg_index := visual.rigged_skeleton.find_bone("LeftUpperLeg")
         var pose_before := visual.rigged_skeleton.get_bone_global_pose(left_leg_index)
         visual.set_locomotion(4.2, "run")
