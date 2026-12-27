@@ -30,6 +30,8 @@ func _run_test() -> void:
         skills.configure(actor, ball, driver)
 
         ball.position = Vector3(0.0, 0.0, -1.0)
+        # Match the production match ball mass from scripts/main.gd.
+        ball.mass = 0.43
         ball.gravity_scale = 0.0
         if skill_id == "bicycle_kick":
             ball.position.y = 0.8
@@ -78,7 +80,7 @@ func _run_test() -> void:
                     "Aerial skill %s must lift the ball." % skill_id):
                 return
         elif skill_id == "power_shot":
-            if not _expect(ball.linear_velocity.y > 0.5 and ball.linear_velocity.y < 2.0,
+            if not _expect(ball.linear_velocity.y > 2.0 and ball.linear_velocity.y < 4.0,
                     "Power Shot must keep its controlled, low lift rather than becoming an aerial flick."):
                 return
         elif skill_id != "nutmeg":
