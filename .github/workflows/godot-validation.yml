@@ -10,6 +10,7 @@ on:
       - "**/*.gd"
       - "**/*.tscn"
       - ".github/workflows/godot-validation.yml"
+      - "tools/**"
   push:
     branches:
       - main
@@ -34,22 +35,7 @@ jobs:
 
       - name: Stage previously approved CC0 youth models
         shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p assets/_ci_grab3d_children
-          declare -A slugs=(
-            [teen-character-rigged.glb]="teen-character"
-            [teen-girl-rigged.glb]="teen-girl"
-            [hoodie-teen-rigged.glb]="hoodie-teen"
-            [child-rigged.glb]="child"
-          )
-          for file in "${!slugs[@]}"; do
-            slug="${slugs[$file]}"
-            referer="https://grab3d.com/models/characters/$slug/"
-            curl --fail --location --retry 3 --retry-delay 2 --user-agent "Mozilla/5.0" --referer "$referer" "https://grab3d.com/dl/$slug-rigged/$file" -o "assets/_ci_grab3d_children/$file"
-            test "$(head -c 4 "assets/_ci_grab3d_children/$file" | xxd -p)" = "676c5446"
-            test "$(stat -c%s "assets/_ci_grab3d_children/$file")" -gt 1000000
-          done
+        run: bash tools/stage-youth-models.sh "$GITHUB_WORKSPACE"
 
       - name: Install Godot 4.4.1
         uses: chickensoft-games/setup-godot@v1
