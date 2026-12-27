@@ -2074,11 +2074,14 @@ func _start_restart(kind: String, awarded_home: bool, location: Vector3) -> void
         var restart_attack_sign := home_attack_sign if awarded_home else -home_attack_sign
         var own_side_offset := Vector3(0, 0, -restart_attack_sign * 1.15)
         restart_taker.global_position = location + own_side_offset
+        var facing_direction := Vector3(0.0, 0.0, restart_attack_sign)
         if kind == "LEMPARAN KE DALAM":
-            var throw_facing := Vector3(-signf(location.x) * 0.55, 0.0, restart_attack_sign * 0.83).normalized()
-            restart_taker.rotation.y = atan2(-throw_facing.x, -throw_facing.z)
-        else:
-            restart_taker.rotation.y = PI if restart_attack_sign > 0.0 else 0.0
+            facing_direction = Vector3(-signf(location.x) * 0.55, 0.0, restart_attack_sign * 0.83)
+        elif kind == "TENDANGAN SUDUT":
+            # Aim diagonally into the pitch rather than straight down the touchline.
+            facing_direction = Vector3(-signf(location.x) * 0.62, 0.0, restart_attack_sign * 0.78)
+        facing_direction = facing_direction.normalized()
+        restart_taker.rotation.y = atan2(-facing_direction.x, -facing_direction.z)
         if awarded_home:
             player = restart_taker
             player_animation = player.get_node("AnimationDriver") as TarkamAnimationDriver
