@@ -645,6 +645,7 @@ func _setup_kinemiq_retarget() -> bool:
         modifier.remove_child(rigged_skeleton)
         target_parent.add_child(rigged_skeleton)
         rigged_skeleton.global_transform = target_global_transform
+        rigged_skeleton_base_transform = rigged_skeleton.transform
         for mesh in skinned_meshes:
             mesh.skeleton = mesh.get_path_to(rigged_skeleton)
         _clear_kinemiq_retarget()
