@@ -66,15 +66,33 @@ func _run_tests() -> void:
         quit(1)
         return
 
+    if flow.complete_restart() or flow.clock_running:
+        push_error("TEST FAILED: restart completion must be rejected during halftime")
+        quit(1)
+        return
+
     flow.begin_second_half()
     if flow.phase != FLOW_SCRIPT.Phase.SECOND_HALF or not flow.clock_running:
         push_error("TEST FAILED: begin_second_half must start second half")
         quit(1)
         return
 
+    # The second-half restart follows the same paused-countdown lifecycle.
+    flow.pause_match()
+    flow.resume_match(false)
+    if flow.clock_running or not flow.complete_restart() or not flow.clock_running:
+        push_error("TEST FAILED: second-half restart must resume only when completed")
+        quit(1)
+        return
+
     flow._process(60.0)
     if flow.phase != FLOW_SCRIPT.Phase.FULL_TIME or flow.clock_running:
         push_error("TEST FAILED: second-half timer must finish match and stop")
+        quit(1)
+        return
+
+    if flow.complete_restart() or flow.clock_running:
+        push_error("TEST FAILED: restart completion must be rejected after full-time")
         quit(1)
         return
 
