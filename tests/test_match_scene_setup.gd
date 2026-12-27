@@ -429,6 +429,8 @@ func _run_contract() -> void:
     game.pending_ball_contact_time = 0.0
     game.ball_last_touch_home = true
     await physics_frame
+    # AI kicks are committed on the authored animation contact marker, not on queue time.
+    await create_timer(0.28).timeout
     if game.ball.linear_velocity.length() < 2.0 or float(game.ai_kick_cooldowns.get(ai_kicker_id, 0.0)) <= 0.0:
         push_error("TEST FAILED: AI chaser did not execute a pass or shot; chaser=%s kicker=%s distance=%.3f cooldown=%.3f pending=%s velocity=%s" % [game.ai_chaser_ids.get(1, 0), ai_kicker_id, ai_kicker.global_position.distance_to(game.ball.global_position), float(game.ai_kick_cooldowns.get(ai_kicker_id, 0.0)), game.pending_ai_contacts.keys(), game.ball.linear_velocity])
         game.free()
@@ -475,6 +477,7 @@ func _run_contract() -> void:
     game.ai_chaser_ids.erase(1)
     game.ball_last_touch_home = true
     await physics_frame
+    await create_timer(0.28).timeout
     if game.ball.linear_velocity.x <= 0.1 or game.ball.linear_velocity.z >= -0.1:
         push_error("TEST FAILED: pressured AI did not pass toward its forward teammate")
         game.free()
