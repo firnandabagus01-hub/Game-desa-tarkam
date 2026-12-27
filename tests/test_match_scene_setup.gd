@@ -1211,6 +1211,7 @@ func _run_contract() -> void:
         game.player_animation.reset_motion()
     # Let the skeleton/body visual inherit the teleported root transform before
     # sampling world-space foot positions for the ball-contact contract.
+    await process_frame
     await physics_frame
     var dribble_visual := game.player.get_node_or_null("BodyVisual") as TarkamPlayerVisual
     if dribble_visual == null:
