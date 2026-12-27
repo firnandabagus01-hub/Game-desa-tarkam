@@ -7,11 +7,11 @@ func _initialize() -> void:
     call_deferred("_run")
 
 func _run() -> void:
-    var constants: Dictionary = PLAYER_VISUAL_SCRIPT.get_script_constant_map()
+    var visual = PLAYER_VISUAL_SCRIPT.new()
+    var constants: Dictionary = visual.get_script().get_script_constant_map()
     var model_paths: Array = constants.get("RIGGED_BODY_FILES", [])
     if model_paths.is_empty():
         failures.append("Player visual has no shipped humanoid model paths.")
-    var visual = PLAYER_VISUAL_SCRIPT.new()
     for variant in range(12):
         visual.set_appearance(2, Color.WHITE, Color.BLACK, 1, 0, variant, variant)
         if visual.body_variant_index != posmod(variant, model_paths.size()):
