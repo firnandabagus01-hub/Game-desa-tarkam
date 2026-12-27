@@ -1030,7 +1030,7 @@ func _run_contract() -> void:
     game.ball.sleeping = false
     game.ball.linear_velocity = Vector3.ZERO
     game.ball.angular_velocity = Vector3.ZERO
-    game.ball.global_position = tackle_foot + Vector3(0.0, 0.11, 0.0)
+    game.ball.global_position = tackle_foot + Vector3(0.0, 0.15, 0.0)
     game.ball_last_touch_home = false
     game._refresh_control_mode(true)
     if not game.hud_buttons["TEKEL"].visible:
@@ -1044,7 +1044,7 @@ func _run_contract() -> void:
     await create_timer(0.16).timeout
     var active_tackle_feet: Dictionary = tackle_visual.get_foot_contact_positions()
     var active_tackle_foot: Vector3 = active_tackle_feet.get("left", active_tackle_feet.values()[0])
-    game.ball.global_position = active_tackle_foot + Vector3(0.0, 0.11, 0.0)
+    game.ball.global_position = active_tackle_foot + Vector3(0.0, 0.15, 0.0)
     await create_timer(0.10).timeout
     if int(game.match_stats.get("tackles", 0)) != tackles_before + 1:
         push_error("TEST FAILED: TEKEL touch did not execute a tackle")
@@ -1078,7 +1078,7 @@ func _run_contract() -> void:
     game.ball.angular_velocity = Vector3.ZERO
     tackle_feet = tackle_visual.get_foot_contact_positions()
     tackle_foot = tackle_feet.get("left", tackle_feet.values()[0])
-    game.ball.global_position = tackle_foot + Vector3(0.0, 0.11, 0.0)
+    game.ball.global_position = tackle_foot + Vector3(0.0, 0.15, 0.0)
     game.ball.sleeping = false
     game.ball_last_touch_home = false
     game._refresh_control_mode(true)
@@ -1092,7 +1092,7 @@ func _run_contract() -> void:
     if active_slide_feet.has("right"):
         var active_slide_right_foot: Vector3 = active_slide_feet["right"]
         active_slide_foot = active_slide_foot.lerp(active_slide_right_foot, 0.5)
-    game.ball.global_position = active_slide_foot + Vector3(0.0, 0.11, 0.0)
+    game.ball.global_position = active_slide_foot + Vector3(0.0, 0.15, 0.0)
     await create_timer(0.04).timeout
     if int(game.match_stats.get("tackles", 0)) != tackles_before + 1:
         push_error("TEST FAILED: SLIDE touch did not execute a sliding tackle")
