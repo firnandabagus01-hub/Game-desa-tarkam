@@ -5,6 +5,12 @@ var target_skeleton: Skeleton3D
 var lateral_amount := 0.0
 var locomotion_weight := 0.0
 var target_bones: Dictionary = {}
+var foot_bones: Dictionary = {}
+var gait_phase := 0.0
+var left_foot_anchor_world := Vector3.ZERO
+var right_foot_anchor_world := Vector3.ZERO
+var left_foot_locked := false
+var right_foot_locked := false
 
 func configure(target: Skeleton3D) -> void:
     target_skeleton = target
@@ -13,10 +19,44 @@ func configure(target: Skeleton3D) -> void:
         return
     for bone_name in ["LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg", "LeftUpperArm", "RightUpperArm", "Spine"]:
         target_bones[bone_name] = target_skeleton.find_bone(bone_name)
+    foot_bones = {
+        "left_upper": target_skeleton.find_bone("LeftUpperLeg"),
+        "left_lower": target_skeleton.find_bone("LeftLowerLeg"),
+        "left_foot": target_skeleton.find_bone("LeftFoot"),
+        "right_upper": target_skeleton.find_bone("RightUpperLeg"),
+        "right_lower": target_skeleton.find_bone("RightLowerLeg"),
+        "right_foot": target_skeleton.find_bone("RightFoot")
+    }
+    left_foot_locked = false
+    right_foot_locked = false
 
-func set_motion_context(lateral: float, weight: float) -> void:
+func set_motion_context(lateral: float, weight: float, phase: float = 0.0) -> void:
     lateral_amount = clampf(lateral, -1.0, 1.0)
     locomotion_weight = clampf(weight, 0.0, 1.0)
+    gait_phase = fposmod(phase, 1.0)
+    if locomotion_weight <= 0.02:
+        left_foot_locked = false
+        right_foot_locked = false
+
+static func solve_two_bone_knee(hip: Vector3, current_knee: Vector3, ankle_target: Vector3, upper_length: float, lower_length: float) -> Vector3:
+    var to_target := ankle_target - hip
+    var raw_distance := to_target.length()
+    if raw_distance <= 0.0001 or upper_length <= 0.0001 or lower_length <= 0.0001:
+        return current_knee
+    var minimum_distance := absf(upper_length - lower_length) + 0.001
+    var maximum_distance := maxf(minimum_distance, upper_length + lower_length - 0.001)
+    var distance := clampf(raw_distance, minimum_distance, maximum_distance)
+    var direction := to_target / raw_distance
+    var knee_offset := current_knee - hip
+    var pole := knee_offset - direction * knee_offset.dot(direction)
+    if pole.length_squared() <= 0.000001:
+        pole = direction.cross(Vector3.RIGHT)
+        if pole.length_squared() <= 0.000001:
+            pole = direction.cross(Vector3.FORWARD)
+    pole = pole.normalized()
+    var along := (upper_length * upper_length - lower_length * lower_length + distance * distance) / (2.0 * distance)
+    var height := sqrt(maxf(0.0, upper_length * upper_length - along * along))
+    return hip + direction * along + pole * height
 
 func _process_modification() -> void:
     if target_skeleton == null or locomotion_weight <= 0.02:
@@ -29,6 +69,49 @@ func _process_modification() -> void:
     _apply_bone_offset("LeftUpperArm", Vector3.BACK, lateral_pose * 0.06)
     _apply_bone_offset("RightUpperArm", Vector3.BACK, -lateral_pose * 0.06)
     _apply_bone_offset("Spine", Vector3.UP, lateral_pose * 0.055)
+    if locomotion_weight > 0.02:
+        _update_foot_lock("left", gait_phase < 0.5)
+        _update_foot_lock("right", gait_phase >= 0.5)
+
+func _update_foot_lock(side: String, should_lock: bool) -> void:
+    var locked_key := side + "_foot_locked"
+    var anchor_key := side + "_foot_anchor_world"
+    var upper_index := int(foot_bones.get(side + "_upper", -1))
+    var lower_index := int(foot_bones.get(side + "_lower", -1))
+    var foot_index := int(foot_bones.get(side + "_foot", -1))
+    if upper_index < 0 or lower_index < 0 or foot_index < 0:
+        return
+    if not should_lock:
+        set(locked_key, false)
+        return
+    var foot_pose := target_skeleton.get_bone_global_pose(foot_index)
+    if not bool(get(locked_key)):
+        set(anchor_key, target_skeleton.global_transform * foot_pose.origin)
+        set(locked_key, true)
+    _apply_two_bone_foot_ik(side, get(anchor_key))
+
+func _apply_two_bone_foot_ik(side: String, anchor_world: Vector3) -> void:
+    var upper_index := int(foot_bones[side + "_upper"])
+    var lower_index := int(foot_bones[side + "_lower"])
+    var foot_index := int(foot_bones[side + "_foot"])
+    var upper_pose := target_skeleton.get_bone_global_pose(upper_index)
+    var lower_pose := target_skeleton.get_bone_global_pose(lower_index)
+    var foot_pose := target_skeleton.get_bone_global_pose(foot_index)
+    var hip := upper_pose.origin
+    var knee := lower_pose.origin
+    var ankle := foot_pose.origin
+    var target := target_skeleton.global_transform.affine_inverse() * anchor_world
+    var knee_target := solve_two_bone_knee(hip, knee, target, hip.distance_to(knee), knee.distance_to(ankle))
+    var upper_delta := Quaternion(knee - hip, knee_target - hip)
+    target_skeleton.set_bone_global_pose(upper_index, Transform3D(Basis(upper_delta) * upper_pose.basis, hip))
+    lower_pose = target_skeleton.get_bone_global_pose(lower_index)
+    foot_pose = target_skeleton.get_bone_global_pose(foot_index)
+    var current_lower := foot_pose.origin - lower_pose.origin
+    var target_lower := target - lower_pose.origin
+    if current_lower.length_squared() <= 0.000001 or target_lower.length_squared() <= 0.000001:
+        return
+    var lower_delta := Quaternion(current_lower, target_lower)
+    target_skeleton.set_bone_global_pose(lower_index, Transform3D(Basis(lower_delta) * lower_pose.basis, lower_pose.origin))
 
 func _apply_bone_offset(bone_name: String, axis: Vector3, angle: float) -> void:
     var bone_index := int(target_bones.get(bone_name, -1))
