@@ -187,7 +187,7 @@ jobs:
         run: |
           set -o pipefail
           godot --headless --audio-driver Dummy --path . --script tests/test_ai_intercept_selection.gd 2>&1 | tee /tmp/ai-intercept-selection.log
-          grep -F "PASS: AI interception ranking favors reachable teammates using momentum toward or away from the predicted ball landing point." /tmp/ai-intercept-selection.log
+          grep -F "PASS: AI interception ranking uses momentum, chaser hysteresis and a stable automatic cursor-switch threshold." /tmp/ai-intercept-selection.log
 
       - name: Test integrated match restart lifecycle
         shell: bash
