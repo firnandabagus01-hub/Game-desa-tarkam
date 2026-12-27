@@ -232,7 +232,19 @@ func material(color: Color, roughness := 0.9) -> StandardMaterial3D:
     m.roughness = roughness
     return m
 
+func _pitch_ground_y(x: float, z: float) -> float:
+    if is_instance_valid(village_environment):
+        return village_environment.get_pitch_surface_height(x, z)
+    return 0.083
+
+
+func _grounded_pitch_position(position: Vector3, clearance: float = 0.02) -> Vector3:
+    position.y = _pitch_ground_y(position.x, position.z) + clearance
+    return position
+
+
 func make_character(tint: Color, at: Vector3, is_keeper := false, body_variant: int = 2, age_group: int = 1) -> CharacterBody3D:
+    at = _grounded_pitch_position(at)
     var youth_age_group := clampi(age_group, PlayerProfile.AgeGroup.CHILD, PlayerProfile.AgeGroup.TEEN)
     var youth_body_variant := 5 if youth_age_group == PlayerProfile.AgeGroup.CHILD else clampi(body_variant if body_variant >= 2 and body_variant <= 4 else 2 + posmod(body_variant, 2), 2, 4)
     var body = CharacterBody3D.new()
@@ -348,6 +360,7 @@ func make_teams():
     var home_body_variants := [2, 3, 5, 4]
     var home_age_groups := [1, 1, 0, 1]
     for i in range(home_positions.size()):
+        home_positions[i] = _grounded_pitch_position(home_positions[i])
         var keeper = i == 0
         var p = make_character(blue, home_positions[i], keeper, home_body_variants[i], home_age_groups[i])
         p.set_meta("position_name", ["GK", "CB", "FB", "CM"][i])
@@ -359,7 +372,7 @@ func make_teams():
     # Keeping the actor in the roster makes team AI, passing, switching,
     # appearance assignment, and match resets share one consistent lineup.
     default_player.set_meta("position_name", "ST")
-    home_team.append({"node": default_player, "home": Vector3(0, 0.08, 8)})
+    home_team.append({"node": default_player, "home": default_player.global_position})
 
     var away_positions = [
         Vector3(0, 0.08, -17),
@@ -371,6 +384,7 @@ func make_teams():
     var away_body_variants := [3, 2, 5, 4, 3]
     var away_age_groups := [1, 1, 0, 1, 1]
     for i in range(away_positions.size()):
+        away_positions[i] = _grounded_pitch_position(away_positions[i])
         var keeper = i == 0
         var p = make_character(red, away_positions[i], keeper, away_body_variants[i], away_age_groups[i])
         p.set_meta("position_name", ["GK", "CB", "FB", "CM", "ST"][i])
@@ -478,7 +492,7 @@ func _switch_player() -> void:
         var distance_to_ball := actor.global_position.distance_to(ball.global_position)
         var intercept_time := clampf(distance_to_ball / 6.0, 0.0, 0.7)
         var predicted_ball_position := ball.global_position + ball.linear_velocity * intercept_time
-        predicted_ball_position.y = 0.08
+        predicted_ball_position.y = _pitch_ground_y(predicted_ball_position.x, predicted_ball_position.z) + 0.12
         var intercept_distance := actor.global_position.distance_to(predicted_ball_position)
         # Prefer the teammate who can reach the ball's likely path soonest,
         # with a small bias toward players already close to the current ball.
@@ -1888,7 +1902,7 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
             else:
                 var intercept_time := clampf(bot.global_position.distance_to(ball.global_position) / 4.2, 0.0, 0.62)
                 target = ball.global_position + ball.linear_velocity * intercept_time
-                target.y = 0.08
+                target.y = _pitch_ground_y(target.x, target.z) + 0.02
             target.x = clampf(target.x, -10.0, 10.0)
             target.z = clampf(target.z, -19.0, 19.0)
         elif ball_last_touch_home == is_home_team:
@@ -2182,8 +2196,11 @@ func _switch_ends_for_second_half() -> void:
             var actor: CharacterBody3D = entry["node"]
             var home_position: Vector3 = entry["home"]
             home_position.z = -home_position.z
+            home_position = _grounded_pitch_position(home_position)
             entry["home"] = home_position
-            actor.global_position.z = -actor.global_position.z
+            var actor_position := actor.global_position
+            actor_position.z = -actor_position.z
+            actor.global_position = _grounded_pitch_position(actor_position)
             actor.rotation.y = wrapf(actor.rotation.y + PI, -PI, PI)
     home_attack_sign = 1.0
 
@@ -2467,11 +2484,13 @@ func _apply_team_appearance(team_data: TeamData) -> void:
     var formation_positions: Array[Vector3] = []
     match team_data.formation_id:
         "1-1-2":
-            formation_positions = [Vector3(0, 0.08, 16), Vector3(0, 0.08, 10), Vector3(-4.5, 0.08, 5), Vector3(4.5, 0.08, 5), Vector3(0, 0.08, 1)]
+            formation_positions = [Vector3(0, 0.0, 16), Vector3(0, 0.0, 10), Vector3(-4.5, 0.0, 5), Vector3(4.5, 0.0, 5), Vector3(0, 0.0, 1)]
         "1-3":
-            formation_positions = [Vector3(0, 0.08, 16), Vector3(-6.0, 0.08, 9), Vector3(0, 0.08, 9), Vector3(6.0, 0.08, 9), Vector3(0, 0.08, 3)]
+            formation_positions = [Vector3(0, 0.0, 16), Vector3(-6.0, 0.0, 9), Vector3(0, 0.0, 9), Vector3(6.0, 0.0, 9), Vector3(0, 0.0, 3)]
         _:
-            formation_positions = [Vector3(0, 0.08, 16), Vector3(-5.0, 0.08, 10), Vector3(5.0, 0.08, 10), Vector3(0, 0.08, 5), Vector3(0, 0.08, 1)]
+            formation_positions = [Vector3(0, 0.0, 16), Vector3(-5.0, 0.0, 10), Vector3(5.0, 0.0, 10), Vector3(0, 0.0, 5), Vector3(0, 0.0, 1)]
+    for i in range(formation_positions.size()):
+        formation_positions[i] = _grounded_pitch_position(formation_positions[i])
     var actors: Array[CharacterBody3D] = []
     var controlled_player_is_listed := false
     for entry in home_team:
@@ -2736,8 +2755,9 @@ func _clamp_actor_to_pitch(actor: CharacterBody3D) -> void:
     position.x = clamped_x
     position.z = clamped_z
     # This game has no jump mechanic; recover immediately if a player drops below the pitch.
-    if position.y < 0.08:
-        position.y = 0.08
+    var ground_y := _pitch_ground_y(clamped_x, clamped_z)
+    if position.y < ground_y + 0.015:
+        position.y = ground_y + 0.02
         actor.velocity.y = 0.0
     actor.global_position = position
 
