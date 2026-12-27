@@ -494,6 +494,18 @@ func _update_auto_player_switch(delta: float) -> void:
     auto_switch_cooldown = maxf(0.0, auto_switch_cooldown - delta)
     if manual_switch_priority > 0.0 or auto_switch_cooldown > 0.0 or not is_instance_valid(player):
         return
+    # Keep the selected actor stable while a user-authored action is waiting
+    # for its contact marker; do not transfer control mid-pass, shot, skill or tackle.
+    if pending_ball_contact_time > 0.0 or not pending_player_tackle.is_empty() or keeper_ball_carrier != null:
+        return
+    if is_instance_valid(player_animation) and player_animation.motion in [
+        TarkamAnimationDriver.Motion.PASS,
+        TarkamAnimationDriver.Motion.SHOOT,
+        TarkamAnimationDriver.Motion.TACKLE,
+        TarkamAnimationDriver.Motion.SKILL,
+        TarkamAnimationDriver.Motion.HEADER
+    ]:
+        return
     # Never steal control from a home player who is already in possession range.
     if ball_last_touch_home and player.global_position.distance_to(ball.global_position) <= 1.8:
         return
