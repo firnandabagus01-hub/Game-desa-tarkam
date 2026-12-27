@@ -547,12 +547,23 @@ func _broadleaf_tree(parent: Node3D, pos: Vector3, variant: int) -> void:
     var crown := _sphere(tree, "LeafCrown", 1.0, 2.0,
         Vector3(0.0, trunk_height + 0.35, 0.0), canopy_material)
     crown.scale = Vector3(1.75 + float(variant % 3) * 0.22, 1.35, 1.65)
-    for leaf_index in range(4):
-        var angle := TAU * float(leaf_index) / 4.0 + float(variant % 5) * 0.17
+    # Layer overlapping leaf masses at varied heights and radii so the
+    # distant canopy reads as a leafy tropical tree line, not a row of balls.
+    for leaf_index in range(6):
+        var angle := TAU * float(leaf_index) / 6.0 + float(variant % 5) * 0.17
+        var radius := 0.92 + float((leaf_index + variant) % 3) * 0.18
         var cluster := _sphere(tree, "LeafCluster_%02d" % leaf_index, 1.0, 2.0,
-            Vector3(cos(angle) * 1.05, trunk_height + 0.10 + float(leaf_index % 2) * 0.28,
-                sin(angle) * 1.05), canopy_material)
-        cluster.scale = Vector3(1.0, 0.82, 1.0)
+            Vector3(cos(angle) * radius,
+                trunk_height + 0.02 + float((leaf_index + variant) % 3) * 0.24,
+                sin(angle) * radius), canopy_material)
+        var width := 0.78 + float((leaf_index * 2 + variant) % 4) * 0.12
+        cluster.scale = Vector3(width, 0.72 + float(leaf_index % 2) * 0.12, 0.82 + float((variant + leaf_index) % 3) * 0.10)
+    for outer_index in range(2):
+        var outer_angle := TAU * float(outer_index) / 2.0 + float(variant % 4) * 0.31
+        var outer_cluster := _sphere(tree, "OuterCanopy_%02d" % outer_index, 0.82, 1.55,
+            Vector3(cos(outer_angle) * 1.72, trunk_height - 0.12, sin(outer_angle) * 1.72),
+            materials["canopy_light"] if outer_index == 0 else canopy_material)
+        outer_cluster.scale = Vector3(1.0, 0.88, 1.12)
 
 func _tree(pos: Vector3):
     var tree := Node3D.new()
