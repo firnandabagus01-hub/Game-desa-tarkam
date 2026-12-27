@@ -108,6 +108,7 @@ func _initialize() -> void:
     # This is a headless SceneTree script. Free the temporary test nodes
     # synchronously so the test cannot wait indefinitely for a frame signal.
     visual.free()
+    probe.free()
     actor.free()
     print("PLAYER MOTION CONTEXT PASS")
     quit(0)
