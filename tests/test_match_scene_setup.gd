@@ -1076,7 +1076,8 @@ func _run_contract() -> void:
         var nearest_tackle_foot_distance := INF
         for foot_value in post_tackle_feet.values():
             if foot_value is Vector3:
-                nearest_tackle_foot_distance = minf(nearest_tackle_foot_distance, (foot_value as Vector3).distance_to(game.ball.global_position))
+                var foot_position: Vector3 = foot_value
+                nearest_tackle_foot_distance = minf(nearest_tackle_foot_distance, foot_position.distance_to(game.ball.global_position))
         push_error("TEST FAILED: TEKEL did not register actual animated-foot ball contact; message=%s nearest_foot=%.3f ball=%s" % [game.game_message, nearest_tackle_foot_distance, game.ball.global_position])
         game.free()
         quit(1)
