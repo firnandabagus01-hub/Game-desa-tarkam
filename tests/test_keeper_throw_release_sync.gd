@@ -58,6 +58,7 @@ func _run_test() -> void:
         return
 
     game.call("_release_keeper_ball")
+    await process_frame
     if not _expect(not game.get("pending_keeper_throw").is_empty(),
             "Throw request must wait for the authored animation release marker."):
         return
