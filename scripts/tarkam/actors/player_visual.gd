@@ -130,6 +130,7 @@ const RIGGED_BODY_FILES := [
     "res://assets/characters/quaternius/base/beach_character.glb",
     "res://assets/characters/quaternius/base/animated_woman.glb"
 ]
+const FALLBACK_BODY_FILE := "res://assets/characters/base_bodies/man-slim.glb"
 const QUATERNIUS_HEAD_VARIANTS := [
     [
         "res://assets/characters/quaternius/heads/casual_character.glb",
@@ -243,6 +244,8 @@ func set_appearance(age_group: int, tint: Color, secondary_tint: Color = Color("
     skin_tone_index = clampi(skin_tone, 0, 3)
     body_variant_index = posmod(body_variant, RIGGED_BODY_FILES.size())
     rigged_grab3d_body = body_variant_index >= GRAB3D_BODY_START_INDEX
+    if rigged_model_active and is_instance_valid(rigged_body):
+        rigged_grab3d_body = rigged_grab3d_body or str(rigged_body.get_meta("source_path", "")) == FALLBACK_BODY_FILE
     if rigged_grab3d_body:
         age_scale = 1.0
     _ensure_grab3d_team_badges()
@@ -254,7 +257,7 @@ func set_appearance(age_group: int, tint: Color, secondary_tint: Color = Color("
     scale = Vector3.ONE * age_scale
     if rigged_model_active:
         var desired_path: String = RIGGED_BODY_FILES[body_variant_index]
-        if str(rigged_body.get_meta("source_path", "")) != desired_path:
+        if str(rigged_body.get_meta("requested_source_path", rigged_body.get_meta("source_path", ""))) != desired_path:
             _clear_kinemiq_retarget()
             rigged_body.queue_free()
             rigged_body = null
@@ -428,19 +431,27 @@ func _load_gltf_scene(resource_path: String, require_skeleton := false,
 
 
 func _load_rigged_body() -> bool:
-    var model_path: String = RIGGED_BODY_FILES[body_variant_index]
-    if not FileAccess.file_exists(model_path):
-        push_warning("TARKAM SORE: file GLB humanoid tidak ditemukan: " + model_path)
-        return false
-
-    var instance := _load_gltf_scene(model_path, true, false, true)
+    var requested_model_path: String = RIGGED_BODY_FILES[body_variant_index]
+    var model_path := requested_model_path
+    var instance: Node3D = null
+    if FileAccess.file_exists(model_path):
+        instance = _load_gltf_scene(model_path, true, false, true)
     if instance == null:
-        push_warning("TARKAM SORE: GLB humanoid gagal dimuat: " + model_path)
+        # Never leave a player invisible because one roster GLB failed to load.
+        # man-slim.glb is a checked-in, full-body CC0 humanoid with a verified
+        # KinemIQ-compatible 24-bone target map; use it only as a safety fallback.
+        push_warning("TARKAM SORE: model roster gagal dimuat; memakai full-body man-slim fallback: " + model_path)
+        model_path = FALLBACK_BODY_FILE
+        if FileAccess.file_exists(model_path):
+            instance = _load_gltf_scene(model_path, true, false, true)
+    if instance == null:
+        push_error("TARKAM SORE: model roster dan full-body fallback gagal dimuat.")
         return false
     rigged_body = instance
     rigged_body.name = "RiggedHumanoid"
     rigged_body.set_meta("source_path", model_path)
-    rigged_grab3d_body = model_path.contains("/_ci_grab3d_children/")
+    rigged_body.set_meta("requested_source_path", requested_model_path)
+    rigged_grab3d_body = model_path.contains("/_ci_grab3d_children/") or model_path == FALLBACK_BODY_FILE
     if rigged_grab3d_body:
         age_scale = 1.0
         scale = Vector3.ONE
