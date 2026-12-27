@@ -247,3 +247,10 @@ Previously passed PACK05, KinemIQ, Godot import/runtime, source-license, and joy
 - Saat tangkapan sah diamankan, momentum horizontal kiper kini langsung dinolkan. Ini mencegah sisa kecepatan pendekatan membuat kiper bergeser selama bola dibekukan dan mengikuti titik tangan.
 - Regression possession diperluas dengan kecepatan awal kiper nonnol dan memastikan komponen horizontal berhenti pada saat possession dimulai.
 - Perubahan ini hanya menstabilkan awal fase hold; distribusi tetap memakai impuls fisika sampai animasi lemparan overarm khusus tersedia.
+
+
+## Backward locomotion selection support — 2026-12-27
+
+- Visual pemain kini mengukur arah gerak terhadap arah hadap untuk mengenali gerak mundur, tanpa mengubah input atau arah hadap karakter.
+- Selector animasi memprioritaskan klip authored `Walk_Backwards` / `Run_Backwards` (beserta variasi nama umum), lalu fallback ke klip locomotion yang tersedia bila aset khusus belum diimpor.
+- Regression menguji deteksi arah mundur dan urutan prioritas klip. Aset animasi mundur KinemIQ ditemukan (Walk Backwards, CC BY 3.0); klip belum berada di repository, sehingga penggunaan gerak mundur authored masih menunggu file GLB/retarget validation.
