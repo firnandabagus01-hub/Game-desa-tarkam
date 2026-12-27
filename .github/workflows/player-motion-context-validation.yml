@@ -180,7 +180,7 @@ jobs:
         run: |
           set -o pipefail
           timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_restart_integration.gd 2>&1 | tee /tmp/restart-integration.log
-          grep -F "PASS: match restarts freeze and assign correctly; home and away throw-ins hold the ball, play authored actions, and release it on the contact marker." /tmp/restart-integration.log
+          grep -F "PASS: corners and goal kicks for both teams hold the ball and match clock until authored foot-kick contact; throw-ins retain marker-synchronized releases." /tmp/restart-integration.log
 
       - name: Test distinct football restart audio cues
         shell: bash
