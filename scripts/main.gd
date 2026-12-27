@@ -1144,6 +1144,7 @@ func _apply_pending_ball_contact() -> void:
     if pending_ball_contact_time <= 0.0:
         return
     if is_instance_valid(ball):
+        ball.freeze = false
         ball.apply_central_impulse(pending_ball_impulse)
         ball.sleeping = false
         ball_last_touch_home = true
@@ -1209,6 +1210,8 @@ func _apply_pending_ai_contact(actor_id: int, pending: Dictionary) -> void:
         if bool(pending.get("capture_ball", false)) and _can_keeper_secure_ball(actor):
             _begin_keeper_possession(actor, bool(pending.get("home", false)))
         else:
+            if int(pending.get("action", -1)) == TarkamAnimationDriver.Motion.THROW_IN:
+                ball.freeze = false
             var impulse: Vector3 = pending.get("impulse", Vector3.ZERO)
             ball.apply_central_impulse(impulse)
             ball.sleeping = false
@@ -2075,7 +2078,8 @@ func _finish_restart() -> void:
     var completed_taker := restart_taker
     ball.linear_velocity = Vector3.ZERO
     ball.angular_velocity = Vector3.ZERO
-    ball.freeze = false
+    if completed_type != "LEMPARAN KE DALAM":
+        ball.freeze = false
     if match_flow != null:
         match_flow.complete_restart()
     game_message = "MULAI LAGI • %s" % ("BIRU" if completed_team_home else "MERAH")
