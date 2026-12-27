@@ -15,6 +15,8 @@ var sprinting := false
 var run_style := 0
 var carrying_ball := false
 var turn_amount := 0.0
+var smoothed_gaze_yaw := 0.0
+var smoothed_gaze_pitch := 0.0
 
 func configure(target: Skeleton3D) -> void:
     target_skeleton = target
@@ -80,22 +82,23 @@ static func solve_two_bone_knee(hip: Vector3, current_knee: Vector3, ankle_targe
     return hip + direction * along + pole * height
 
 func _process_modification() -> void:
-    if target_skeleton == null or locomotion_weight <= 0.02:
+    if target_skeleton == null:
         return
     var lateral_pose := lateral_amount * locomotion_weight
-    _apply_bone_offset("LeftUpperLeg", Vector3.BACK, -lateral_pose * 0.12)
-    _apply_bone_offset("RightUpperLeg", Vector3.BACK, lateral_pose * 0.12)
-    _apply_bone_offset("LeftLowerLeg", Vector3.RIGHT, absf(lateral_pose) * 0.05)
-    _apply_bone_offset("RightLowerLeg", Vector3.RIGHT, absf(lateral_pose) * 0.05)
-    _apply_bone_offset("LeftUpperArm", Vector3.BACK, lateral_pose * 0.06)
-    _apply_bone_offset("RightUpperArm", Vector3.BACK, -lateral_pose * 0.06)
-    _apply_bone_offset("Spine", Vector3.UP, lateral_pose * 0.055)
-    if sprinting:
-        _apply_sprint_personality()
-    if carrying_ball:
-        _apply_ball_carry_pose()
-    if absf(turn_amount) > 0.04:
-        _apply_turn_pose()
+    if locomotion_weight > 0.02:
+        _apply_bone_offset("LeftUpperLeg", Vector3.BACK, -lateral_pose * 0.12)
+        _apply_bone_offset("RightUpperLeg", Vector3.BACK, lateral_pose * 0.12)
+        _apply_bone_offset("LeftLowerLeg", Vector3.RIGHT, absf(lateral_pose) * 0.05)
+        _apply_bone_offset("RightLowerLeg", Vector3.RIGHT, absf(lateral_pose) * 0.05)
+        _apply_bone_offset("LeftUpperArm", Vector3.BACK, lateral_pose * 0.06)
+        _apply_bone_offset("RightUpperArm", Vector3.BACK, -lateral_pose * 0.06)
+        _apply_bone_offset("Spine", Vector3.UP, lateral_pose * 0.055)
+        if sprinting:
+            _apply_sprint_personality()
+        if carrying_ball:
+            _apply_ball_carry_pose()
+        if absf(turn_amount) > 0.04:
+            _apply_turn_pose()
     _apply_head_tracking(lateral_pose)
     if locomotion_weight > 0.02:
         _update_foot_lock("left", gait_phase < 0.5)
@@ -171,14 +174,15 @@ func _apply_turn_pose() -> void:
     _apply_bone_offset("RightUpperArm", Vector3.UP, -turn * 0.055)
 
 func _apply_head_tracking(lateral_pose: float) -> void:
-    # Keep the gaze subtly oriented toward the player's travel lane. When
-    # carrying the ball, lower the chin slightly as a close-control focus cue.
-    # These are skeletal offsets only; they never steer the actor or ball.
-    var gaze_yaw := clampf(lateral_pose * 0.12 + turn_amount * locomotion_weight * 0.06, -0.16, 0.16)
-    var gaze_pitch := -0.075 if carrying_ball else 0.0
-    _apply_bone_offset("Neck", Vector3.UP, gaze_yaw * 0.28)
-    _apply_bone_offset("Head", Vector3.UP, gaze_yaw * 0.72)
-    _apply_bone_offset("Head", Vector3.RIGHT, gaze_pitch)
+    # Smooth small gaze changes across modifier ticks so lateral movement,
+    # turns and ball focus do not cause abrupt head snaps.
+    var target_yaw := clampf(lateral_pose * 0.12 + turn_amount * locomotion_weight * 0.06, -0.16, 0.16)
+    var target_pitch := -0.075 if carrying_ball else 0.0
+    smoothed_gaze_yaw = lerpf(smoothed_gaze_yaw, target_yaw, 0.22)
+    smoothed_gaze_pitch = lerpf(smoothed_gaze_pitch, target_pitch, 0.22)
+    _apply_bone_offset("Neck", Vector3.UP, smoothed_gaze_yaw * 0.28)
+    _apply_bone_offset("Head", Vector3.UP, smoothed_gaze_yaw * 0.72)
+    _apply_bone_offset("Head", Vector3.RIGHT, smoothed_gaze_pitch)
 
 
 func _update_foot_lock(side: String, should_lock: bool) -> void:
