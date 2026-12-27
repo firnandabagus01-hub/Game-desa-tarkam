@@ -39,7 +39,7 @@ func _prepare_next_restart(main: Node) -> void:
     main.pending_ball_impulse = Vector3.ZERO
     main.pending_ball_contact_label = ""
     main.pending_ball_contact_actor_id = 0
-    main.pending_ball_contact_action = main.player_animation.Motion.PASS
+    main.pending_ball_contact_action = TarkamAnimationDriver.Motion.PASS
     main.pending_ball_contact_marker_fired = false
 
 func _run_tests() -> void:
@@ -89,12 +89,13 @@ func _run_tests() -> void:
     var away_taker: CharacterBody3D = main.restart_taker
     main._finish_restart()
     var away_pending: Dictionary = main.pending_ai_contacts.get(away_taker.get_instance_id(), {})
-    if away_pending.is_empty() or int(away_pending.get("action", -1)) != main.player_animation.Motion.THROW_IN:
+    if away_pending.is_empty() or int(away_pending.get("action", -1)) != TarkamAnimationDriver.Motion.THROW_IN:
         push_error("TEST FAILED: away throw-in must queue an authored throw action for its AI taker")
         main.queue_free()
         quit(1)
         return
-    if Vector3(away_pending.get("impulse", Vector3.ZERO)).length() < 1.0:
+    var away_impulse: Vector3 = away_pending.get("impulse", Vector3.ZERO)
+    if away_impulse.length() < 1.0:
         push_error("TEST FAILED: away throw-in must queue a meaningful ball release impulse")
         main.queue_free()
         quit(1)
@@ -111,12 +112,12 @@ func _run_tests() -> void:
         return
     var home_taker: CharacterBody3D = main.restart_taker
     main._finish_restart()
-    if int(main.pending_ball_contact_action) != main.player_animation.Motion.THROW_IN or main.pending_ball_contact_time <= 0.0:
+    if int(main.pending_ball_contact_action) != TarkamAnimationDriver.Motion.THROW_IN or main.pending_ball_contact_time <= 0.0:
         push_error("TEST FAILED: home throw-in must wait for the authored animation contact marker")
         main.queue_free()
         quit(1)
         return
-    main._on_animation_action_contact(main.player_animation.Motion.THROW_IN, home_taker)
+    main._on_animation_action_contact(TarkamAnimationDriver.Motion.THROW_IN, home_taker)
     main._resolve_ball_contact(0.016)
     if main.ball.linear_velocity.length() < 1.0:
         push_error("TEST FAILED: home throw-in animation marker must release the ball exactly through the queued impulse")
