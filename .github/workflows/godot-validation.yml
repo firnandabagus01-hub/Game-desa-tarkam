@@ -11,6 +11,8 @@ on:
       - "**/*.tscn"
       - ".github/workflows/godot-validation.yml"
       - "tools/**"
+      - ".github/workflows/player-motion-context-validation.yml"
+      - ".github/workflows/validate-grab3d-youth-visual.yml"
   push:
     branches:
       - main
@@ -234,3 +236,208 @@ jobs:
           if ! grep -F "PASS: virtual joystick converts viewport touch coordinates" /tmp/godot-joystick-tests.log; then
             exit 1
           fi
+
+  # Motion, skill, keeper, restart, and tactical AI regressions consolidated here.
+  motion-context:
+    name: Locomotion context and action-state regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Stage approved CC0 youth player models
+        shell: bash
+        run: bash tools/stage-youth-models.sh "$GITHUB_WORKSPACE"
+
+      - name: Stage approved soccer mocap clips when intake access is configured
+        env:
+          GH_TOKEN: ${{ secrets.MOCAP_INTAKE_READ_TOKEN }}
+        shell: bash
+        run: |
+          if [ -n "${GH_TOKEN:-}" ]; then
+            bash tools/stage-soccer-mocap.sh "$GITHUB_WORKSPACE"
+          else
+            echo "Private mocap intake is not configured; testing the authored fallback path."
+          fi
+
+      - name: Install Godot 4.4.1
+        uses: chickensoft-games/setup-godot@v1
+        with:
+          version: 4.4.1
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import project and parse scripts
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --audio-driver Dummy --editor --path . --quit 2>&1 | tee /tmp/player-motion-import.log
+          if grep -E "SCRIPT ERROR:|ERROR: Failed to load script" /tmp/player-motion-import.log; then
+            exit 1
+          fi
+
+      - name: Test possession locomotion, turning context, and action release
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --audio-driver Dummy --path . --script tests/test_player_motion_context.gd 2>&1 | tee /tmp/player-motion-context.log
+          grep -F "PLAYER MOTION CONTEXT PASS" /tmp/player-motion-context.log
+
+      - name: Test acceleration, braking, reversal, and directional changes
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --audio-driver Dummy --path . --script tests/test_player_motion_solver.gd 2>&1 | tee /tmp/player-motion-solver.log
+          grep -F "PLAYER ACCELERATION SOLVER PASS" /tmp/player-motion-solver.log
+
+      - name: Test action contact event applies the queued ball impulse exactly once
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_player_ball_contact_sync.gd 2>&1 | tee /tmp/player-ball-contact.log
+          grep -F "PLAYER, AI, TACKLE, KEEPER DIVE AND CATCH CONTACT SYNC PASS" /tmp/player-ball-contact.log
+
+      - name: Test all nine football skills have distinct body poses
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_skill_pose_variants.gd 2>&1 | tee /tmp/skill-pose-variants.log
+          grep -F "NINE FOOTBALL SKILL POSES PASS" /tmp/skill-pose-variants.log
+
+      - name: Test all nine skill contact markers apply one-shot ball impulses on physics ticks
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_skill_contact_sync.gd 2>&1 | tee /tmp/skill-contact-sync.log
+          grep -F "ALL NINE SKILL CONTACT MARKERS AND PHYSICS IMPULSES PASS" /tmp/skill-contact-sync.log
+
+      - name: Test retargeted KinemIQ skeletal idle pose
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_kinemiq_idle_pose.gd 2>&1 | tee /tmp/kinemiq-idle-pose.log
+          grep -F "KINEMIQ SKELETAL IDLE POSE PASS" /tmp/kinemiq-idle-pose.log
+
+      - name: Test two-bone foot planting IK geometry
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --audio-driver Dummy --path . --script tests/test_foot_plant_ik.gd 2>&1 | tee /tmp/foot-plant-ik.log
+          grep -F "TWO BONE FOOT IK + MOVEMENT-AWARE HEAD GAZE PASS" /tmp/foot-plant-ik.log
+
+      - name: Test mirrored lateral footwork poses
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_lateral_footwork_pose.gd 2>&1 | tee /tmp/lateral-footwork-pose.log
+          grep -F "LATERAL FOOTWORK POSE PASS" /tmp/lateral-footwork-pose.log
+
+      - name: Test six distinct roster sprint personalities
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --audio-driver Dummy --path . --script tests/test_sprint_personality_variants.gd 2>&1 | tee /tmp/sprint-personalities.log
+          grep -F "SIX DISTINCT ROSTER SPRINT PERSONALITIES PASS" /tmp/sprint-personalities.log
+
+      - name: Test smooth authored idle transition
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_locomotion_idle_transition.gd 2>&1 | tee /tmp/locomotion-idle-transition.log
+          grep -F "SMOOTH AUTHORED IDLE AND LOCOMOTION SPEED TRANSITIONS PASS" /tmp/locomotion-idle-transition.log
+
+      - name: Inspect CC0 KinemIQ goalkeeper throw GLB source rig and animation
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_kinemiq_keeper_throw_clip.gd 2>&1 | tee /tmp/kinemiq-keeper-throw.log
+          grep -F "KINEMIQ CC0 KEEPER THROW GLB SOURCE SKELETON AND ANIMATION PASS" /tmp/kinemiq-keeper-throw.log
+
+      - name: Test straight and diagonal backward humanoid retarget
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_kinemiq_backward_locomotion_retarget.gd 2>&1 | tee /tmp/kinemiq-backward-locomotion.log
+          grep -F "KINEMIQ CC0 STRAIGHT AND DIAGONAL BACKWARD HUMANOID RETARGET PASS" /tmp/kinemiq-backward-locomotion.log
+
+      - name: Test native KinemIQ keeper throw humanoid retarget on player body
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_kinemiq_keeper_throw_retarget.gd 2>&1 | tee /tmp/kinemiq-keeper-throw-retarget.log
+          grep -F "KINEMIQ KEEPER THROW NATIVE GLB HUMANOID RETARGET PASS" /tmp/kinemiq-keeper-throw-retarget.log
+
+      - name: Test keeper throw action and synchronized release marker
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_keeper_throw_action.gd 2>&1 | tee /tmp/keeper-throw-action.log
+          grep -F "KEEPER AUTHORED THROW ACTION AND RELEASE MARKER PASS" /tmp/keeper-throw-action.log
+
+      - name: Test keeper distribution holds ball until authored throw release marker
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_keeper_throw_release_sync.gd 2>&1 | tee /tmp/keeper-throw-release-sync.log
+          grep -F "KEEPER THROW BALL HOLD AND ANIMATION-SYNCHRONIZED RELEASE PASS" /tmp/keeper-throw-release-sync.log
+
+      - name: Test goalkeeper save transitions into authored GetUp recovery
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_keeper_recovery_transition.gd 2>&1 | tee /tmp/keeper-recovery-transition.log
+          grep -F "KEEPER SAVE AND AUTHORED GETUP RECOVERY PASS" /tmp/keeper-recovery-transition.log
+
+      - name: Test goalkeeper catch, hold, distribution, and reset
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_keeper_possession.gd 2>&1 | tee /tmp/keeper-possession.log
+          grep -F "KEEPER CATCH HOLD RELEASE AND RESET PASS" /tmp/keeper-possession.log
+
+      - name: Test actual match clock fractional frame accumulation and halftime lifecycle
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --audio-driver Dummy --path . --script tests/test_match_flow.gd 2>&1 | tee /tmp/match-flow-clock.log
+          grep -F "PASS: match flow start, pause/resume, halftime and full-time transitions." /tmp/match-flow-clock.log
+
+      - name: Test mirrored goal-kick, corner and throw-in restart rules
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --audio-driver Dummy --path . --script tests/test_restart_rules.gd 2>&1 | tee /tmp/restart-rules.log
+          grep -F "PASS: goal-kick, corner and throw-in awards and placements are mirrored across both halves." /tmp/restart-rules.log
+
+      - name: Test aerial ball landing prediction for AI second-ball pursuit
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --audio-driver Dummy --path . --script tests/test_ball_intercept_prediction.gd 2>&1 | tee /tmp/ball-intercept-prediction.log
+          grep -F "PASS: ground-ball pursuit stays unchanged; rising, descending, and low rebound balls predict bounded landing zones with horizontal drag." /tmp/ball-intercept-prediction.log
+
+      - name: Test momentum-aware AI second-ball chaser selection
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --audio-driver Dummy --path . --script tests/test_ai_intercept_selection.gd 2>&1 | tee /tmp/ai-intercept-selection.log
+          grep -F "PASS: AI interception ranking uses momentum, chaser hysteresis and a stable automatic cursor-switch threshold." /tmp/ai-intercept-selection.log
+
+      - name: Test integrated match restart lifecycle
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_restart_integration.gd 2>&1 | tee /tmp/restart-integration.log
+          grep -F "PASS: corners and goal kicks for both teams hold the ball and match clock until authored foot-kick contact; throw-ins retain marker-synchronized releases." /tmp/restart-integration.log
+
+      - name: Remove staged CC0 youth models
+        if: always()
+        run: rm -rf assets/characters/youth assets/animations/soccer_mocap_pack05
+
+      - name: Test distinct football restart audio cues
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_restart_audio.gd 2>&1 | tee /tmp/restart-audio.log
+          grep -F "PASS: original offline menu theme loops for eight seconds, village ambience loops, restart cues stay distinct, and headless audio routing is safe." /tmp/restart-audio.log
