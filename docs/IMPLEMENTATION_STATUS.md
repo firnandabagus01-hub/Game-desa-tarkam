@@ -335,3 +335,11 @@ Previously passed PACK05, KinemIQ, Godot import/runtime, source-license, and joy
 - Aerial interception now recognizes short, low-height rebound hops using a smaller vertical-height threshold and a bidirectional vertical-speed threshold. This lets the AI estimate the landing point of a ball that has bounced off the pitch or a player without requiring a high clearance.
 - Grounded, stationary/rolling-height balls remain on the existing ground-ball path; the prediction still clamps chase time and accounts for horizontal drag.
 - Dedicated headless regressions cover low rising and low descending rebounds in addition to the existing high aerial and grounded cases. Android match feel and actual bounce tuning still require on-device review.
+
+
+## Reachability-based loose-ball chaser selection — 2026-12-27
+
+- AI chaser selection now ranks eligible outfield teammates by estimated arrival time at the current ball focus (the predicted landing point for aerial and rebound balls), rather than raw straight-line distance alone.
+- The estimate accounts for horizontal momentum toward or away from the target and uses the same team/difficulty movement-speed baseline as the AI movement controller. Lateral momentum does not incorrectly improve straight-line arrival time.
+- Existing eligibility rules remain: the controlled player, goalkeepers, and players still in fall recovery are not assigned as AI chasers. Existing chaser assignment is retained unless another eligible teammate is predicted to arrive at least 0.18 seconds sooner, reducing frame-to-frame role oscillation.
+- Headless unit coverage checks approaching, receding, lateral, zero-distance, and safe fallback cases. This validates deterministic ranking logic, not the final feel of match AI on Android.
