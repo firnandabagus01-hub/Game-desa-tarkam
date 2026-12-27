@@ -89,7 +89,7 @@ jobs:
 
       - name: Export Android APK
         run: |
-          godot --headless --verbose --path . --export-debug "Android" build/TARKAM-SORE-debug.apk
+          godot --headless --verbose --path . --install-android-build-template --export-debug "Android" build/TARKAM-SORE-debug.apk
           test -s build/TARKAM-SORE-debug.apk
           file build/TARKAM-SORE-debug.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs build/TARKAM-SORE-debug.apk
