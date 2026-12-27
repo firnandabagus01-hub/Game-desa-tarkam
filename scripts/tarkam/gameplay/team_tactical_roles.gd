@@ -1,9 +1,22 @@
 extends RefCounted
 
-# Role policy is intentionally data-light: the current roster exposes broad
-# position families, while the coordinator keeps each family tactically distinct.
+static func _role(role: String) -> String:
+    return role.strip_edges().to_upper()
+
 static func attack_depth_scale(role: String) -> float:
-    match role:
+    match _role(role):
+        "CB":
+            return 0.58
+        "FB", "LB", "RB", "LWB", "RWB":
+            return 0.78
+        "CDM", "DM":
+            return 0.82
+        "CAM", "AM":
+            return 1.14
+        "LW", "RW":
+            return 1.22
+        "ST", "CF", "SS":
+            return 1.42
         "DF":
             return 0.68
         "FW":
@@ -12,7 +25,19 @@ static func attack_depth_scale(role: String) -> float:
             return 1.0
 
 static func attack_lane_scale(role: String) -> float:
-    match role:
+    match _role(role):
+        "CB":
+            return 0.18
+        "FB", "LB", "RB", "LWB", "RWB":
+            return 0.55
+        "CDM", "DM":
+            return 0.25
+        "CAM", "AM":
+            return 0.48
+        "LW", "RW":
+            return 0.70
+        "ST", "CF", "SS":
+            return 0.18
         "DF":
             return 0.22
         "FW":
@@ -21,7 +46,19 @@ static func attack_lane_scale(role: String) -> float:
             return 0.36
 
 static func defensive_cover_distance(role: String) -> float:
-    match role:
+    match _role(role):
+        "CB":
+            return 2.8
+        "FB", "LB", "RB", "LWB", "RWB":
+            return 2.55
+        "CDM", "DM":
+            return 2.25
+        "CAM", "AM":
+            return 1.75
+        "LW", "RW":
+            return 1.55
+        "ST", "CF", "SS":
+            return 1.35
         "DF":
             return 2.55
         "FW":
@@ -30,7 +67,19 @@ static func defensive_cover_distance(role: String) -> float:
             return 2.0
 
 static func defensive_shift_scale(role: String) -> float:
-    match role:
+    match _role(role):
+        "CB":
+            return 0.15
+        "FB", "LB", "RB", "LWB", "RWB":
+            return 0.58
+        "CDM", "DM":
+            return 0.25
+        "CAM", "AM":
+            return 0.42
+        "LW", "RW":
+            return 0.55
+        "ST", "CF", "SS":
+            return 0.25
         "DF":
             return 0.20
         "FW":
