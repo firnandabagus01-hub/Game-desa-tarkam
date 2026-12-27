@@ -4,6 +4,9 @@ const PLAYER_VISUAL_SCRIPT = preload("res://scripts/tarkam/actors/player_visual.
 const EXPECTED_IDLE_BLEND := 0.18
 
 func _initialize() -> void:
+    call_deferred("_run_test")
+
+func _run_test() -> void:
     var visual = PLAYER_VISUAL_SCRIPT.new()
     root.add_child(visual)
 
