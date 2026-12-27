@@ -115,8 +115,8 @@ func _run_variants() -> void:
         visual.lateral_pose_modifier.set_motion_context(0.0, 1.0, 0.25, false, 0, true)
         visual.lateral_pose_modifier._process_modification()
         var dribbling_spine := visual.rigged_skeleton.get_bone_pose_rotation(spine_index)
-        if not base_spine.is_equal_approx(dribbling_spine),
-                "Body variant %d close-control movement must lean into the ball." % body_variant:
+        if not _expect(not base_spine.is_equal_approx(dribbling_spine),
+                "Body variant %d close-control movement must lean into the ball." % body_variant):
             return
         visual.lateral_pose_modifier.set_motion_context(0.0, 0.0, 0.0, false, 0, false)
 
