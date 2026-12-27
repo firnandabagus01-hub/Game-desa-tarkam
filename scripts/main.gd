@@ -2318,7 +2318,7 @@ func _start_restart(kind: String, awarded_home: bool, location: Vector3) -> void
     if is_instance_valid(restart_taker):
         var restart_attack_sign := home_attack_sign if awarded_home else -home_attack_sign
         var own_side_offset := Vector3(0, 0, -restart_attack_sign * 1.15)
-        restart_taker.global_position = location + own_side_offset
+        restart_taker.global_position = _grounded_pitch_position(location + own_side_offset)
         var facing_direction := Vector3(0.0, 0.0, restart_attack_sign)
         if kind == "LEMPARAN KE DALAM":
             facing_direction = Vector3(-signf(location.x) * 0.55, 0.0, restart_attack_sign * 0.83)
