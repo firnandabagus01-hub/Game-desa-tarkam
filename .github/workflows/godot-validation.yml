@@ -62,6 +62,15 @@ jobs:
             exit 1
           fi
 
+      - name: Verify all four CC0 youth models import from the stable project path
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script tests/test_grab3d_children_import.gd 2>&1 | tee /tmp/godot-youth-import.log
+          if ! grep -F "GRAB3D CHILD SOURCE INSPECTION PASS: all four supported CC0 rigged youth models imported into Godot 4.4.1." /tmp/godot-youth-import.log; then
+            exit 1
+          fi
+
       - name: Launch main scene headlessly
         shell: bash
         run: |
@@ -203,7 +212,7 @@ jobs:
 
       - name: Remove staged CC0 source models
         if: always()
-        run: rm -rf assets/_ci_grab3d_children
+        run: rm -rf assets/characters/youth
 
       - name: Run virtual joystick input regression tests
         shell: bash
