@@ -1173,7 +1173,7 @@ func _sync_lateral_pose_modifier() -> void:
             if animation != null and animation.length > 0.001:
                 phase = fposmod(rigged_animation_player.current_animation_position / animation.length, 1.0)
         lateral_pose_modifier.set_motion_context(
-            movement_lateral, locomotion_weight, phase, movement_sprinting, run_style_index
+            movement_lateral, locomotion_weight, phase, movement_sprinting, run_style_index, movement_has_ball
         )
 
 
