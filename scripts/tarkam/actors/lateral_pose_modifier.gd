@@ -9,6 +9,8 @@ var foot_bones: Dictionary = {}
 var gait_phase := 0.0
 var left_foot_anchor_world := Vector3.ZERO
 var right_foot_anchor_world := Vector3.ZERO
+var left_foot_anchor_local := Vector3.ZERO
+var right_foot_anchor_local := Vector3.ZERO
 var left_foot_locked := false
 var right_foot_locked := false
 var sprinting := false
@@ -188,6 +190,7 @@ func _apply_head_tracking(lateral_pose: float) -> void:
 func _update_foot_lock(side: String, should_lock: bool) -> void:
     var locked_key := side + "_foot_locked"
     var anchor_key := side + "_foot_anchor_world"
+    var local_anchor_key := side + "_foot_anchor_local"
     var upper_index := int(foot_bones.get(side + "_upper", -1))
     var lower_index := int(foot_bones.get(side + "_lower", -1))
     var foot_index := int(foot_bones.get(side + "_foot", -1))
@@ -198,8 +201,14 @@ func _update_foot_lock(side: String, should_lock: bool) -> void:
         return
     var foot_pose := target_skeleton.get_bone_global_pose(foot_index)
     if not bool(get(locked_key)):
+        set(local_anchor_key, foot_pose.origin)
         set(anchor_key, target_skeleton.global_transform * foot_pose.origin)
         set(locked_key, true)
+    else:
+        # The stance anchor must travel with the player root. A fixed world-space
+        # anchor makes IK stretch the leg behind a moving character indefinitely.
+        var local_anchor: Vector3 = get(local_anchor_key)
+        set(anchor_key, target_skeleton.global_transform * local_anchor)
     _apply_two_bone_foot_ik(side, get(anchor_key))
 
 func _apply_two_bone_foot_ik(side: String, anchor_world: Vector3) -> void:
