@@ -2087,8 +2087,8 @@ func _finish_restart() -> void:
     ball.linear_velocity = Vector3.ZERO
     ball.angular_velocity = Vector3.ZERO
     ball.freeze = false
-    if match_flow != null and match_flow.phase in [TarkamMatchFlowController.Phase.FIRST_HALF, TarkamMatchFlowController.Phase.SECOND_HALF]:
-        match_flow.clock_running = true
+    if match_flow != null:
+        match_flow.complete_restart()
     game_message = "MULAI LAGI • %s" % ("BIRU" if restart_team_home else "MERAH")
     if not restart_team_home and is_instance_valid(restart_taker):
         ai_kick_cooldowns[restart_taker.get_instance_id()] = 0.0
