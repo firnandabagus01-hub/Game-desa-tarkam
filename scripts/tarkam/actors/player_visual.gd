@@ -1156,7 +1156,12 @@ func _make_material(tint: Color) -> StandardMaterial3D:
 func _sync_lateral_pose_modifier() -> void:
     if is_instance_valid(lateral_pose_modifier):
         var locomotion_weight := walk_amount if action_pose_id < 0 else 0.0
-        lateral_pose_modifier.set_motion_context(movement_lateral, locomotion_weight)
+        var phase := fposmod(walk_phase / TAU, 1.0)
+        if rigged_model_active and is_instance_valid(rigged_animation_player) and rigged_animation_player.is_playing():
+            var animation := rigged_animation_player.get_animation(rigged_animation_name)
+            if animation != null and animation.length > 0.001:
+                phase = fposmod(rigged_animation_player.current_animation_position / animation.length, 1.0)
+        lateral_pose_modifier.set_motion_context(movement_lateral, locomotion_weight, phase)
 
 
 func set_movement_context(velocity: Vector3, facing: Vector3, sprinting: bool, has_ball: bool) -> void:
