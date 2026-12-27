@@ -89,7 +89,7 @@ jobs:
         run: |
           set -o pipefail
           godot --headless --path . --script tests/test_player_visual_asset_manifest.gd 2>&1 | tee /tmp/godot-player-asset-manifest.log
-          if ! grep -F "PASS: every configured Android player model exists, imports and contains a skinned humanoid." /tmp/godot-player-asset-manifest.log; then
+          if ! grep -F "PASS: every roster body variant imports and renders a complete skinned player with a visible head, bound body meshes and active KinemIQ retarget." /tmp/godot-player-asset-manifest.log; then
             exit 1
           fi
 
