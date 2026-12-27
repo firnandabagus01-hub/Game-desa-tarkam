@@ -238,7 +238,7 @@ func _run_contract() -> void:
     game.set_physics_process(false)
     game.ball.freeze = false
     var home_keeper: CharacterBody3D = goalkeeper_entry["node"]
-    game.ball.global_position = Vector3(home_keeper.global_position.x, 0.55, float(goalkeeper_entry["home"].z) - 2.0)
+    game.ball.global_position = Vector3(home_keeper.global_position.x, 1.70, float(goalkeeper_entry["home"].z) - 2.0)
     game.ball.linear_velocity = Vector3(0.0, 0.0, 5.0)
     var home_keeper_y_before := home_keeper.global_position.y
     game.move_ai(game.home_team, true, 0.016)
@@ -276,11 +276,29 @@ func _run_contract() -> void:
 
     var away_keeper_entry: Dictionary = game.away_team[0]
     var away_keeper: CharacterBody3D = away_keeper_entry["node"]
-    game.ball.global_position = Vector3(away_keeper.global_position.x, 0.55, float(away_keeper_entry["home"].z) + 2.0)
+    game.ball.global_position = Vector3(away_keeper.global_position.x, 1.70, float(away_keeper_entry["home"].z) + 2.0)
     game.ball.linear_velocity = Vector3(0.0, 0.0, -5.0)
     game.move_ai(game.away_team, false, 0.016)
+    var away_save_id := away_keeper.get_instance_id()
+    if not game.pending_ai_contacts.has(away_save_id):
+        push_error("TEST FAILED: away goalkeeper did not queue a save contact")
+        game.free()
+        quit(1)
+        return
+    var away_save: Dictionary = game.pending_ai_contacts[away_save_id]
+    if int(away_save.get("action", -1)) not in [
+        TarkamAnimationDriver.Motion.KEEPER_CATCH,
+        TarkamAnimationDriver.Motion.KEEPER_PARRY_LEFT,
+        TarkamAnimationDriver.Motion.KEEPER_PARRY_RIGHT
+    ]:
+        push_error("TEST FAILED: away goalkeeper queued an invalid save animation")
+        game.free()
+        quit(1)
+        return
+    game._on_animation_action_contact(int(away_save["action"]), away_keeper)
+    game._apply_pending_ai_contact(away_save_id, game.pending_ai_contacts[away_save_id])
     if game.ball.linear_velocity.z < 5.0 or game.ball_last_touch_home:
-        push_error("TEST FAILED: away goalkeeper did not clear a shot toward its goal")
+        push_error("TEST FAILED: away goalkeeper did not clear a shot toward its goal at the save contact marker")
         game.free()
         quit(1)
         return
