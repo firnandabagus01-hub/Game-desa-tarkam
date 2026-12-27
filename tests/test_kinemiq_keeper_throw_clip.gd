@@ -48,6 +48,9 @@ func _run_test() -> void:
     for bone_name in REQUIRED_SOURCE_BONES:
         if not _expect(skeleton.find_bone(bone_name) >= 0, "Missing source bone: " + bone_name):
             return
+    print("KEEPER THROW ANIMATION ROOT NODE: ", player.root_node)
+    print("KEEPER THROW PLAYER TO SCENE: ", player.get_path_to(scene))
+    print("KEEPER THROW PLAYER TO SKELETON: ", player.get_path_to(skeleton))
     var animations := player.get_animation_list()
     if not _expect(not animations.is_empty(), "Keeper throw GLB must contain an animation clip."):
         return
