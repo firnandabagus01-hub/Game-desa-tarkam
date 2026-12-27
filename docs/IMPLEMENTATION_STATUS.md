@@ -313,3 +313,9 @@ Previously passed PACK05, KinemIQ, Godot import/runtime, source-license, and joy
 - The existing possession flag now reaches the post-retarget skeleton modifier. Players carrying the ball use a restrained forward focus, compact arm carriage, and alternating arm movement during locomotion; the same overlay applies while sprinting with the ball.
 - The overlay changes skeletal pose only. It does not alter ball position, player velocity, dribble force, or physics contact timing.
 - Grab3D youth visual regression now checks distinct close-control sprint and dribble poses across the four imported body variants. CI is pending; device visual review remains required.
+
+
+## Directional foot-plant regression — 2026-12-27
+
+- Regression Grab3D kini menguji anchor telapak kaki kiri ketika overlay sprint, gerak menyamping, dan belokan aktif bersamaan. Setelah klip maju berjalan, telapak harus tetap berada dalam toleransi 4,5 cm dari anchor dunia pada keempat rig youth yang dipilih.
+- Pemeriksaan ini memvalidasi kestabilan geometri solver di bawah overlay arah; belum membuktikan kualitas visual, permukaan lapangan tidak rata, atau performa pada Android.
