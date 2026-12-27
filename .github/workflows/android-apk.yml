@@ -22,11 +22,6 @@ jobs:
       - name: Checkout project
         uses: actions/checkout@v4
 
-      - name: Prepare software OpenGL for reliable GLB import
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y xvfb libgl1-mesa-dri
-
       - name: Stage approved Soccer Mocap Pack 05 clips for this build only
         env:
           GH_TOKEN: ${{ secrets.MOCAP_INTAKE_READ_TOKEN }}
@@ -89,12 +84,12 @@ jobs:
 
       - name: Import project
         run: |
-          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --rendering-driver opengl3 --rendering-method gl_compatibility --editor --path . --quit
+          godot --headless --editor --path . --quit
           ls -la "$HOME/.local/share/godot/export_templates/4.4.1.stable"
 
       - name: Export Android APK
         run: |
-          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --rendering-driver opengl3 --rendering-method gl_compatibility --verbose --path . --export-debug "Android" build/TARKAM-SORE-debug.apk
+          godot --headless --verbose --path . --export-debug "Android" build/TARKAM-SORE-debug.apk
           test -s build/TARKAM-SORE-debug.apk
           file build/TARKAM-SORE-debug.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs build/TARKAM-SORE-debug.apk
