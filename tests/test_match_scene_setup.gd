@@ -41,6 +41,18 @@ func _run_contract() -> void:
     var game: Variant = MAIN_SCENE.instantiate()
     active_game = game
     root.add_child(game)
+    var pitch_collider: CollisionShape3D = game.village_environment.get_node_or_null("PitchCollision/CollisionShape3D")
+    if pitch_collider == null or not (pitch_collider.shape is HeightMapShape3D):
+        push_error("TEST FAILED: pitch collision must use a heightmap for reliable player floor contact")
+        game.free()
+        quit(1)
+        return
+    var pitch_heightmap := pitch_collider.shape as HeightMapShape3D
+    if pitch_heightmap.map_width != 49 or pitch_heightmap.map_depth != 85 or pitch_heightmap.map_data.size() != 49 * 85:
+        push_error("TEST FAILED: pitch heightmap dimensions or sampled surface data are incomplete")
+        game.free()
+        quit(1)
+        return
     var menu_manager: Variant = game.get_node_or_null("MenuLayer/MenuManager")
     if menu_manager == null:
         push_error("TEST FAILED: main menu manager is missing")
