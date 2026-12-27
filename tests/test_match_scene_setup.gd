@@ -133,6 +133,19 @@ func _run_contract() -> void:
         game.free()
         quit(1)
         return
+    var expected_home_roles := ["GK", "CB", "FB", "CM", "ST"]
+    var expected_away_roles := ["GK", "CB", "FB", "CM", "ST"]
+    for i in range(expected_home_roles.size()):
+        if str(game.home_team[i]["node"].get_meta("position_name", "")) != expected_home_roles[i]:
+            push_error("TEST FAILED: home lineup role assignment does not match the tactical formation")
+            game.free()
+            quit(1)
+            return
+        if str(game.away_team[i]["node"].get_meta("position_name", "")) != expected_away_roles[i]:
+            push_error("TEST FAILED: away lineup role assignment does not match the tactical formation")
+            game.free()
+            quit(1)
+            return
 
     var ball_shape := game.ball.get_node("BallCollision").shape as SphereShape3D
     if ball_shape == null or absf(ball_shape.radius - 0.11) > 0.001 or absf(game.ball.mass - 0.43) > 0.001 or not game.ball.continuous_cd:
