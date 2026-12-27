@@ -8,6 +8,7 @@ const SKILL_CATALOG_SCRIPT = preload("res://scripts/tarkam/gameplay/skill_catalo
 const VILLAGE_ENVIRONMENT_SCRIPT = preload("res://scripts/tarkam/world/village_environment.gd")
 const AUDIO_SCRIPT = preload("res://scripts/tarkam/core/audio_manager.gd")
 const MATCH_GEOMETRY_SCRIPT = preload("res://scripts/tarkam/gameplay/match_geometry.gd")
+const RESTART_RULES_SCRIPT = preload("res://scripts/tarkam/gameplay/restart_rules.gd")
 
 var player: CharacterBody3D
 var default_player: CharacterBody3D
@@ -1919,34 +1920,12 @@ func check_goal():
             game_message = "GOL!"
             _reset_for_kickoff(not home_scored)
         else:
-            var crossed_away_end := position.z * home_attack_sign > 0.0
-            var restart_position: Vector3
-            var awarded_home: bool
-            var kind: String
-            if crossed_away_end:
-                if ball_last_touch_home:
-                    kind = "TENDANGAN GAWANG"
-                    awarded_home = false
-                    restart_position = Vector3(0, 0.20, home_attack_sign * 16.0)
-                else:
-                    kind = "TENDANGAN SUDUT"
-                    awarded_home = true
-                    restart_position = Vector3(signf(position.x) * 10.8, 0.20, home_attack_sign * 19.0)
-            else:
-                if not ball_last_touch_home:
-                    kind = "TENDANGAN GAWANG"
-                    awarded_home = true
-                    restart_position = Vector3(0, 0.20, -home_attack_sign * 16.0)
-                else:
-                    kind = "TENDANGAN SUDUT"
-                    awarded_home = false
-                    restart_position = Vector3(signf(position.x) * 10.8, 0.20, -home_attack_sign * 19.0)
-            _start_restart(kind, awarded_home, restart_position)
+            var restart := RESTART_RULES_SCRIPT.resolve_goal_restart(position, home_attack_sign, ball_last_touch_home)
+            _start_restart(str(restart["kind"]), bool(restart["awarded_home"]), restart["position"])
         return
     if MATCH_GEOMETRY_SCRIPT.has_fully_crossed_touchline(position):
-        var restart_z := clampf(position.z, -19.5, 19.5)
-        var restart_x := signf(position.x) * 11.35
-        _start_restart("LEMPARAN KE DALAM", not ball_last_touch_home, Vector3(restart_x, 0.65, restart_z))
+        var restart := RESTART_RULES_SCRIPT.resolve_throw_in(position, ball_last_touch_home)
+        _start_restart(str(restart["kind"]), bool(restart["awarded_home"]), restart["position"])
 
 func reset_ball():
     _reset_ball_to(Vector3(0, 0.20, 0))
