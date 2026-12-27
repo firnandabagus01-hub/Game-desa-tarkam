@@ -268,6 +268,8 @@ func _run_contract() -> void:
         return
     game._on_animation_action_contact(int(home_save["action"]), home_keeper)
     game._apply_pending_ai_contact(home_save_id, game.pending_ai_contacts[home_save_id])
+    # RigidBody3D commits central impulses on the next physics tick.
+    await physics_frame
     if game.ball.linear_velocity.z > -5.0 or not game.ball_last_touch_home:
         push_error("TEST FAILED: home goalkeeper did not clear a shot toward its goal at the save contact marker")
         game.free()
@@ -297,6 +299,8 @@ func _run_contract() -> void:
         return
     game._on_animation_action_contact(int(away_save["action"]), away_keeper)
     game._apply_pending_ai_contact(away_save_id, game.pending_ai_contacts[away_save_id])
+    # Match the home-side assertion after the physics server applies the impulse.
+    await physics_frame
     if game.ball.linear_velocity.z < 5.0 or game.ball_last_touch_home:
         push_error("TEST FAILED: away goalkeeper did not clear a shot toward its goal at the save contact marker")
         game.free()
