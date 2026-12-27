@@ -47,6 +47,10 @@ func _run_test() -> void:
     var driver: TarkamAnimationDriver = DRIVER_SCRIPT.new()
     root.add_child(driver)
     driver.set_visual(visual)
+    driver.play_skill("unknown_skill", 0.5)
+    if not _expect(driver.motion == DRIVER_SCRIPT.Motion.IDLE and driver.action_contact_time == -1.0,
+            "Unknown skill IDs must not silently trigger Step Over or any skill action."):
+        return
     for variant in range(9):
         visual.set_action_pose(-1, 0.0)
         await process_frame
