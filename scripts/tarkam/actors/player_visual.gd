@@ -160,8 +160,8 @@ func set_jersey_number(number: int) -> void:
 
 
 func _ensure_jersey_number_labels() -> void:
-	# World-space jersey numbers are intentionally disabled; the roster/HUD owns numbering.
-	return
+    # World-space jersey numbers are intentionally disabled; the roster/HUD owns numbering.
+    return
 
 
 func _ensure_grab3d_team_badges() -> void:
