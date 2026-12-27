@@ -27,5 +27,22 @@ func _initialize() -> void:
         quit(1)
         return
 
-    print("PASS: AI interception ranking favors reachable teammates using momentum toward or away from the predicted ball landing point.")
+    print("PASS: AI interception ranking uses momentum, chaser hysteresis and a stable automatic cursor-switch threshold.")
     quit(0)
+
+    if not SELECTOR.should_keep_current_chaser(1.12, 1.0):
+        push_error("TEST FAILED: current chaser was not retained inside the 0.18 second stability margin")
+        quit(1)
+        return
+    if SELECTOR.should_keep_current_chaser(1.25, 1.0):
+        push_error("TEST FAILED: current chaser was retained after a challenger gained a decisive arrival-time lead")
+        quit(1)
+        return
+    if SELECTOR.should_auto_switch(1.20, 0.90):
+        push_error("TEST FAILED: automatic cursor switched for a lead smaller than the 0.32 second threshold")
+        quit(1)
+        return
+    if not SELECTOR.should_auto_switch(1.30, 0.90):
+        push_error("TEST FAILED: automatic cursor did not switch when another player had a 0.40 second arrival advantage")
+        quit(1)
+        return
