@@ -238,8 +238,11 @@ func _run_contract() -> void:
     game.set_physics_process(false)
     game.ball.freeze = false
     var home_keeper: CharacterBody3D = goalkeeper_entry["node"]
+    game.ball.freeze = false
+    game.ball.sleeping = false
     game.ball.global_position = Vector3(home_keeper.global_position.x, 1.70, float(goalkeeper_entry["home"].z) - 2.0)
     game.ball.linear_velocity = Vector3(0.0, 0.0, 5.0)
+    game.ball.sleeping = false
     var home_keeper_y_before := home_keeper.global_position.y
     game.move_ai(game.home_team, true, 0.016)
     if home_keeper.global_position.y <= home_keeper_y_before + 0.01:
@@ -271,15 +274,18 @@ func _run_contract() -> void:
     # RigidBody3D commits central impulses on the next physics tick.
     await physics_frame
     if game.ball.linear_velocity.z > -5.0 or not game.ball_last_touch_home:
-        push_error("TEST FAILED: home goalkeeper did not clear a shot toward its goal at the save contact marker; velocity=%s mass=%.3f impulse=%s action=%d last_touch_home=%s" % [game.ball.linear_velocity, game.ball.mass, home_save.get("impulse", Vector3.ZERO), int(home_save.get("action", -1)), game.ball_last_touch_home])
+        push_error("TEST FAILED: home goalkeeper did not clear a shot toward its goal at the save contact marker; velocity=%s mass=%.3f impulse=%s action=%d last_touch_home=%s freeze=%s sleeping=%s" % [game.ball.linear_velocity, game.ball.mass, home_save.get("impulse", Vector3.ZERO), int(home_save.get("action", -1)), game.ball_last_touch_home, game.ball.freeze, game.ball.sleeping])
         game.free()
         quit(1)
         return
 
     var away_keeper_entry: Dictionary = game.away_team[0]
     var away_keeper: CharacterBody3D = away_keeper_entry["node"]
+    game.ball.freeze = false
+    game.ball.sleeping = false
     game.ball.global_position = Vector3(away_keeper.global_position.x, 1.70, float(away_keeper_entry["home"].z) + 2.0)
     game.ball.linear_velocity = Vector3(0.0, 0.0, -5.0)
+    game.ball.sleeping = false
     game.move_ai(game.away_team, false, 0.016)
     var away_save_id := away_keeper.get_instance_id()
     if not game.pending_ai_contacts.has(away_save_id):
