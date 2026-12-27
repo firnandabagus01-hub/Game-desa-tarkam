@@ -866,6 +866,17 @@ func get_foot_contact_positions() -> Dictionary:
     # Fall back to ankle/foot bones for rigs without authored toe joints.
     if not is_instance_valid(rigged_skeleton):
         return {}
+    # Retargeting reparents the target skeleton beneath the KinemIQ source rig.
+    # Refresh the full Node3D ancestry before reading world-space toe positions;
+    # otherwise a restarted/teleported player can report stale foot coordinates.
+    var transform_ancestors: Array[Node3D] = []
+    var ancestor := rigged_skeleton.get_parent() as Node3D
+    while ancestor != null:
+        transform_ancestors.append(ancestor)
+        ancestor = ancestor.get_parent() as Node3D
+    for ancestor_index in range(transform_ancestors.size() - 1, -1, -1):
+        transform_ancestors[ancestor_index].force_update_transform()
+    rigged_skeleton.force_update_transform()
     rigged_skeleton.force_update_all_bone_transforms()
     var contacts: Dictionary = {}
     var skeleton_transform := rigged_skeleton.global_transform
