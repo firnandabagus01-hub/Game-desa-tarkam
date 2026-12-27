@@ -103,15 +103,12 @@ func _process_modification() -> void:
         if absf(turn_amount) > 0.04:
             _apply_turn_pose()
     _apply_head_tracking(lateral_pose)
-    var sharp_direction_change := absf(lateral_amount) > 0.68 or absf(turn_amount) > 0.68
-    if locomotion_weight > 0.02 and not sprinting and not sharp_direction_change:
-        # Keep stance IK for straight locomotion, but release it during sharp
-        # lateral cuts/turns so it cannot pull short youth legs into a curved reach.
-        _update_foot_lock("left", gait_phase < 0.5)
-        _update_foot_lock("right", gait_phase >= 0.5)
-    else:
-        left_foot_locked = false
-        right_foot_locked = false
+    # Youth GLB walk cycles already contain authored knee and ankle motion.
+    # Additional procedural stance IK was freezing a foot in root-local space
+    # while the player moved, which could over-bend short legs into long curved
+    # poses. Preserve the retargeted animation pose during locomotion instead.
+    left_foot_locked = false
+    right_foot_locked = false
 
 func _apply_sprint_personality() -> void:
     # Four lightweight, post-retarget sprint personalities. These offsets are
