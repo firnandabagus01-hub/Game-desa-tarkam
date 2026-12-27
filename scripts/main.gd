@@ -531,7 +531,7 @@ func _update_auto_player_switch(delta: float) -> void:
             best_time = arrival
             best_actor = candidate
     # A meaningful lead prevents rapid cursor oscillation between nearby teammates.
-    if is_instance_valid(best_actor) and current_time - best_time >= 0.32:
+    if is_instance_valid(best_actor) and AI_INTERCEPT_SELECTION_SCRIPT.should_auto_switch(current_time, best_time):
         _set_controlled_player(best_actor)
         auto_switch_cooldown = 0.65
 
@@ -1744,7 +1744,7 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
                 var previous_arrival_time := AI_INTERCEPT_SELECTION_SCRIPT.estimate_arrival_time(
                     previous_to_focus.length(), previous_chaser.velocity, previous_to_focus, intercept_base_speed
                 )
-                if previous_arrival_time <= best_arrival_time + 0.18:
+                if AI_INTERCEPT_SELECTION_SCRIPT.should_keep_current_chaser(previous_arrival_time, best_arrival_time):
                     closest = previous_chaser
             break
     # When the controlled home player already has the ball, nearby teammates
