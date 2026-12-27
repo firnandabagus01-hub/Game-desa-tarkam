@@ -1,0 +1,91 @@
+extends SceneTree
+
+const VISUAL_SCRIPT = preload("res://scripts/tarkam/actors/player_visual.gd")
+
+func _expect(condition: bool, message: String) -> bool:
+    if condition:
+        return true
+    push_error("BACKWARD LOCOMOTION RETARGET TEST FAILED: " + message)
+    quit(1)
+    return false
+
+
+func _initialize() -> void:
+    call_deferred("_run_test")
+
+
+func _run_test() -> void:
+    var visual: TarkamPlayerVisual = VISUAL_SCRIPT.new()
+    root.add_child(visual)
+    await process_frame
+    if not _expect(visual.rigged_model_active, "Representative Quaternius target body must load."):
+        return
+    if not _expect(
+            is_instance_valid(visual.kinemiq_retarget_modifier) and is_instance_valid(visual.rigged_skeleton),
+            "Base KinemIQ Humanoid target rig must be ready."):
+        return
+
+    var original_parent := visual.rigged_skeleton.get_parent()
+    var cases := [
+        {
+            "name": "Walk_Backwards_Left",
+            "velocity": Vector3(-2.4, 0.0, 3.0),
+            "target_bone": "LeftUpperLeg"
+        },
+        {
+            "name": "Walk_Backwards_Right",
+            "velocity": Vector3(2.4, 0.0, 3.0),
+            "target_bone": "RightUpperLeg"
+        }
+    ]
+
+    for entry in cases:
+        var velocity: Vector3 = entry["velocity"]
+        visual.set_movement_context(velocity, Vector3(0.0, 0.0, -1.0), false, false)
+        if not _expect(visual.movement_backward, "Diagonal reverse velocity must be identified as backward movement."):
+            return
+        if not _expect(
+                visual._backward_diagonal_action_name() == entry["name"],
+                "Lateral direction must select the matching authored backward clip."):
+            return
+
+        visual.set_locomotion(velocity.length(), "walk")
+        if not _expect(visual.pack05_current_action_name == entry["name"],
+                "Selected backward GLB must become the active locomotion loop."):
+            return
+        if not _expect(
+                is_instance_valid(visual.pack05_source_player) and visual.pack05_source_player.is_playing(),
+                "Native GLB AnimationPlayer must play the selected backward cycle."):
+            return
+        if not _expect(visual.rigged_skeleton.get_parent() == visual.pack05_retarget_modifier,
+                "Target player skeleton must be driven by the temporary Humanoid retarget modifier."):
+            return
+
+        var source_bone_name := "LeftUpperLeg" if entry["name"] == "Walk_Backwards_Left" else "RightUpperLeg"
+        if not _expect(visual.pack05_source_skeleton.find_bone(source_bone_name) >= 0,
+                "Native GLB source leg must be renamed to its Humanoid profile bone."):
+            return
+        var target_index := visual.rigged_skeleton.find_bone(entry["target_bone"])
+        if not _expect(target_index >= 0, "Target player rig must expose " + str(entry["target_bone"]) + "."):
+            return
+        var before := visual.rigged_skeleton.get_bone_global_pose(target_index)
+        await create_timer(0.24).timeout
+        visual.pack05_source_skeleton.force_update_all_bone_transforms()
+        visual.rigged_skeleton.force_update_all_bone_transforms()
+        if not _expect(
+                not before.is_equal_approx(visual.rigged_skeleton.get_bone_global_pose(target_index)),
+                "Authored backward leg motion must reach the visible player skeleton."):
+            return
+
+    visual.stop_authored_loop_action()
+    await process_frame
+    if not _expect(visual.rigged_skeleton.get_parent() == original_parent,
+            "Player skeleton must return to the original KinemIQ parent after backward locomotion ends."):
+        return
+    if not _expect(visual.pack05_source_scene == null,
+            "Temporary backward GLB source rig must be disposed after locomotion ends."):
+        return
+
+    visual.queue_free()
+    print("KINEMIQ CC0 BACKWARD LEFT/RIGHT HUMANOID RETARGET PASS")
+    quit(0)
