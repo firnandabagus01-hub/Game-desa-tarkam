@@ -190,6 +190,7 @@ func _build_pitch() -> void:
     pitch_body.collision_mask = 0
     add_child(pitch_body)
     var pitch_collision := CollisionShape3D.new()
+    pitch_collision.name = "PitchHeightmapShape"
     var pitch_shape := HeightMapShape3D.new()
     pitch_shape.map_width = GRID_X
     pitch_shape.map_depth = GRID_Z
