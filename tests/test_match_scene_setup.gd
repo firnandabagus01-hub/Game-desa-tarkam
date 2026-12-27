@@ -272,6 +272,7 @@ func _run_contract() -> void:
         else:
             actor.global_position = Vector3(8.0 + float(i), 0.08, 8.0)
         actor.velocity = Vector3.ZERO
+        actor.set_meta("fall_time", 0.0)
     game.ball_last_touch_home = false
     game.manual_switch_priority = 0.0
     game.auto_switch_cooldown = 0.0
