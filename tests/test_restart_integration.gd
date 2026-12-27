@@ -1,6 +1,8 @@
 extends SceneTree
 
 const MAIN_SCENE: PackedScene = preload("res://scenes/main.tscn")
+const BALL_PREDICTION = preload("res://scripts/tarkam/gameplay/ball_intercept_prediction.gd")
+const AI_INTERCEPT = preload("res://scripts/tarkam/gameplay/ai_intercept_selection.gd")
 
 func _initialize() -> void:
     call_deferred("_run_tests")
@@ -95,6 +97,42 @@ func _run_tests() -> void:
     await physics_frame
     if main.ball.freeze or main.ball.linear_velocity.length() < 1.0 or not main.match_flow.clock_running:
         push_error("TEST FAILED: away corner contact must release the ball and resume the clock")
+        main.queue_free()
+        quit(1)
+        return
+
+    # Corner delivery can produce a low rebound. The receiving team must predict
+    # its landing point and nominate the teammate with the shortest arrival time.
+    main.ball.global_position = Vector3(0.6, 0.52, 1.8)
+    main.ball.linear_velocity = Vector3(0.85, 0.72, 0.55)
+    main.ball_last_touch_home = false
+    var rebound_prediction: Dictionary = BALL_PREDICTION.predict_landing_position(
+        main.ball.global_position, main.ball.linear_velocity
+    )
+    if not bool(rebound_prediction.get("airborne", false)):
+        push_error("TEST FAILED: low corner rebound was not classified as an aerial second-ball")
+        main.queue_free()
+        quit(1)
+        return
+    var landing_focus: Vector3 = rebound_prediction["position"]
+    var expected_chaser: CharacterBody3D
+    var expected_arrival := INF
+    for entry in main.away_team:
+        var candidate: CharacterBody3D = entry["node"]
+        if candidate.get_meta("keeper", false) or float(candidate.get_meta("fall_time", 0.0)) > 0.25:
+            continue
+        var to_landing := landing_focus - candidate.global_position
+        to_landing.y = 0.0
+        var arrival := AI_INTERCEPT.estimate_arrival_time(
+            to_landing.length(), candidate.velocity, to_landing, 2.8
+        )
+        if arrival < expected_arrival:
+            expected_arrival = arrival
+            expected_chaser = candidate
+    main.ai_chaser_ids.erase(0)
+    main.move_ai(main.away_team, false, 0.016)
+    if expected_chaser == null or int(main.ai_chaser_ids.get(0, 0)) != expected_chaser.get_instance_id():
+        push_error("TEST FAILED: corner rebound did not assign the fastest eligible away teammate to the second ball")
         main.queue_free()
         quit(1)
         return
