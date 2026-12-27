@@ -1610,17 +1610,22 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
         var player_role := str(bot.get_meta("position_name", "MF"))
         var target = home
         if bot.get_meta("keeper", false):
-            var own_goal_z: float = home.z
-            var predicted_ball_x: float = ball.global_position.x
-            var moving_toward_goal := ball.linear_velocity.z * -team_attack_sign > 0.35
-            if moving_toward_goal:
-                var time_to_goal := (own_goal_z - ball.global_position.z) / ball.linear_velocity.z
-                if time_to_goal > 0.0 and time_to_goal < 1.8:
-                    predicted_ball_x += ball.linear_velocity.x * time_to_goal
-            # Shade toward the projected shot lane while retaining a central goal position.
-            var shot_lane_x := clampf(predicted_ball_x, -3.1, 3.1)
-            target.x = lerpf(clampf(ball.global_position.x, -2.7, 2.7), shot_lane_x, 0.72)
-            target.z = home.z
+            if bot == keeper_ball_carrier:
+                # Once possession is secured, settle in place instead of continuing
+                # to track the now-frozen ball and drifting during the distribution hold.
+                target = bot.global_position
+            else:
+                var own_goal_z: float = home.z
+                var predicted_ball_x: float = ball.global_position.x
+                var moving_toward_goal := ball.linear_velocity.z * -team_attack_sign > 0.35
+                if moving_toward_goal:
+                    var time_to_goal := (own_goal_z - ball.global_position.z) / ball.linear_velocity.z
+                    if time_to_goal > 0.0 and time_to_goal < 1.8:
+                        predicted_ball_x += ball.linear_velocity.x * time_to_goal
+                # Shade toward the projected shot lane while retaining a central goal position.
+                var shot_lane_x := clampf(predicted_ball_x, -3.1, 3.1)
+                target.x = lerpf(clampf(ball.global_position.x, -2.7, 2.7), shot_lane_x, 0.72)
+                target.z = home.z
         elif bot == closest:
             # Intercept the ball's near-future path instead of chasing its current position.
             var intercept_time := clampf(bot.global_position.distance_to(ball.global_position) / 4.2, 0.0, 0.62)
