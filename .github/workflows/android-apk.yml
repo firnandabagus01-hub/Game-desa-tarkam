@@ -26,54 +26,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.MOCAP_INTAKE_READ_TOKEN }}
         shell: bash
-        run: |
-          set -euo pipefail
-          if [ -z "${GH_TOKEN:-}" ]; then
-            echo "::error::MOCAP_INTAKE_READ_TOKEN is required; refusing to export an APK without the approved football action clips."
-            exit 1
-          fi
-          archive="${RUNNER_TEMP}/Tarkam-Soccer-Mocap-Evaluation.zip"
-          curl --fail --location --silent --show-error \
-            -H "Authorization: Bearer ${GH_TOKEN}" \
-            -H "Accept: application/vnd.github.raw+json" \
-            -H "X-GitHub-Api-Version: 2022-11-28" \
-            "https://api.github.com/repos/firnandabagus01-hub/tarkam-mocap-intake/contents/Tarkam-Soccer-Mocap-Evaluation.zip" \
-            --output "$archive"
-          unset GH_TOKEN
-          python3 - <<'PY'
-          import os, zipfile, hashlib
-          archive=os.path.join(os.environ["RUNNER_TEMP"],"Tarkam-Soccer-Mocap-Evaluation.zip")
-          out="assets/_ci_mocap_pack05"
-          wanted=[
-              "01_Dribble_01_ue5.fbx",
-              "02_Dribble_02_ue5.fbx",
-              "08_Side_Foot_Kick_ue5.fbx",
-              "09_Power_Kick_ue5.fbx",
-              "15_Goalkeeper_Save_01_ue5.fbx",
-              "18_Defending_01_ue5.fbx",
-              "19_Defending_02_ue5.fbx",
-          ]
-          if not zipfile.is_zipfile(archive):
-              raise SystemExit("Private mocap source is not a valid ZIP.")
-          os.makedirs(out, exist_ok=True)
-          with zipfile.ZipFile(archive) as z:
-              members={}
-              for name in z.namelist():
-                  base=name.rsplit("/",1)[-1]
-                  if base in wanted and not name.endswith("/"):
-                      members.setdefault(base,[]).append(name)
-              missing=[name for name in wanted if len(members.get(name,[])) != 1]
-              if missing:
-                  raise SystemExit("Missing or ambiguous approved FBX entries: "+", ".join(missing))
-              for name in wanted:
-                  data=z.read(members[name][0])
-                  if not data.startswith(b"Kaydara FBX Binary"):
-                      raise SystemExit("Approved animation is not a binary FBX: "+name)
-                  with open(os.path.join(out,name),"wb") as f:
-                      f.write(data)
-                  print(name, len(data), hashlib.sha256(data).hexdigest())
-          print("Seven approved football animation clips staged for APK packaging.")
-          PY
+        run: bash tools/stage-soccer-mocap.sh "$GITHUB_WORKSPACE"
 
       - name: Stage approved CC0 child and teen models for this build only
         shell: bash
@@ -154,5 +107,5 @@ jobs:
         if: always()
         shell: bash
         run: |
-          rm -rf assets/_ci_mocap_pack05 assets/characters/youth
+          rm -rf assets/animations/soccer_mocap_pack05 assets/characters/youth
           rm -f "${RUNNER_TEMP}/Tarkam-Soccer-Mocap-Evaluation.zip"
