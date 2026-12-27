@@ -30,6 +30,7 @@ func _run_test() -> void:
         skills.configure(actor, ball, driver)
 
         ball.position = Vector3(0.0, 0.0, -1.0)
+        ball.gravity_scale = 0.0
         if skill_id == "bicycle_kick":
             ball.position.y = 0.8
         ball.sleeping = true
@@ -63,12 +64,16 @@ func _run_test() -> void:
         if not _expect(skills.ball_action_applied and not skills.ball_action_ready,
                 "Skill %s must resolve its impulse on the physics tick." % skill_id):
             return
+        # RigidBody3D impulses are committed by the physics server; wait for
+        # the next actual physics frame before inspecting the resulting state.
+        await physics_frame
         if not _expect(ball.linear_velocity.length_squared() > 0.001 and not ball.sleeping,
                 "Skill %s must apply a non-zero impulse and wake the ball." % skill_id):
             return
 
         var velocity_after_contact := ball.linear_velocity
         skills._physics_process(0.016)
+        await physics_frame
         if not _expect(ball.linear_velocity.is_equal_approx(velocity_after_contact),
                 "Skill %s must never apply its ball impulse more than once." % skill_id):
             return
