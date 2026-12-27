@@ -28,6 +28,11 @@ func _run_test() -> void:
     var original_parent := visual.rigged_skeleton.get_parent()
     var cases := [
         {
+            "name": "Walk_Backwards",
+            "velocity": Vector3(0.0, 0.0, 3.5),
+            "target_bone": "LeftUpperLeg"
+        },
+        {
             "name": "Walk_Backwards_Left",
             "velocity": Vector3(-2.4, 0.0, 3.0),
             "target_bone": "LeftUpperLeg"
@@ -44,9 +49,13 @@ func _run_test() -> void:
         visual.set_movement_context(velocity, Vector3(0.0, 0.0, -1.0), false, false)
         if not _expect(visual.movement_backward, "Diagonal reverse velocity must be identified as backward movement."):
             return
-        if not _expect(
+        if entry["name"] != "Walk_Backwards" and not _expect(
                 visual._backward_diagonal_action_name() == entry["name"],
                 "Lateral direction must select the matching authored backward clip."):
+            return
+        if entry["name"] == "Walk_Backwards" and not _expect(
+                visual._backward_diagonal_action_name().is_empty(),
+                "Straight reverse movement must not be classified as a diagonal clip."):
             return
 
         visual.set_locomotion(velocity.length(), "walk")
@@ -61,7 +70,7 @@ func _run_test() -> void:
                 "Target player skeleton must be driven by the temporary Humanoid retarget modifier."):
             return
 
-        var source_bone_name := "LeftUpperLeg" if entry["name"] == "Walk_Backwards_Left" else "RightUpperLeg"
+        var source_bone_name := "RightUpperLeg" if entry["name"] == "Walk_Backwards_Right" else "LeftUpperLeg"
         if not _expect(visual.pack05_source_skeleton.find_bone(source_bone_name) >= 0,
                 "Native GLB source leg must be renamed to its Humanoid profile bone."):
             return
@@ -87,5 +96,5 @@ func _run_test() -> void:
         return
 
     visual.queue_free()
-    print("KINEMIQ CC0 BACKWARD LEFT/RIGHT HUMANOID RETARGET PASS")
+    print("KINEMIQ CC0 STRAIGHT AND DIAGONAL BACKWARD HUMANOID RETARGET PASS")
     quit(0)
