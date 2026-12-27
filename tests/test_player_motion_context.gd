@@ -51,8 +51,10 @@ func _initialize() -> void:
     assert(probe.context_sprinting and probe.context_has_ball, "Visual must receive sprint and ball-carry context.")
     assert(probe.context_velocity.x > 3.4, "Visual must receive actual horizontal velocity.")
 
+    # Exercise pure movement-context logic without entering the scene tree.
+    # Adding PlayerVisual invokes _ready(), which loads every large GLB and
+    # retargets the full rig; that belongs in asset/runtime integration tests.
     var visual = PLAYER_VISUAL.new()
-    root.add_child(visual)
     visual.set_movement_context(Vector3(3.5, 0.0, 0.0), Vector3(0.0, 0.0, -1.0), true, true)
     assert(absf(visual.movement_turn) > 0.9, "Lateral movement must generate a counter-balance response.")
     assert(visual.movement_lateral > 0.9, "Rightward movement must select a right-footwork pose.")
@@ -103,7 +105,7 @@ func _initialize() -> void:
     assert(contact_events.size() == 1, "Shot contact marker must never emit twice.")
     assert(driver.motion == ANIMATION_DRIVER.Motion.IDLE, "Completed football action must release its animation lock.")
 
-    visual.queue_free()
+    visual.free()
     probe.queue_free()
     actor.queue_free()
     await process_frame
