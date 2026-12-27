@@ -103,7 +103,13 @@ func _cylinder(parent: Node3D, name: String, radius: float, height: float, pos: 
 
 func _build_surroundings():
     _box(self, "VillageGround", Vector3(100, 0.3, 100), Vector3(0, -0.35, 0), materials["sand"])
-    _box(self, "GrassArea", Vector3(72, 0.12, 58), Vector3(0, -0.12, 0), materials["grass"])
+    # Keep green ground strictly outside the playable dirt pitch. A broad green
+    # slab underneath the field can show through on mobile if terrain rendering
+    # or material import fails, changing the game's village-football identity.
+    _box(self, "GrassAreaWest", Vector3(23.5, 0.12, 58), Vector3(-24.25, -0.12, 0), materials["grass"])
+    _box(self, "GrassAreaEast", Vector3(23.5, 0.12, 58), Vector3(24.25, -0.12, 0), materials["grass"])
+    _box(self, "GrassAreaNorth", Vector3(25, 0.12, 8), Vector3(0, -0.12, -25), materials["grass"])
+    _box(self, "GrassAreaSouth", Vector3(25, 0.12, 8), Vector3(0, -0.12, 25), materials["grass"])
     _box(self, "GardenPatchWest", Vector3(13, 0.08, 18), Vector3(-21, -0.035, 4), materials["grass_dark"])
     _box(self, "GardenPatchEast", Vector3(12, 0.08, 16), Vector3(21, -0.035, -5), materials["grass_light"])
     _box(self, "WornSoilNear", Vector3(7, 0.04, 3), Vector3(0, -0.015, 24), materials["soil"])
