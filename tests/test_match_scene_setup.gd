@@ -163,7 +163,16 @@ func _run_contract() -> void:
                 game.free()
                 quit(1)
                 return
-            if youth_actor.get_node_or_null("NameTag") != null or not youth_actor.find_children("*", "Label3D", true, false).is_empty():
+            var floating_debug_label_found := youth_actor.get_node_or_null("NameTag") != null
+            for label_node in youth_actor.find_children("*", "Label3D", true, false):
+                # ControlCursor is the intentional small PES-style selection
+                # marker; only reject player identity/number labels floating
+                # independently above the pitch.
+                var label_name := str(label_node.name).to_lower()
+                if label_name in ["nametag", "playername", "playernumber", "jerseynumber"]:
+                    floating_debug_label_found = true
+                    break
+            if floating_debug_label_found:
                 push_error("TEST FAILED: floating player name/number debug labels must not appear over the pitch")
                 game.free()
                 quit(1)
