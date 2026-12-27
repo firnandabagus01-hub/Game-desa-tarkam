@@ -93,6 +93,15 @@ jobs:
             exit 1
           fi
 
+      - name: Verify youth body retarget, foot planting and root-motion stability
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script tests/test_grab3d_youth_visual.gd 2>&1 | tee /tmp/godot-youth-visual.log
+          if ! grep -F "GRAB3D YOUTH VISUAL RETARGET PASS" /tmp/godot-youth-visual.log; then
+            exit 1
+          fi
+
       - name: Verify village pitch remains packed earth
         shell: bash
         run: |
