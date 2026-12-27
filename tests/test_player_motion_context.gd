@@ -82,6 +82,7 @@ func _initialize() -> void:
     assert(visual._backward_diagonal_action_name() == "Walk_Backwards_Right", "Backward-right diagonal movement must select the authored right cycle.")
     visual.set_movement_context(Vector3(0.0, 0.0, 3.5), Vector3(0.0, 0.0, -1.0), false, false)
     assert(visual._backward_diagonal_action_name().is_empty(), "Straight backward movement must not be misclassified as a diagonal clip.")
+    assert(visual.PACK05_ACTIONS.has("Walk_Backwards_Left") and visual.PACK05_ACTIONS.has("Walk_Backwards_Right"), "Both authored backward GLB sources must be registered for runtime retarget.")
 
     assert(driver.motion == ANIMATION_DRIVER.Motion.IDLE, "Near-zero movement must return to idle.")
     driver.set_motion_from_speed(3.5, true, true)
