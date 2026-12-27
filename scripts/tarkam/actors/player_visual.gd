@@ -161,7 +161,25 @@ func set_jersey_number(number: int) -> void:
 
 func _ensure_jersey_number_labels() -> void:
     # World-space jersey numbers are intentionally disabled; the roster/HUD owns numbering.
-    return
+    # Keep compact team-color badges attached to the chest of authored youth models.
+    if not rigged_grab3d_body or not is_instance_valid(rigged_skeleton):
+        return
+    var attachment_bone := "UpperChest"
+    if rigged_skeleton.find_bone(attachment_bone) < 0:
+        attachment_bone = "Chest"
+    if rigged_skeleton.find_bone(attachment_bone) < 0:
+        return
+    if not is_instance_valid(jersey_front_attachment):
+        jersey_front_attachment = BoneAttachment3D.new()
+        jersey_front_attachment.name = "TeamBadgeFrontAttachment"
+        jersey_front_attachment.bone_name = attachment_bone
+        rigged_skeleton.add_child(jersey_front_attachment)
+    if not is_instance_valid(jersey_back_attachment):
+        jersey_back_attachment = BoneAttachment3D.new()
+        jersey_back_attachment.name = "TeamBadgeBackAttachment"
+        jersey_back_attachment.bone_name = attachment_bone
+        rigged_skeleton.add_child(jersey_back_attachment)
+    _ensure_grab3d_team_badges()
 
 
 func _ensure_grab3d_team_badges() -> void:
