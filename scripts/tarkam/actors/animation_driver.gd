@@ -97,7 +97,7 @@ func play_skill(skill_id: String, duration: float) -> void:
 
 func _process(delta: float):
     motion_time += delta
-    if motion in [Motion.PASS, Motion.SHOOT, Motion.TACKLE, Motion.SKILL, Motion.FALL, Motion.RECOVER, Motion.HEADER, Motion.KEEPER_CATCH, Motion.KEEPER_DIVE, Motion.KEEPER_THROW, Motion.SOMERSAULT]:
+    if motion in [Motion.PASS, Motion.SHOOT, Motion.TACKLE, Motion.SKILL, Motion.FALL, Motion.RECOVER, Motion.HEADER, Motion.KEEPER_CATCH, Motion.KEEPER_DIVE, Motion.KEEPER_THROW, Motion.KEEPER_PARRY_LEFT, Motion.KEEPER_PARRY_RIGHT, Motion.SOMERSAULT]:
         action_time += delta
         if not action_contact_fired and action_contact_time >= 0.0 and action_time >= action_contact_time:
             action_contact_fired = true
