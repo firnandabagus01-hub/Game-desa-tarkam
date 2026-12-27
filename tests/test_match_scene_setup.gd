@@ -181,7 +181,7 @@ func _run_contract() -> void:
         game.free()
         quit(1)
         return
-    var ball_surface_y := game.village_environment.get_pitch_surface_height(game.ball.global_position.x, game.ball.global_position.z)
+    var ball_surface_y: float = game.village_environment.get_pitch_surface_height(game.ball.global_position.x, game.ball.global_position.z)
     if absf(game.ball.global_position.y - (ball_surface_y + 0.15)) > 0.015:
         push_error("TEST FAILED: football must rest on top of the uneven village pitch, not sink into or float above the ground")
         game.free()
