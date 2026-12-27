@@ -29,7 +29,8 @@ This document tracks code integration separately from final runtime verification
 - Tackle action has a cooldown; hit opponents enter a temporary fall state and play a recovery pose before returning to AI movement.
 - Nine skill entries: Step Over, Body Feint, Roulette, Elastico, Rainbow Flick, Heel Flick, Nutmeg, Bicycle Kick, and Power Shot.
 - All nine skill entries now have distinct procedural body/footwork arcs rather than the earlier grouped poses. The live animation driver now dispatches the selected skill variant and normalized action progress to the matching pose; the regression exercises this real driver path and verifies all nine poses remain distinct. Skills trigger color-coded expanding glow bursts and their ball impulse is queued from the same action-timeline contact marker, then applied on the physics tick; a dedicated regression passes. These poses are still procedural, not nine authored football mocap clips.
-- Original procedural offline sound cues for whistle, kick, tackle, goal, and skill actions.
+- Original procedural offline sound cues for whistle, kick, tackle, goal, skill, corner, goal-kick, and throw-in actions.
+- An original eight-second generated menu theme loops while the main menu is open, stops when a match starts, and resumes when returning to the menu.
 - A quiet, generated village crowd ambience loop plays during matches and stops when returning to the main menu.
 - Master audio volume is adjustable from settings and saved locally for future sessions.
 
@@ -78,7 +79,7 @@ This document tracks code integration separately from final runtime verification
 - Actual touch layout across the device's aspect ratio and safe areas (responsive layout is implemented but still needs device review).
 - Performance, thermal behavior, memory use, and stable frame rate.
 - Ball collision, goal/restart edge cases, and AI behavior during a full match.
-- Generated village crowd ambience and match sound effects are integrated; original menu music remains future work.
+- Generated village crowd ambience, match sound effects, and the original looping menu theme are integrated; actual speaker quality and balance still require review on the target Android device.
 - `man-slim.glb` remains a tracked legacy/reference humanoid. Four approved Grab3D youth variants are staged only during CI/manual export and pass 24-bone mapping, skinned-mesh, and KinemIQ clip-playback checks. The stricter target-bone motion check also passes on the representative teen-character rig. Android visual review and full team-color clothing recoloring remain open. The KinemIQ `Idle_relaxed` clip now loops at reduced speed on the target rig with the existing breathing overlay; the dedicated regression confirms actual spine/arm pose changes on the Quaternius target. The representative Grab3D teen-character target also passes the actual run-pose transfer, looping skeletal-idle, skinned-mesh, team-badge, and post-retarget lateral-modifier acceptance checks. A small front/back team-color badge overlay distinguishes the youth models without recoloring their original face, hair, or clothing textures; its targeted CI color assertion passes.
 - **Riwayat build lama:** Android ARM64 debug APK version 0.1.3 (version code 4) pernah diekspor sebelum rangkaian perbaikan audit terbaru. Artefak lama itu bukan kandidat build terkini dan tidak boleh dipakai untuk menyatakan bug terbaru sudah selesai.
 
