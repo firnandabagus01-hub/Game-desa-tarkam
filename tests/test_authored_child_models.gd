@@ -88,7 +88,7 @@ func _run() -> void:
                 var material := mesh_instance.mesh.surface_get_material(surface_index)
                 materials.append(material.resource_name if material != null else "none")
         base_mesh_report.append({
-            "node": str(mesh_instance.get_path()),
+            "node": str(mesh_instance.name),
             "surface_count": mesh_instance.mesh.get_surface_count() if mesh_instance.mesh != null else 0,
             "materials": materials,
             "visible": mesh_instance.visible
