@@ -89,7 +89,7 @@ jobs:
         run: |
           set -o pipefail
           godot --headless --audio-driver Dummy --path . --script tests/test_foot_plant_ik.gd 2>&1 | tee /tmp/foot-plant-ik.log
-          grep -F "TWO BONE FOOT IK GEOMETRY PASS" /tmp/foot-plant-ik.log
+          grep -F "TWO BONE FOOT IK + MOVEMENT-AWARE HEAD GAZE PASS" /tmp/foot-plant-ik.log
 
       - name: Test mirrored lateral footwork poses
         shell: bash
