@@ -7,6 +7,7 @@ on:
     paths:
       - "scripts/**"
       - "tests/**"
+      - "assets/animations/kinemiq_cc0/**"
       - ".github/workflows/player-motion-context-validation.yml"
   pull_request:
     branches:
@@ -103,6 +104,13 @@ jobs:
           set -o pipefail
           timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_kinemiq_keeper_throw_clip.gd 2>&1 | tee /tmp/kinemiq-keeper-throw.log
           grep -F "KINEMIQ CC0 KEEPER THROW GLB SOURCE SKELETON AND ANIMATION PASS" /tmp/kinemiq-keeper-throw.log
+
+      - name: Test CC0 backward-left and backward-right humanoid retarget
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_kinemiq_backward_locomotion_retarget.gd 2>&1 | tee /tmp/kinemiq-backward-locomotion.log
+          grep -F "KINEMIQ CC0 BACKWARD LEFT/RIGHT HUMANOID RETARGET PASS" /tmp/kinemiq-backward-locomotion.log
 
       - name: Test native KinemIQ keeper throw humanoid retarget on player body
         shell: bash
