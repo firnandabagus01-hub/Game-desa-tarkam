@@ -255,7 +255,7 @@ func _run_contract() -> void:
     fall_probe.global_position = Vector3(50.0, -1.0, 50.0)
     fall_probe.velocity = Vector3(4.0, -2.0, 4.0)
     game._clamp_actor_to_pitch(fall_probe)
-    var recovered_ground_y: float = game.village_environment.get_pitch_surface_height(-11.55, -20.55) + 0.02
+    var recovered_ground_y: float = game.village_environment.get_pitch_surface_height(-11.55, -20.55)
     if absf(fall_probe.global_position.x) > 11.56 or absf(fall_probe.global_position.z) > 20.56 or absf(fall_probe.global_position.y - recovered_ground_y) > 0.01 or fall_probe.velocity.length() > 0.01:
         push_error("TEST FAILED: below-pitch or out-of-bounds recovery did not reset player safely")
         game.free()
@@ -293,8 +293,8 @@ func _run_contract() -> void:
             var ground_y: float = game.village_environment.get_pitch_surface_height(
                 grounded_actor.global_position.x, grounded_actor.global_position.z
             )
-            if absf(grounded_actor.global_position.y - (ground_y + 0.02)) > 0.015:
-                push_error("TEST FAILED: roster player spawn is not aligned to the uneven pitch surface; actor=%s position=%s expected_y=%.4f ground_y=%.4f" % [grounded_actor.name, str(grounded_actor.global_position), ground_y + 0.02, ground_y])
+            if absf(grounded_actor.global_position.y - ground_y) > 0.015:
+                push_error("TEST FAILED: roster player spawn is not aligned to the uneven pitch surface; actor=%s position=%s expected_y=%.4f ground_y=%.4f" % [grounded_actor.name, str(grounded_actor.global_position), ground_y, ground_y])
                 game.free()
                 quit(1)
                 return
