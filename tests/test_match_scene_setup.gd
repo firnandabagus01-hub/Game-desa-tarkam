@@ -167,7 +167,7 @@ func _run_contract() -> void:
                 game.free()
                 quit(1)
                 return
-            if youth_actor.get_node_or_null("NameTag") != null:
+            if youth_actor.get_node_or_null("NameTag") != null or not youth_actor.find_children("*", "Label3D", true, false).is_empty():
                 push_error("TEST FAILED: floating player name/number debug labels must not appear over the pitch")
                 game.free()
                 quit(1)
