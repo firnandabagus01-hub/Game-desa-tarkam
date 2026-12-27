@@ -39,11 +39,12 @@ func _run_test() -> void:
     root.add_child(visual)
     driver.set_visual(visual)
 
-    for action in [TarkamAnimationDriver.Motion.KEEPER_CATCH, TarkamAnimationDriver.Motion.KEEPER_DIVE]:
+    for action in [TarkamAnimationDriver.Motion.KEEPER_CATCH, TarkamAnimationDriver.Motion.KEEPER_DIVE, TarkamAnimationDriver.Motion.KEEPER_PARRY_LEFT, TarkamAnimationDriver.Motion.KEEPER_PARRY_RIGHT]:
         visual.authored_clips.clear()
         driver.play_action(action, 0.08)
         await create_timer(0.04).timeout
-        if not _expect(visual.authored_clips.has("Goalkeeper_Save_01"), "Keeper catch/dive must start the approved authored save clip."):
+        var expected_clip := "Keeper_Parry_Left" if action == TarkamAnimationDriver.Motion.KEEPER_PARRY_LEFT else ("Keeper_Parry_Right" if action == TarkamAnimationDriver.Motion.KEEPER_PARRY_RIGHT else "Goalkeeper_Save_01")
+        if not _expect(visual.authored_clips.has(expected_clip), "Keeper action must start its approved authored save/parry clip: " + expected_clip):
             return
         await create_timer(0.14).timeout
         if not _expect(driver.motion == TarkamAnimationDriver.Motion.RECOVER, "Keeper save must enter authored recovery after its save window."):
