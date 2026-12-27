@@ -146,6 +146,14 @@ func _run_contract() -> void:
         quit(1)
         return
     game.move_axis = Vector2.ZERO
+    game.manual_steering_grace = game.MANUAL_STEERING_GRACE_DURATION
+    game._update_auto_player_switch(0.2)
+    if game.player != selected_before_steering:
+        push_error("TEST FAILED: auto-switch must not take over immediately after joystick release while the player is still completing a run")
+        game.free()
+        quit(1)
+        return
+    game.manual_steering_grace = 0.0
 
     var goalkeeper_index := -1
     var goalkeeper_count := 0
