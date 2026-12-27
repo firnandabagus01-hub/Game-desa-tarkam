@@ -1708,7 +1708,7 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
             # Preserve each player's natural lane while shifting the support shape
             # toward the ball; stagger depth so runners do not form one flat line.
             var lane_bias := signf(home.x) * 1.25
-            var ball_side_shift := clampf(ball.global_position.x * 0.22, -1.8, 1.8)
+            var ball_side_shift := clampf(ball_focus_position.x * 0.22, -1.8, 1.8)
             var support_lane := clampf(home.x * 0.48 + lane_bias + ball_side_shift, -6.2, 6.2)
             var role_depth := clampf((-home.z * attack_sign - 2.0) * 0.11, 0.0, 1.35)
             var role_depth_scale := 1.0
@@ -1725,7 +1725,7 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
         else:
             # After possession is lost, the closest player counter-presses while
             # teammates take distinct goal-side marks and close the passing lanes.
-            var defending_half := ball.global_position.z * (home_attack_sign if is_home_team else -home_attack_sign) < 0.0
+            var defending_half := ball_focus_position.z * (home_attack_sign if is_home_team else -home_attack_sign) < 0.0
             if defending_half:
                 var opponents: Array[Dictionary] = away_team if is_home_team else home_team
                 var marked_opponent: CharacterBody3D
@@ -1736,7 +1736,7 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
                     if opponent == bot or opponent.get_meta("keeper", false) or float(opponent.get_meta("fall_time", 0.0)) > 0.25:
                         continue
                     var distance_to_lane := opponent.global_position.distance_to(home)
-                    var distance_to_ball := opponent.global_position.distance_to(ball.global_position)
+                    var distance_to_ball := opponent.global_position.distance_to(ball_focus_position)
                     # Prefer nearby threats, but penalize an opponent already assigned
                     # to another defender so the back line spreads its coverage.
                     var score := distance_to_lane * 0.62 + distance_to_ball * 0.38
@@ -1757,13 +1757,13 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
                     elif player_role == "FW":
                         cover_distance = 1.45
                     var goal_cover := marked_opponent.global_position + goal_side * cover_distance
-                    var passing_lane_cover := ball.global_position.lerp(marked_opponent.global_position, 0.58)
+                    var passing_lane_cover := ball_focus_position.lerp(marked_opponent.global_position, 0.58)
                     target = goal_cover.lerp(passing_lane_cover, 0.38)
                     target.x = clampf(target.x, -8.5, 8.5)
                     target.z = clampf(target.z, -18.5, 18.5)
             else:
                 # When the ball is away, keep a compact shape and shift toward its side.
-                target = home + Vector3(0, 0, clampf(ball.global_position.z - home.z, -3.0, 3.0) * 0.25)
+                target = home + Vector3(0, 0, clampf(ball_focus_position.z - home.z, -3.0, 3.0) * 0.25)
 
         var bite_time := maxf(0.0, float(bot.get_meta("skill_bite_time", 0.0)) - delta)
         if bite_time > 0.0:
@@ -1774,7 +1774,7 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
             bot.set_meta("skill_bite_time", 0.0)
         var direction: Vector3 = target - bot.global_position
         direction.y = 0
-        var ai_sprinting := bot == closest and bot.global_position.distance_to(ball.global_position) > 5.5
+        var ai_sprinting := bot == closest and bot.global_position.distance_to(ball_focus_position) > 5.5
         var current_ai_velocity := Vector3(bot.velocity.x, 0.0, bot.velocity.z)
         if direction.length() > 0.8:
             direction = direction.normalized()
