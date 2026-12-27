@@ -1229,7 +1229,7 @@ func _run_contract() -> void:
     for foot_value in dribble_feet.values():
         if foot_value is Vector3:
             var candidate_foot: Vector3 = foot_value
-            var forward_foot_score := (candidate_foot - game.player.global_position).dot(Vector3(0.0, 0.0, -1.0))
+            var forward_foot_score: float = (candidate_foot - game.player.global_position).dot(Vector3(0.0, 0.0, -1.0))
             if forward_foot_score > best_forward_foot_score:
                 best_forward_foot_score = forward_foot_score
                 dribble_foot = candidate_foot
