@@ -20,12 +20,12 @@ Build a coordinated 3D football match for Android: players act as a team, mainta
 - [x] Momentum-aware interception arrival estimates.
 - [x] Predicted landing point for low airborne rebounds and second-ball contests.
 - [x] Distinct support lanes around the second-ball landing point.
-- [x] Role-specific attacking depth, support width, and defensive cover distance for DF/MF/FW families.
+- [x] Role-specific attacking depth, support width, and defensive cover distance for CB/FB/CM/ST plus DF/MF/FW compatibility families.
 - [x] Restrict AI tackle challenges to the assigned primary chaser.
 - [x] Automatic player selection with manual-switch priority.
 - [x] Visible control cursor follows the selected player.
 - [x] Goalkeeper catch-window decision helper with contact-time and gravity prediction.
-- [ ] Expand broad position families into more specific roles when the formation/roster supports them (CB, FB, CDM, CM, CAM, LW/RW, ST).
+- [ ] Expand the five-a-side role set with specialist CDM/CAM/LW/RW variants when the selected formation and roster support them.
 - [ ] Improve opponent marking, pressing triggers, defensive line stepping, and recovery runs across full-match scenarios.
 - [ ] Improve striker runs, decoy movement, overlapping support, and pass/shot choice under pressure.
 - [ ] Expand goalkeeper distribution choice and test catches, spills, rebounds, crosses, and one-on-ones in full match play.
