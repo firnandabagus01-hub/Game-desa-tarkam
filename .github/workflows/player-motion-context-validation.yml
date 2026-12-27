@@ -111,6 +111,13 @@ jobs:
           timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_keeper_throw_action.gd 2>&1 | tee /tmp/keeper-throw-action.log
           grep -F "KEEPER AUTHORED THROW ACTION AND RELEASE MARKER PASS" /tmp/keeper-throw-action.log
 
+      - name: Test keeper distribution holds ball until authored throw release marker
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_keeper_throw_release_sync.gd 2>&1 | tee /tmp/keeper-throw-release-sync.log
+          grep -F "KEEPER THROW BALL HOLD AND ANIMATION-SYNCHRONIZED RELEASE PASS" /tmp/keeper-throw-release-sync.log
+
       - name: Test goalkeeper save transitions into authored GetUp recovery
         shell: bash
         run: |
