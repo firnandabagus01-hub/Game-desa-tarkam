@@ -118,6 +118,11 @@ jobs:
       - name: Configure Godot Android export
         shell: bash
         run: |
+          # Keep the existing installed app and its local saves untouched:
+          # the visual-test APK is a side-by-side package with a distinct ID.
+          sed -i 's/package\/unique_name="com.palapa.tarkamsore"/package\/unique_name="com.palapa.tarkamsore.visualtest"/' export_presets.cfg
+          sed -i 's/package\/name="TARKAM SORE"/package\/name="TARKAM SORE Visual Test"/' export_presets.cfg
+          grep -E 'package/(unique_name|name)=' export_presets.cfg
           mkdir -p "$HOME/.config/godot" "$HOME/.android" build
           keytool -genkeypair -v \
             -keystore "$HOME/.android/debug.keystore" \
