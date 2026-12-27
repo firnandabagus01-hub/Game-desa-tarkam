@@ -31,6 +31,7 @@ var animation_driver: Node
 var opponents: Array[Node3D] = []
 
 const ANIMATION_DRIVER_SCRIPT := preload("res://scripts/tarkam/actors/animation_driver.gd")
+const SKILL_CONTACT_RADIUS := 2.0
 
 func configure(player: Node3D, ball_node: Node3D, animation: Node = null) -> void:
     actor = player
@@ -167,6 +168,10 @@ func _spawn_skill_effect(skill_id: String) -> void:
 
 func _apply_skill_ball_action(skill_id: String) -> void:
     if not is_instance_valid(actor) or not is_instance_valid(ball) or not ball is RigidBody3D:
+        return
+    # The ball can roll away during the skill wind-up. Never apply a remote
+    # impulse: the action is consumed, but contact only succeeds in reach.
+    if actor.global_position.distance_to(ball.global_position) > SKILL_CONTACT_RADIUS:
         return
     var body := actor as CharacterBody3D
     var ball_body := ball as RigidBody3D
