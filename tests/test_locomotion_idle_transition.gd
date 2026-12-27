@@ -58,7 +58,7 @@ func _run_test() -> void:
 
     visual.set_locomotion(2.0, "walk")
     if not _expect(animation_player.current_animation == "Walk",
-            "Leaving Idle must select the authored Walk clip."):
+            "Leaving Idle must select Walk; current=" + animation_player.current_animation + " tracked=" + visual.rigged_animation_name + " available=" + str(animation_player.get_animation_list())):
         return
     if not _expect(is_equal_approx(visual.rigged_locomotion_speed_target, 1.0),
             "Walk playback speed must return to its movement-relative target."):
