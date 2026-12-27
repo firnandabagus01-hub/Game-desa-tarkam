@@ -25,6 +25,19 @@ func _run_test() -> void:
             "Base KinemIQ Humanoid target rig must be ready."):
         return
 
+    if not _expect(visual._backward_locomotion_state("walk") == "walk_backwards",
+            "Straight reverse walking must use the straight backward walk state."):
+        return
+    if not _expect(visual._backward_locomotion_state("run") == "run_backwards",
+            "Reverse running must retain run cadence until a dedicated run clip is available."):
+        return
+    if not _expect(visual._backward_locomotion_state("sprint") == "run_backwards",
+            "Reverse sprinting must not be downgraded to a diagonal backward walk."):
+        return
+    if not _expect(visual._locomotion_candidates_for_state("run_backwards")[0] == "Run_Backwards",
+            "Dedicated straight backward run must remain first-choice when its GLB is installed.") :
+        return
+
     var original_parent := visual.rigged_skeleton.get_parent()
     var original_animation_name := visual.rigged_animation_name
     var cases := [
