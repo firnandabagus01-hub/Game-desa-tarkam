@@ -10,9 +10,11 @@ func _initialize() -> void:
     var animation_player := AnimationPlayer.new()
     visual.add_child(animation_player)
     var library := AnimationLibrary.new()
-    library.add_animation("Idle", Animation.new())
-    library.add_animation("Walk", Animation.new())
-    library.add_animation("Run", Animation.new())
+    for clip_name in ["Idle", "Walk", "Run"]:
+        var clip := Animation.new()
+        clip.length = 1.0
+        clip.loop_mode = Animation.LOOP_LINEAR
+        library.add_animation(clip_name, clip)
     animation_player.add_animation_library("", library)
 
     visual.rigged_model_active = true
