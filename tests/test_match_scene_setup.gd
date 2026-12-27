@@ -321,6 +321,7 @@ func _run_contract() -> void:
     var home_save: Dictionary = game.pending_ai_contacts[home_save_id]
     if int(home_save.get("action", -1)) not in [
         TarkamAnimationDriver.Motion.KEEPER_CATCH,
+        TarkamAnimationDriver.Motion.KEEPER_DIVE,
         TarkamAnimationDriver.Motion.KEEPER_PARRY_LEFT,
         TarkamAnimationDriver.Motion.KEEPER_PARRY_RIGHT
     ]:
@@ -355,6 +356,7 @@ func _run_contract() -> void:
     var away_save: Dictionary = game.pending_ai_contacts[away_save_id]
     if int(away_save.get("action", -1)) not in [
         TarkamAnimationDriver.Motion.KEEPER_CATCH,
+        TarkamAnimationDriver.Motion.KEEPER_DIVE,
         TarkamAnimationDriver.Motion.KEEPER_PARRY_LEFT,
         TarkamAnimationDriver.Motion.KEEPER_PARRY_RIGHT
     ]:
