@@ -84,6 +84,15 @@ jobs:
             exit 1
           fi
 
+      - name: Verify every configured player model is packaged and skinned
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script tests/test_player_visual_asset_manifest.gd 2>&1 | tee /tmp/godot-player-asset-manifest.log
+          if ! grep -F "PASS: every configured Android player model exists, imports and contains a skinned humanoid." /tmp/godot-player-asset-manifest.log; then
+            exit 1
+          fi
+
       - name: Run goalkeeper catch decision regression tests
         shell: bash
         run: |
