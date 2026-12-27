@@ -234,68 +234,32 @@ func _run_variants() -> void:
                 "Body variant %d retargeted run must keep head upright above hips and feet below hips." % body_variant):
             return
 
-        # Exercise the real SkeletonModifier3D foot-lock path on every imported
-        # youth rig, not only the standalone two-bone geometry helpers.
+        # Youth walk cycles must keep their authored knee and ankle poses.
+        # Procedural stance locking is deliberately disabled because it distorted
+        # short legs while the character root moved through the animation cycle.
         if not _expect(is_instance_valid(visual.lateral_pose_modifier),
-                "Body variant %d must install the post-retarget footwork modifier." % body_variant):
+                "Body variant %d must install the post-retarget movement modifier." % body_variant):
             return
         var left_foot_index := visual.rigged_skeleton.find_bone("LeftFoot")
         if not _expect(left_foot_index >= 0 and visual.rigged_skeleton.find_bone("LeftLowerLeg") >= 0,
-                "Body variant %d must expose the left leg chain required by foot planting." % body_variant):
+                "Body variant %d must expose the complete left leg chain." % body_variant):
             return
         visual.rigged_skeleton.force_update_all_bone_transforms()
         visual.lateral_pose_modifier.set_motion_context(0.0, 1.0, 0.25)
         visual.lateral_pose_modifier._process_modification()
         visual.rigged_skeleton.force_update_all_bone_transforms()
-        if not _expect(visual.lateral_pose_modifier.left_foot_locked,
-                "Body variant %d left stance foot must establish a world-space anchor." % body_variant):
+        if not _expect(not visual.lateral_pose_modifier.left_foot_locked and not visual.lateral_pose_modifier.right_foot_locked,
+                "Body variant %d must preserve the authored walk pose without procedural foot locking." % body_variant):
             return
-        var planted_anchor: Vector3 = visual.lateral_pose_modifier.left_foot_anchor_world
+        var authored_foot_before: Vector3 = visual.rigged_skeleton.get_bone_global_pose(left_foot_index).origin
         visual.rigged_animation_player.advance(0.12)
         visual.rigged_skeleton.force_update_all_bone_transforms()
-        visual.lateral_pose_modifier.set_motion_context(0.0, 1.0, 0.25)
+        visual.lateral_pose_modifier.set_motion_context(0.0, 1.0, 0.45)
         visual.lateral_pose_modifier._process_modification()
         visual.rigged_skeleton.force_update_all_bone_transforms()
-        var planted_foot_world := visual.rigged_skeleton.global_transform * visual.rigged_skeleton.get_bone_global_pose(left_foot_index).origin
-        if not _expect(planted_foot_world.distance_to(planted_anchor) < 0.045,
-                "Body variant %d left foot must remain near its stance anchor while the run pose advances." % body_variant):
-            return
-        # A stance anchor must follow its own character root. Keeping a fixed
-        # world-space anchor while the actor moves causes severe leg stretching.
-        var root_motion := Vector3(0.75, 0.0, -0.35)
-        visual.global_position += root_motion
-        visual.force_update_transform()
-        visual.rigged_skeleton.force_update_transform()
-        visual.rigged_skeleton.force_update_all_bone_transforms()
-        visual.lateral_pose_modifier.set_motion_context(0.0, 1.0, 0.25)
-        visual.lateral_pose_modifier._process_modification()
-        visual.rigged_skeleton.force_update_all_bone_transforms()
-        var moved_anchor: Vector3 = visual.lateral_pose_modifier.left_foot_anchor_world
-        var moved_foot_world := visual.rigged_skeleton.global_transform * visual.rigged_skeleton.get_bone_global_pose(left_foot_index).origin
-        if not _expect(moved_anchor.distance_to(planted_anchor + root_motion) < 0.045 and moved_foot_world.distance_to(moved_anchor) < 0.045,
-                "Body variant %d stance anchor must follow root translation without stretching the leg." % body_variant):
-            return
-        visual.global_position -= root_motion
-        visual.force_update_transform()
-        visual.rigged_skeleton.force_update_transform()
-        visual.rigged_skeleton.force_update_all_bone_transforms()
-        # Verify the alternating right-foot stance as well as the left.
-        visual.lateral_pose_modifier.set_motion_context(0.0, 1.0, 0.75)
-        visual.lateral_pose_modifier._process_modification()
-        visual.rigged_skeleton.force_update_all_bone_transforms()
-        if not _expect(visual.lateral_pose_modifier.right_foot_locked and not visual.lateral_pose_modifier.left_foot_locked,
-                "Body variant %d right stance must replace the left stance lock in the second gait half." % body_variant):
-            return
-        var right_planted_anchor: Vector3 = visual.lateral_pose_modifier.right_foot_anchor_world
-        visual.rigged_animation_player.advance(0.12)
-        visual.rigged_skeleton.force_update_all_bone_transforms()
-        visual.lateral_pose_modifier.set_motion_context(0.0, 1.0, 0.75)
-        visual.lateral_pose_modifier._process_modification()
-        visual.rigged_skeleton.force_update_all_bone_transforms()
-        var right_foot_index := visual.rigged_skeleton.find_bone("RightFoot")
-        var right_planted_world := visual.rigged_skeleton.global_transform * visual.rigged_skeleton.get_bone_global_pose(right_foot_index).origin
-        if not _expect(right_planted_world.distance_to(right_planted_anchor) < 0.045,
-                "Body variant %d right foot must remain near its stance anchor while the run pose advances." % body_variant):
+        var authored_foot_after: Vector3 = visual.rigged_skeleton.get_bone_global_pose(left_foot_index).origin
+        if not _expect(authored_foot_after.distance_to(authored_foot_before) > 0.005,
+                "Body variant %d authored leg animation must continue moving the foot without custom IK." % body_variant):
             return
 
         # Validate the stance lock under the strongest combined lateral-turn overlay.
