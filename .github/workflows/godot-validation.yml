@@ -93,6 +93,15 @@ jobs:
             exit 1
           fi
 
+      - name: Run AI interception ranking regression tests
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script tests/test_ai_intercept_selection.gd 2>&1 | tee /tmp/godot-ai-intercept-selection.log
+          if ! grep -F "PASS: AI interception ranking favors reachable teammates using momentum toward or away from the predicted ball landing point." /tmp/godot-ai-intercept-selection.log; then
+            exit 1
+          fi
+
       - name: Run team tactical role regression tests
         shell: bash
         run: |
