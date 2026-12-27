@@ -96,6 +96,7 @@ func _run_contract() -> void:
     # target while the manual-steering grace period is still active.
     var selected_before_grace := game.player
     var saved_grace := game.manual_steering_grace
+    var saved_axis := game.move_axis
     var saved_priority := game.manual_switch_priority
     var saved_cooldown := game.auto_switch_cooldown
     game.move_axis = Vector2.ZERO
@@ -109,6 +110,7 @@ func _run_contract() -> void:
         quit(1)
         return
     game.manual_steering_grace = saved_grace
+    game.move_axis = saved_axis
     game.manual_switch_priority = saved_priority
     game.auto_switch_cooldown = saved_cooldown
 
