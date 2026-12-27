@@ -1044,7 +1044,7 @@ func _apply_pending_player_tackle() -> void:
                 if foot_position.distance_to(ball.global_position) <= 0.48:
                     ball_was_touched = true
                     break
-    if ball_was_touched and is_instance_valid(ball):
+    if ball_was_touched and is_instance_valid(ball) and keeper_ball_carrier == null:
         var clear_direction: Vector3 = pending.get("clear_direction", Vector3(0.0, 0.0, -1.0))
         var sliding := bool(pending.get("sliding", false))
         ball.apply_central_impulse(clear_direction * (3.2 if sliding else 2.3) + Vector3.UP * 0.28)
