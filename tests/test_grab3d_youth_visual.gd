@@ -56,7 +56,37 @@ func _run_variants() -> void:
         if not _expect(second_head.skeleton == second_head.get_path_to(head_visual.rigged_skeleton),
                 "Quaternius source body %d switched head must remain attached to the live skeleton." % body_variant):
             return
-        print("QUATERNIUS AUTHORED HEAD PASS ", body_variant, ": ", first_head_path, " -> ", second_head_path)
+
+        # Changing roster skin/hair colors must refresh the existing head mesh
+        # even when the selected authored head path stays exactly the same.
+        head_visual.set_appearance(1, Color("#1650dc"), Color("#263445"), 3, 2, body_variant, 1)
+        await process_frame
+        var recolored_head := head_visual._find_head_mesh(head_visual.rigged_skeleton)
+        if not _expect(recolored_head != null and head_visual.current_head_variant_path == second_head_path,
+                "Quaternius source body %d appearance recolor must preserve the selected head mesh." % body_variant):
+            return
+        var found_skin_material := false
+        var found_hair_material := false
+        for surface in range(recolored_head.mesh.get_surface_count()):
+            var source_material := recolored_head.mesh.surface_get_material(surface) as StandardMaterial3D
+            if source_material == null:
+                continue
+            var material_name := str(source_material.resource_name).to_lower()
+            var override_material := recolored_head.get_surface_override_material(surface) as StandardMaterial3D
+            if material_name.contains("skin"):
+                found_skin_material = true
+                if not _expect(override_material != null and override_material.albedo_color.is_equal_approx(Color("#704832")),
+                        "Quaternius source body %d existing head skin material must refresh to the selected skin tone." % body_variant):
+                    return
+            elif material_name.contains("hair") or material_name.contains("eyebrow"):
+                found_hair_material = true
+                if not _expect(override_material != null and override_material.albedo_color.is_equal_approx(Color("#302018")),
+                        "Quaternius source body %d existing head hair material must refresh to the selected hair style." % body_variant):
+                    return
+        if not _expect(found_skin_material and found_hair_material,
+                "Quaternius source body %d authored head must expose skin and hair materials for recolor coverage." % body_variant):
+            return
+        print("QUATERNIUS AUTHORED HEAD PASS ", body_variant, ": ", first_head_path, " -> ", second_head_path, " / roster recolor")
         head_visual.queue_free()
         await process_frame
 
