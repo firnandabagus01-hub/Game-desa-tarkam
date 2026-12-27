@@ -105,7 +105,7 @@ jobs:
           timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_kinemiq_keeper_throw_clip.gd 2>&1 | tee /tmp/kinemiq-keeper-throw.log
           grep -F "KINEMIQ CC0 KEEPER THROW GLB SOURCE SKELETON AND ANIMATION PASS" /tmp/kinemiq-keeper-throw.log
 
-      - name: Test CC0 backward-left and backward-right humanoid retarget
+      - name: Test straight and diagonal backward humanoid retarget
         shell: bash
         run: |
           set -o pipefail
