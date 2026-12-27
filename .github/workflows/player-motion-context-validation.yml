@@ -104,6 +104,13 @@ jobs:
           timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_kinemiq_keeper_throw_clip.gd 2>&1 | tee /tmp/kinemiq-keeper-throw.log
           grep -F "KINEMIQ CC0 KEEPER THROW GLB SOURCE SKELETON AND ANIMATION PASS" /tmp/kinemiq-keeper-throw.log
 
+      - name: Test native KinemIQ keeper throw humanoid retarget on player body
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_kinemiq_keeper_throw_retarget.gd 2>&1 | tee /tmp/kinemiq-keeper-throw-retarget.log
+          grep -F "KINEMIQ KEEPER THROW NATIVE GLB HUMANOID RETARGET PASS" /tmp/kinemiq-keeper-throw-retarget.log
+
       - name: Test keeper throw action and synchronized release marker
         shell: bash
         run: |
