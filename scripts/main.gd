@@ -2119,6 +2119,7 @@ func _start_throw_in_delivery(taker: CharacterBody3D, awarded_home: bool) -> voi
     var desired_velocity := Vector3(inward_sign * 5.5, 4.0, attack_sign * 6.5)
     var impulse := (desired_velocity - ball.linear_velocity) * ball.mass
     var animation := taker.get_node_or_null("AnimationDriver") as TarkamAnimationDriver
+    restart_delivery_pending = true
     if awarded_home:
         pending_ball_impulse = impulse
         pending_ball_contact_time = 0.70
