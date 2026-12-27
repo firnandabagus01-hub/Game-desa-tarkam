@@ -118,7 +118,20 @@ func _run_variants() -> void:
         if not _expect(not base_spine.is_equal_approx(dribbling_spine),
                 "Body variant %d close-control movement must lean into the ball." % body_variant):
             return
-        visual.lateral_pose_modifier.set_motion_context(0.0, 0.0, 0.0, false, 0, false)
+        visual.rigged_skeleton.set_bone_pose_rotation(left_upper_arm, base_left_arm)
+        visual.rigged_skeleton.set_bone_pose_rotation(right_upper_arm, base_right_arm)
+        visual.rigged_skeleton.set_bone_pose_rotation(spine_index, base_spine)
+        visual.lateral_pose_modifier.set_motion_context(0.0, 1.0, 0.25, false, 0, false, 0.85)
+        visual.lateral_pose_modifier._process_modification()
+        var turning_spine := visual.rigged_skeleton.get_bone_pose_rotation(spine_index)
+        var turning_left_arm := visual.rigged_skeleton.get_bone_pose_rotation(left_upper_arm)
+        if not _expect(not base_spine.is_equal_approx(turning_spine),
+                "Body variant %d directional turning must counter-lean the torso." % body_variant):
+            return
+        if not _expect(not base_left_arm.is_equal_approx(turning_left_arm),
+                "Body variant %d directional turning must counter-swing the arms." % body_variant):
+            return
+        visual.lateral_pose_modifier.set_motion_context(0.0, 0.0, 0.0, false, 0, false, 0.0)
 
         var left_leg_index := visual.rigged_skeleton.find_bone("LeftUpperLeg")
         var pose_before := visual.rigged_skeleton.get_bone_global_pose(left_leg_index)
