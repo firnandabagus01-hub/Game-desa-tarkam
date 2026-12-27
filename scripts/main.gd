@@ -290,11 +290,14 @@ func make_ball():
     add_child(ball)
     ball.body_entered.connect(_on_ball_body_entered)
 
-    var visual = MeshInstance3D.new()
+    var visual := MeshInstance3D.new()
     visual.name = "BallVisual"
-    var sphere = SphereMesh.new()
-    sphere.radius = 0.12
-    sphere.height = 0.24
+    # A slightly enlarged visual shell keeps the regulation-size physics ball
+    # readable from the broadcast camera on small Android screens.
+    visual.position.y = 0.02
+    var sphere := SphereMesh.new()
+    sphere.radius = 0.14
+    sphere.height = 0.28
     visual.mesh = sphere
     var ball_visual_material := StandardMaterial3D.new()
     ball_visual_material.albedo_color = Color("#f7f4e9")
@@ -305,8 +308,28 @@ func make_ball():
     visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
     ball.add_child(visual)
 
-    var collision = CollisionShape3D.new()
-    var shape = SphereShape3D.new()
+    # High-contrast dark panels make the ball distinguishable from the dusty
+    # pitch even when it occupies only a few pixels at mobile camera distance.
+    var panel_material := StandardMaterial3D.new()
+    panel_material.albedo_color = Color("#202329")
+    panel_material.roughness = 0.82
+    panel_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    for panel_index in range(6):
+        var angle := TAU * float(panel_index) / 6.0
+        var panel := MeshInstance3D.new()
+        panel.name = "BallPanel_%02d" % panel_index
+        var panel_mesh := SphereMesh.new()
+        panel_mesh.radius = 0.026
+        panel_mesh.height = 0.018
+        panel.mesh = panel_mesh
+        panel.material_override = panel_material
+        var panel_direction := Vector3(cos(angle) * 0.55, 0.68, sin(angle) * 0.55).normalized()
+        panel.position = panel_direction * 0.134
+        panel.scale = Vector3(1.0, 0.55, 1.0)
+        visual.add_child(panel)
+
+    var collision := CollisionShape3D.new()
+    var shape := SphereShape3D.new()
     shape.radius = 0.12
     collision.shape = shape
     collision.name = "BallCollision"
@@ -1571,16 +1594,21 @@ func update_camera(delta: float = 0.016) -> void:
     # and made the joystick direction feel unrelated to the controlled player.
     var anchor_focus := player.global_position + Vector3(0.0, 0.85, 0.0)
     var focus_position := anchor_focus
+    var ball_framing_extra := 0.0
     if is_instance_valid(ball):
         var ball_focus := ball.global_position + Vector3(0.0, 0.25, 0.0)
         var predicted_ball := ball_focus + Vector3(ball.linear_velocity.x, 0.0, ball.linear_velocity.z) * 0.22
         predicted_ball.y = ball_focus.y
         var ball_offset := predicted_ball - anchor_focus
-        # Keep the selected player central and include a modest ball lead.
-        # Clamping avoids the view jumping away when a long pass is made.
-        if ball_offset.length() > 3.8:
-            ball_offset = ball_offset.normalized() * 3.8
-        focus_position = anchor_focus + ball_offset * 0.24
+        var horizontal_ball_distance := Vector2(ball_offset.x, ball_offset.z).length()
+        # Frame both the controlled player and the ball. The previous 24% ball
+        # bias left the ball outside the mobile viewport during kick-off and
+        # long runs, making it appear to be missing.
+        var ball_focus_weight := clampf(0.42 + horizontal_ball_distance * 0.012, 0.42, 0.55)
+        focus_position = anchor_focus.lerp(predicted_ball, ball_focus_weight)
+        # Widen smoothly only when the two gameplay subjects separate; preserve
+        # the player's manual zoom setting and avoid sudden camera jumps.
+        ball_framing_extra = clampf((horizontal_ball_distance - 3.0) * 0.20, 0.0, 3.0)
 
     # Contextual zoom keeps the player readable while tightening the view
     # during a controlled attack near goal. Defensive pressure widens it slightly.
@@ -1597,7 +1625,7 @@ func update_camera(delta: float = 0.016) -> void:
             context_zoom_target = 1.07
     var zoom_smooth := 1.0 - exp(-2.8 * maxf(delta, 0.0))
     camera_context_zoom = lerpf(camera_context_zoom, context_zoom_target, zoom_smooth)
-    var effective_camera_distance := camera_distance * camera_context_zoom
+    var effective_camera_distance := camera_distance * camera_context_zoom + ball_framing_extra
     var horizontal := cos(camera_pitch) * effective_camera_distance
     var offset := Vector3(sin(camera_yaw) * horizontal, sin(camera_pitch) * effective_camera_distance, cos(camera_yaw) * horizontal)
     var desired_position := focus_position + offset
