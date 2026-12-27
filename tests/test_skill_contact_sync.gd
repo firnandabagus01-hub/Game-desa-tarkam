@@ -81,7 +81,7 @@ func _run_test() -> void:
                 return
         elif skill_id == "power_shot":
             if not _expect(ball.linear_velocity.y > 2.0 and ball.linear_velocity.y < 4.0,
-                    "Power Shot must keep its controlled, low lift rather than becoming an aerial flick."):
+                    "Power Shot vertical speed %.3f m/s is outside its controlled low-lift range." % ball.linear_velocity.y):
                 return
         elif skill_id != "nutmeg":
             if not _expect(ball.linear_velocity.y < 1.0,
