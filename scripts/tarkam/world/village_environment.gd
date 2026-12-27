@@ -359,7 +359,7 @@ func _build_goals() -> void:
             _cylinder(self, "BambooGoalPost_%s_%d" % ["near" if side < 0.0 else "far", post_index],
                 0.105, 2.4, Vector3(x, 1.2, frame_z), materials["bamboo"])
             for joint_index in range(4):
-                var joint_y := [0.28, 0.92, 1.58, 2.22][joint_index]
+                var joint_y: float = [0.28, 0.92, 1.58, 2.22][joint_index]
                 _cylinder(self, "BambooNode_%s_%d_%d" % ["near" if side < 0.0 else "far", post_index, joint_index],
                     0.112, 0.055, Vector3(x, joint_y, frame_z), materials["bamboo_joint"])
         var crossbar := _cylinder(self, "BambooCrossbar_%s" % ["near" if side < 0.0 else "far"],
