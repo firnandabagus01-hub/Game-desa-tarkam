@@ -842,6 +842,9 @@ func _on_sprint_up():
     sprinting = pressure_mode
 
 func _on_shoot_charge_down() -> void:
+    if keeper_ball_carrier != null:
+        game_message = "KIPER SEDANG MENGUASAI BOLA"
+        return
     if pending_ball_contact_time > 0.0:
         game_message = "TUNGGU TENDANGAN SEBELUMNYA"
         return
@@ -1303,6 +1306,9 @@ func _resolve_pending_ai_contacts(delta: float) -> void:
 
 
 func _on_pass():
+    if keeper_ball_carrier != null:
+        game_message = "BOLA SEDANG DIPEGANG KIPER"
+        return
     if pending_ball_contact_time > 0.0:
         game_message = "TUNGGU TENDANGAN SEBELUMNYA"
         return
@@ -2330,7 +2336,7 @@ func _process(delta: float) -> void:
     update_camera(delta)
 
 func _try_player_header() -> void:
-    if header_cooldown > 0.0 or not is_instance_valid(player) or not is_instance_valid(ball):
+    if keeper_ball_carrier != null or header_cooldown > 0.0 or not is_instance_valid(player) or not is_instance_valid(ball):
         return
     if ball.global_position.y < 1.35 or ball.global_position.y > 2.75:
         return
