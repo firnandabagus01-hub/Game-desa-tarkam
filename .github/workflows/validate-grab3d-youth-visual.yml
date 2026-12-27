@@ -33,6 +33,9 @@ jobs:
           mkdir -p assets/_ci_grab3d_children
           declare -A slugs=(
             [teen-character-rigged.glb]="teen-character"
+            [teen-girl-rigged.glb]="teen-girl"
+            [hoodie-teen-rigged.glb]="hoodie-teen"
+            [child-rigged.glb]="child"
           )
           for file in "${!slugs[@]}"; do
             slug="${slugs[$file]}"
@@ -55,7 +58,7 @@ jobs:
           godot --headless --audio-driver Dummy --editor --path . --import --quit 2>&1 | tee "${RUNNER_TEMP}/grab3d-youth-import.log"
           if grep -E "SCRIPT ERROR:|ERROR: Failed to load script" "${RUNNER_TEMP}/grab3d-youth-import.log"; then exit 1; fi
 
-      - name: Validate representative 24-bone youth target and KinemIQ pose transfer
+      - name: Validate all four 24-bone youth targets and KinemIQ pose transfer
         run: |
           set -o pipefail
           timeout 120s godot --headless --audio-driver Dummy --path . --script tests/test_grab3d_youth_visual.gd 2>&1 | tee "${RUNNER_TEMP}/grab3d-youth-visual.log"
