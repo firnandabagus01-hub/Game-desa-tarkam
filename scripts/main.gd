@@ -13,6 +13,7 @@ const BALL_INTERCEPT_SCRIPT = preload("res://scripts/tarkam/gameplay/ball_interc
 const AI_INTERCEPT_SELECTION_SCRIPT = preload("res://scripts/tarkam/gameplay/ai_intercept_selection.gd")
 const SECOND_BALL_SUPPORT_SCRIPT = preload("res://scripts/tarkam/gameplay/second_ball_support.gd")
 const TEAM_TACTICAL_ROLES_SCRIPT = preload("res://scripts/tarkam/gameplay/team_tactical_roles.gd")
+const KEEPER_SAVE_DECISION_SCRIPT = preload("res://scripts/tarkam/gameplay/keeper_save_decision.gd")
 
 var player: CharacterBody3D
 var controlled_cursor: MeshInstance3D
@@ -2027,9 +2028,10 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
                 var clear_direction := Vector3(ball.global_position.x - bot.global_position.x, 0, team_attack_sign).normalized()
                 if clear_direction.length_squared() < 0.01:
                     clear_direction = Vector3(0, 0, team_attack_sign)
-                var save_motion := TarkamAnimationDriver.Motion.KEEPER_CATCH
+                var save_contact_time := 0.18
+                var save_motion := TarkamAnimationDriver.Motion.KEEPER_DIVE
                 if ball.global_position.y >= 1.35:
-                    # Resolve the incoming shot side in the keeper's local frame.
+                    # High shots are parried across the keeper's body, not caught.
                     var world_dive := Vector3(dive_side, 0.0, 0.0)
                     var local_dive_side := world_dive.dot(bot.global_transform.basis.x)
                     save_motion = (
@@ -2037,8 +2039,12 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
                         if local_dive_side >= 0.0
                         else TarkamAnimationDriver.Motion.KEEPER_PARRY_LEFT
                     )
+                    save_contact_time = 0.28
+                elif KEEPER_SAVE_DECISION_SCRIPT.can_secure_at_contact(
+                        ball.global_position, ball.linear_velocity, bot.global_position, save_contact_time
+                    ):
+                    save_motion = TarkamAnimationDriver.Motion.KEEPER_CATCH
                 var save_duration := 0.62 if save_motion == TarkamAnimationDriver.Motion.KEEPER_CATCH else 0.78
-                var save_contact_time := 0.18 if save_motion == TarkamAnimationDriver.Motion.KEEPER_CATCH else 0.28
                 var desired_ball_velocity := clear_direction * 7.0 + Vector3.UP * 1.8
                 var save_impulse := (desired_ball_velocity - ball.linear_velocity) * ball.mass
                 var keeper_animation := bot.get_node_or_null("AnimationDriver") as TarkamAnimationDriver
