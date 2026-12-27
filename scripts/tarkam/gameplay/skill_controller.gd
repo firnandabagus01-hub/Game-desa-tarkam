@@ -223,8 +223,10 @@ func _apply_skill_ball_action(skill_id: String) -> void:
             impulse = forward * 7.5 + Vector3.UP * 4.8
         "power_shot":
             impulse = forward * 10.0 + Vector3.UP * 1.35
-    ball_body.apply_central_impulse(impulse)
+    # Wake the rigid body before applying the impulse; Godot may discard
+    # impulses sent to a sleeping body.
     ball_body.sleeping = false
+    ball_body.apply_central_impulse(impulse)
 
 func _process(delta: float) -> void:
     if cooldown_time > 0.0:
