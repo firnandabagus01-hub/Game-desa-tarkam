@@ -244,6 +244,25 @@ func _run_variants() -> void:
         if not _expect(planted_foot_world.distance_to(planted_anchor) < 0.045,
                 "Body variant %d left foot must remain near its stance anchor while the run pose advances." % body_variant):
             return
+        # A stance anchor must follow its own character root. Keeping a fixed
+        # world-space anchor while the actor moves causes severe leg stretching.
+        var root_motion := Vector3(0.75, 0.0, -0.35)
+        visual.global_position += root_motion
+        visual.force_update_transform()
+        visual.rigged_skeleton.force_update_transform()
+        visual.rigged_skeleton.force_update_all_bone_transforms()
+        visual.lateral_pose_modifier.set_motion_context(0.0, 1.0, 0.25)
+        visual.lateral_pose_modifier._process_modification()
+        visual.rigged_skeleton.force_update_all_bone_transforms()
+        var moved_anchor: Vector3 = visual.lateral_pose_modifier.left_foot_anchor_world
+        var moved_foot_world := visual.rigged_skeleton.global_transform * visual.rigged_skeleton.get_bone_global_pose(left_foot_index).origin
+        if not _expect(moved_anchor.distance_to(planted_anchor + root_motion) < 0.045 and moved_foot_world.distance_to(moved_anchor) < 0.045,
+                "Body variant %d stance anchor must follow root translation without stretching the leg." % body_variant):
+            return
+        visual.global_position -= root_motion
+        visual.force_update_transform()
+        visual.rigged_skeleton.force_update_transform()
+        visual.rigged_skeleton.force_update_all_bone_transforms()
         # Verify the alternating right-foot stance as well as the left.
         visual.lateral_pose_modifier.set_motion_context(0.0, 1.0, 0.75)
         visual.lateral_pose_modifier._process_modification()
