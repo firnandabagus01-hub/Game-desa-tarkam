@@ -48,9 +48,6 @@ func _run_test() -> void:
     for bone_name in REQUIRED_SOURCE_BONES:
         if not _expect(skeleton.find_bone(bone_name) >= 0, "Missing source bone: " + bone_name):
             return
-    print("KEEPER THROW ANIMATION ROOT NODE: ", player.root_node)
-    print("KEEPER THROW PLAYER TO SCENE: ", player.get_path_to(scene))
-    print("KEEPER THROW PLAYER TO SKELETON: ", player.get_path_to(skeleton))
     var animations := player.get_animation_list()
     if not _expect(not animations.is_empty(), "Keeper throw GLB must contain an animation clip."):
         return
@@ -58,12 +55,10 @@ func _run_test() -> void:
     if not _expect(animation != null and animation.length >= 1.0 and animation.length <= 2.0,
             "Authored throw animation must retain its expected 1–2 second duration."):
         return
-    print("KEEPER THROW RAW TRACK COUNT: ", animation.get_track_count())
-    if not _expect(animation.get_track_count() > 0, "Authored throw clip must contain animation tracks."):
+    if not _expect(animation.get_track_count() >= 40,
+            "Native keeper throw must retain its full-body humanoid bone tracks."):
         return
-    for track_index in range(animation.get_track_count()):
-        print("KEEPER THROW SOURCE TRACK ", track_index, ": ", animation.track_get_path(track_index))
-    if not _expect(animation.get_track_count() >= 40, "Native keeper throw must retain its full-body humanoid bone tracks."):
-        return
+    print("KEEPER THROW GLB ROOT: ", scene.name, " / player root: ", player.root_node)
+    print("KEEPER THROW FULL-BODY TRACK COUNT: ", animation.get_track_count())
     print("KINEMIQ CC0 KEEPER THROW GLB SOURCE SKELETON AND ANIMATION PASS")
     quit(0)
