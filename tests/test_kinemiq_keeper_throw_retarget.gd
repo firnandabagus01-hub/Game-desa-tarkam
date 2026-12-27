@@ -59,9 +59,12 @@ func _run_test() -> void:
             not target_arm_before.is_equal_approx(visual.rigged_skeleton.get_bone_global_pose(target_arm_index)),
             "Retargeted right arm pose must change while the authored throw animation plays."):
         return
-    visual._restore_pack05_action_now()
+    await create_timer(1.15).timeout
     if not _expect(visual.rigged_skeleton.get_parent() == original_parent,
-            "Player skeleton must return to its original KinemIQ retarget parent after the throw clip."):
+            "Player skeleton must return to its original KinemIQ retarget parent after the throw clip completes."):
+        return
+    if not _expect(visual.pack05_source_scene == null,
+            "Temporary keeper throw source rig must be disposed after the authored clip ends."):
         return
     visual.queue_free()
     print("KINEMIQ KEEPER THROW NATIVE GLB HUMANOID RETARGET PASS")
