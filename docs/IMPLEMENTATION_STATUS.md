@@ -299,3 +299,10 @@ Previously passed PACK05, KinemIQ, Godot import/runtime, source-license, and joy
 - Regression test ditambahkan pada seluruh empat rig Grab3D untuk memastikan gaya ninja menghasilkan pose lengan simetris yang berbeda.
 - Sumber animasi dasar tambahan yang diprioritaskan: KinemIQ / Quaternius Universal Animation Library, CC0 1.0 (GLB/FBX; bebas komersial, tanpa atribusi wajib). Sumber run sprint: https://kinemiq.app/animations/run-sprint/. Pustaka 35 animasi: https://github.com/Kinemiq/free-game-animations.
 - Catatan: gaya ini adalah overlay prosedural; kualitas visual akhir dan orientasi sumbu tulang tetap perlu diperiksa pada perangkat Android. Tidak ada APK yang dibuat.
+
+
+## Expanded sprint personality set — 2026-12-27
+
+- Roster locomotion now cycles through six deterministic sprint personalities: balanced footballer, power runner, agile runner, ninja/Naruto-inspired, long-stride runner, and high-knee runner.
+- Long-stride emphasizes broader arm drive and hip extension; high-knee uses compact arm carriage and alternating thigh lift. All remain post-retarget pose overlays and do not modify gameplay velocity or root motion.
+- The four selected Grab3D youth rigs now test that ninja, long-stride, and high-knee arm poses are measurably distinct. CI is pending for this expansion; Android visual review is still required before final acceptance.
