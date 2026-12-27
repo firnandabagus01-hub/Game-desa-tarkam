@@ -1054,12 +1054,13 @@ func _run_contract() -> void:
         return
     var tackles_before := int(game.match_stats.get("tackles", 0))
     _tap_button("TEKEL", 66)
-    # Place the ball on the animated foot shortly before the authored 0.20 s marker.
-    await create_timer(0.16).timeout
+    # Align the ball immediately before the authored 0.20 s contact marker so
+    # the larger youth foot sweep is tested at the actual contact frame.
+    await create_timer(0.18).timeout
     var active_tackle_feet: Dictionary = tackle_visual.get_foot_contact_positions()
     var active_tackle_foot: Vector3 = active_tackle_feet.get("left", active_tackle_feet.values()[0])
     game.ball.global_position = active_tackle_foot + Vector3(0.0, 0.15, 0.0)
-    await create_timer(0.10).timeout
+    await create_timer(0.06).timeout
     if int(game.match_stats.get("tackles", 0)) != tackles_before + 1:
         push_error("TEST FAILED: TEKEL touch did not execute a tackle")
         game.free()
@@ -1071,7 +1072,12 @@ func _run_contract() -> void:
         quit(1)
         return
     if game.game_message != "TEKEL BERHASIL":
-        push_error("TEST FAILED: TEKEL did not register actual animated-foot ball contact")
+        var post_tackle_feet: Dictionary = tackle_visual.get_foot_contact_positions()
+        var nearest_tackle_foot_distance := INF
+        for foot_value in post_tackle_feet.values():
+            if foot_value is Vector3:
+                nearest_tackle_foot_distance = minf(nearest_tackle_foot_distance, (foot_value as Vector3).distance_to(game.ball.global_position))
+        push_error("TEST FAILED: TEKEL did not register actual animated-foot ball contact; message=%s nearest_foot=%.3f ball=%s" % [game.game_message, nearest_tackle_foot_distance, game.ball.global_position])
         game.free()
         quit(1)
         return
