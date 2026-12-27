@@ -78,6 +78,18 @@ func play_cue(cue: String) -> void:
     )
     effect_player.play()
 
+func restart_cue_name(kind: String) -> String:
+    match kind:
+        "TENDANGAN SUDUT": return "corner"
+        "TENDANGAN GAWANG": return "goal_kick"
+        "LEMPARAN KE DALAM": return "throw_in"
+    return ""
+
+func play_restart_cue(kind: String) -> void:
+    var cue := restart_cue_name(kind)
+    if not cue.is_empty():
+        play_cue(cue)
+
 func _cue_settings(cue: String) -> Dictionary:
     match cue:
         "whistle":
@@ -90,6 +102,12 @@ func _cue_settings(cue: String) -> Dictionary:
             return {"start_frequency": 480.0, "end_frequency": 920.0, "duration": 0.72, "volume": 0.24}
         "skill":
             return {"start_frequency": 620.0, "end_frequency": 880.0, "duration": 0.22, "volume": 0.16}
+        "corner":
+            return {"start_frequency": 920.0, "end_frequency": 1120.0, "duration": 0.34, "volume": 0.17}
+        "goal_kick":
+            return {"start_frequency": 740.0, "end_frequency": 610.0, "duration": 0.28, "volume": 0.15}
+        "throw_in":
+            return {"start_frequency": 520.0, "end_frequency": 690.0, "duration": 0.19, "volume": 0.13}
     return {}
 
 func _make_tone(start_frequency: float, end_frequency: float, duration: float, volume: float, noise_mix: float = 0.0) -> AudioStreamWAV:
