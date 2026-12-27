@@ -1912,22 +1912,25 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
             # Preserve each player's natural lane while shifting the support shape
             # toward the ball; stagger depth so runners do not form one flat line.
             var ball_side_shift := clampf(ball_focus_position.x * 0.22, -1.8, 1.8)
-            var support_lane := 0.0
             var role_depth_scale := TEAM_TACTICAL_ROLES_SCRIPT.attack_depth_scale(player_role)
             var role_lane_scale := TEAM_TACTICAL_ROLES_SCRIPT.attack_lane_scale(player_role)
-            if bool(ball_prediction.get("airborne", false)):
-                # Use distinct lanes only for aerial drops and their second ball.
-                var support_lane_offset := float(support_lane_offsets.get(bot.get_instance_id(), 0.0))
-                support_lane = clampf(home.x * role_lane_scale + support_lane_offset + ball_side_shift, -6.2, 6.2)
-            else:
-                # Preserve the established ground-possession support shape.
-                var lane_bias := signf(home.x) * 1.25
-                support_lane = clampf(home.x * role_lane_scale + lane_bias + ball_side_shift, -6.2, 6.2)
+            var aerial_lane_offset := float(support_lane_offsets.get(bot.get_instance_id(), 0.0)) if bool(ball_prediction.get("airborne", false)) else 0.0
+            # Keep the player's formation lane as the anchor. The previous
+            # ball-centred support target pulled every non-chaser into a narrow
+            # cluster around the carrier, even when their role was CB or FB.
+            var home_lane := home.x * maxf(role_lane_scale, 0.72)
+            var support_lane := clampf(home_lane + ball_side_shift * 0.32 + aerial_lane_offset, -8.8, 8.8)
             var role_depth := clampf((-home.z * attack_sign - 2.0) * 0.11, 0.0, 1.35)
-            var support_depth := (2.6 + role_depth + clampf(absf(home.x) * 0.10, 0.0, 0.65)) * role_depth_scale
-            # Base the support triangle on the landing point during aerial
-            # deliveries; this spreads runners around the expected second ball.
-            target = ball_focus_position + Vector3(support_lane, 0.0, attack_sign * support_depth)
+            var support_depth := (2.0 + role_depth + clampf(absf(home.x) * 0.08, 0.0, 0.5)) * role_depth_scale
+            # Move forward from the home slot by a role-specific amount rather
+            # than relocating the whole line beside the ball.
+            target = home + Vector3(
+                (support_lane - home.x) * 0.55,
+                0.0,
+                attack_sign * support_depth + clampf(ball_focus_position.z - home.z, -2.0, 2.0) * 0.16
+            )
+            # Strikers remain the primary depth runners and seek the open channel.
+            if player_role in ["ST", "FW", "CF", "LW", "RW"] and ball_focus_position.z * attack_sign > 5.0:
             if player_role in ["ST", "FW", "CF", "LW", "RW"] and ball_focus_position.z * attack_sign > 5.0:
                 var opposing_roster: Array[Dictionary] = away_team if is_home_team else home_team
                 var opponent_positions: Array[Vector3] = []
