@@ -87,6 +87,18 @@ func _run_variants() -> void:
         if not _expect(long_stride_left.angle_to(high_knee_left) > 0.08,
                 "Body variant %d high-knee sprint must differ from the long-stride arm pose." % body_variant):
             return
+        visual.lateral_pose_modifier.set_motion_context(0.0, 1.0, 0.25, true, 0, true)
+        visual.lateral_pose_modifier._process_modification()
+        var carrying_ball_left := visual.rigged_skeleton.get_bone_pose_rotation(left_upper_arm)
+        if not _expect(high_knee_left.angle_to(carrying_ball_left) > 0.08,
+                "Body variant %d sprinting with the ball must use a distinct close-control arm pose." % body_variant):
+            return
+        visual.lateral_pose_modifier.set_motion_context(0.0, 1.0, 0.25, false, 0, true)
+        visual.lateral_pose_modifier._process_modification()
+        var dribbling_spine := visual.rigged_skeleton.get_bone_pose_rotation(visual.rigged_skeleton.find_bone("Spine"))
+        if not _expect(dribbling_spine.angle_to(sprint_left_before) > 0.04,
+                "Body variant %d close-control movement must lean into the ball." % body_variant):
+            return
         visual.lateral_pose_modifier.set_motion_context(0.0, 0.0, 0.0, false, 0)
 
         var left_leg_index := visual.rigged_skeleton.find_bone("LeftUpperLeg")
