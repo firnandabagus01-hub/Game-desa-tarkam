@@ -94,6 +94,7 @@ const PACK05_ACTIONS := {
     "Walk_Backwards": "walk_backwards.glb",
     "Walk_Backwards_Left": "walk_backwards_left.glb",
     "Walk_Backwards_Right": "walk_backwards_right.glb",
+    "Run_Backwards": "run_backwards.glb",
     "Dribble_01": "01_Dribble_01_ue5.fbx",
     "Dribble_02": "02_Dribble_02_ue5.fbx"
 }
@@ -1336,7 +1337,8 @@ func _play_pack05_action(action_name: String, duration: float, loop_action := fa
             "Keeper_Parry_Right",
             "Walk_Backwards",
             "Walk_Backwards_Left",
-            "Walk_Backwards_Right"
+            "Walk_Backwards_Right",
+            "Run_Backwards"
         ]
         var source_path := (
             "res://assets/animations/kinemiq_cc0/" + str(PACK05_ACTIONS[action_name])
