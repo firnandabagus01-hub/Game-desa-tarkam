@@ -247,8 +247,29 @@ func _run_contract() -> void:
         game.free()
         quit(1)
         return
+    # Keeper contact is intentionally synchronized to the authored animation marker.
+    # Assert the save was queued, then deliver that marker rather than expecting an
+    # immediate ball impulse before the catch/dive reaches its contact frame.
+    var home_save_id := home_keeper.get_instance_id()
+    if not game.pending_ai_contacts.has(home_save_id):
+        push_error("TEST FAILED: home goalkeeper did not queue a save contact")
+        game.free()
+        quit(1)
+        return
+    var home_save: Dictionary = game.pending_ai_contacts[home_save_id]
+    if int(home_save.get("action", -1)) not in [
+        TarkamAnimationDriver.Motion.KEEPER_CATCH,
+        TarkamAnimationDriver.Motion.KEEPER_PARRY_LEFT,
+        TarkamAnimationDriver.Motion.KEEPER_PARRY_RIGHT
+    ]:
+        push_error("TEST FAILED: home goalkeeper queued an invalid save animation")
+        game.free()
+        quit(1)
+        return
+    game._on_animation_action_contact(int(home_save["action"]), home_keeper)
+    game._apply_pending_ai_contact(home_save_id, game.pending_ai_contacts[home_save_id])
     if game.ball.linear_velocity.z > -5.0 or not game.ball_last_touch_home:
-        push_error("TEST FAILED: home goalkeeper did not clear a shot toward its goal")
+        push_error("TEST FAILED: home goalkeeper did not clear a shot toward its goal at the save contact marker")
         game.free()
         quit(1)
         return
