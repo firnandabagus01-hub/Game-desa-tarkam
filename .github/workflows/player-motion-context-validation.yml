@@ -83,6 +83,13 @@ jobs:
           timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_kinemiq_idle_pose.gd 2>&1 | tee /tmp/kinemiq-idle-pose.log
           grep -F "KINEMIQ SKELETAL IDLE POSE PASS" /tmp/kinemiq-idle-pose.log
 
+      - name: Test two-bone foot planting IK geometry
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --audio-driver Dummy --path . --script tests/test_foot_plant_ik.gd 2>&1 | tee /tmp/foot-plant-ik.log
+          grep -F "TWO BONE FOOT IK GEOMETRY PASS" /tmp/foot-plant-ik.log
+
       - name: Test mirrored lateral footwork poses
         shell: bash
         run: |
