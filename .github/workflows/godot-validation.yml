@@ -23,6 +23,7 @@ on:
       - "**/*.gd"
       - "**/*.tscn"
       - ".github/workflows/godot-validation.yml"
+      - "tools/**"
   workflow_dispatch:
 
 jobs:
