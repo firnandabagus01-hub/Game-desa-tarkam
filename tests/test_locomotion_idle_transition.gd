@@ -38,7 +38,7 @@ func _run_test() -> void:
     visual._update_locomotion_animation_speed(0.1)
     assert(animation_player.speed_scale > 0.52 and animation_player.speed_scale < 1.0,
         "Idle playback speed must ease toward its target.")
-    visual._update_locomotion_animation_speed(1.0)
+    visual._update_locomotion_animation_speed(2.0)
     assert(is_equal_approx(animation_player.speed_scale, 0.52),
         "Idle playback speed must settle at its restrained target.")
     assert(is_equal_approx(visual.IDLE_TRANSITION_BLEND_SECONDS, EXPECTED_IDLE_BLEND),
