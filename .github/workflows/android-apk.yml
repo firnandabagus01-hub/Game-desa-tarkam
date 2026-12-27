@@ -1,3 +1,4 @@
+# Opt-in ARM64 debug visual-test export only; this workflow never creates a release APK.
 name: TARKAM SORE Android APK
 
 # APK export is deliberately manual-only. Keep implementation pushes focused on
