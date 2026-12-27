@@ -306,3 +306,10 @@ Previously passed PACK05, KinemIQ, Godot import/runtime, source-license, and joy
 - Roster locomotion now cycles through six deterministic sprint personalities: balanced footballer, power runner, agile runner, ninja/Naruto-inspired, long-stride runner, and high-knee runner.
 - Long-stride emphasizes broader arm drive and hip extension; high-knee uses compact arm carriage and alternating thigh lift. All remain post-retarget pose overlays and do not modify gameplay velocity or root motion.
 - The four selected Grab3D youth rigs now test that ninja, long-stride, and high-knee arm poses are measurably distinct. CI is pending for this expansion; Android visual review is still required before final acceptance.
+
+
+## Close-control locomotion overlay — 2026-12-27
+
+- The existing possession flag now reaches the post-retarget skeleton modifier. Players carrying the ball use a restrained forward focus, compact arm carriage, and alternating arm movement during locomotion; the same overlay applies while sprinting with the ball.
+- The overlay changes skeletal pose only. It does not alter ball position, player velocity, dribble force, or physics contact timing.
+- Grab3D youth visual regression now checks distinct close-control sprint and dribble poses across the four imported body variants. CI is pending; device visual review remains required.
