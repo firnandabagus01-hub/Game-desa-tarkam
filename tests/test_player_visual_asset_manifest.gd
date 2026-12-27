@@ -138,15 +138,24 @@ func _run() -> void:
         if not is_instance_valid(visual.rigged_animation_player):
             failures.append("Runtime KinemIQ animation player is missing for variant " + str(variant))
 
-        var head = visual._find_head_mesh(visual.rigged_skeleton) if is_instance_valid(visual.rigged_skeleton) else null
-        if head == null or head.mesh == null or head.skin == null or not head.visible:
-            failures.append("Runtime player head mesh is missing, unskinned or hidden for variant " + str(variant))
+        var head_visible := false
+        if not visual.rigged_grab3d_body:
+            var head = visual._find_head_mesh(visual.rigged_skeleton) if is_instance_valid(visual.rigged_skeleton) else null
+            head_visible = head != null and head.mesh != null and head.skin != null and head.visible
+            if not head_visible:
+                failures.append("Runtime Quaternius player head mesh is missing, unskinned or hidden for variant " + str(variant))
+        else:
+            # Youth and man-slim models retain their authored, integrated head;
+            # they intentionally do not use Quaternius modular head swaps.
+            head_visible = visible_skinned_meshes > 0
+            if not head_visible:
+                failures.append("Runtime authored youth/full-body model has no visible skinned head/body geometry for variant " + str(variant))
 
         print("PLAYER RUNTIME VARIANT ", variant,
             ": visible_skinned_meshes=", visible_skinned_meshes,
             " bound_meshes=", correctly_bound_meshes,
             " skeleton_bones=", visual.rigged_skeleton.get_bone_count() if is_instance_valid(visual.rigged_skeleton) else 0,
-            " head_visible=", head != null and head.visible)
+            " head_or_full_body_visible=", head_visible)
 
         visual.queue_free()
         await process_frame
