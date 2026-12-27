@@ -107,6 +107,12 @@ func _process(delta: float):
                 motion = Motion.RECOVER
                 action_time = 0.0
                 action_duration = 0.34
+            elif motion in [Motion.KEEPER_CATCH, Motion.KEEPER_DIVE]:
+                # A save is a two-part action: complete the authored save first,
+                # then play the existing GetUp recovery clip before locomotion resumes.
+                motion = Motion.RECOVER
+                action_time = 0.0
+                action_duration = 0.48
             else:
                 motion = Motion.IDLE
     var target_blend = 0.0 if motion == Motion.IDLE else 1.0
