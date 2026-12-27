@@ -320,3 +320,11 @@ Previously passed PACK05, KinemIQ, Godot import/runtime, source-license, and joy
 
 - Regression Grab3D kini menguji anchor telapak kaki kiri ketika overlay sprint, gerak menyamping, dan belokan aktif bersamaan. Setelah klip maju berjalan, telapak harus tetap berada dalam toleransi 4,5 cm dari anchor dunia pada keempat rig youth yang dipilih.
 - Pemeriksaan ini memvalidasi kestabilan geometri solver di bawah overlay arah; belum membuktikan kualitas visual, permukaan lapangan tidak rata, atau performa pada Android.
+
+
+## Aerial second-ball defensive coverage — 2026-12-27
+
+- AI defending teams now use the same predicted aerial landing focus as the first chaser when selecting opponent threats, shaping passing-lane cover, and shifting their compact defensive block.
+- Attacking support lanes and sprint-distance decisions also use the landing focus, keeping team movement coherent while the ball is airborne; grounded-ball behavior continues to use the ball's current position.
+- This is a tactical target adjustment only: it does not invent or trigger an unverified heading animation, nor does it alter ball physics or player movement speed.
+- GitHub Actions validation is running for the change. Headless regression does not replace Android visual review of crowding, contest spacing, or actual match feel.
