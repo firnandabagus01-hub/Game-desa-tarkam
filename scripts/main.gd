@@ -1133,6 +1133,7 @@ func _queue_player_tackle_contact(
         "sliding": sliding,
         "time_left": contact_time + 0.08,
         "marker_fired": false,
+        "nearest_foot_distance": INF,
     }
     if is_instance_valid(player_animation):
         player_animation.play_action(TarkamAnimationDriver.Motion.TACKLE, action_duration, contact_time)
@@ -1157,16 +1158,15 @@ func _apply_pending_player_tackle() -> void:
         if opponent_animation != null and opponent_animation.has_method("play_action"):
             opponent_animation.play_action(TarkamAnimationDriver.Motion.FALL, fall_duration)
 
-    var ball_was_touched := false
+    var nearest_foot_distance := float(pending.get("nearest_foot_distance", INF))
     var body_visual := tackle_actor.get_node_or_null("BodyVisual") as TarkamPlayerVisual if is_instance_valid(tackle_actor) else null
     if body_visual != null and body_visual.has_method("get_foot_contact_positions") and is_instance_valid(ball):
         var foot_contacts: Dictionary = body_visual.get_foot_contact_positions()
         for foot_value in foot_contacts.values():
             if foot_value is Vector3:
                 var foot_position: Vector3 = foot_value
-                if foot_position.distance_to(ball.global_position) <= 0.48:
-                    ball_was_touched = true
-                    break
+                nearest_foot_distance = minf(nearest_foot_distance, foot_position.distance_to(ball.global_position))
+    var ball_was_touched := nearest_foot_distance <= 0.48
     if ball_was_touched and is_instance_valid(ball) and keeper_ball_carrier == null:
         var clear_direction: Vector3 = pending.get("clear_direction", Vector3(0.0, 0.0, -1.0))
         var sliding := bool(pending.get("sliding", false))
@@ -1181,6 +1181,18 @@ func _apply_pending_player_tackle() -> void:
 func _resolve_pending_player_tackle(delta: float) -> void:
     if pending_player_tackle.is_empty():
         return
+    # Track the closest animated-foot pass throughout the tackle, not only at
+    # the exact marker frame. The ball may roll away after the foot has touched it.
+    var tackle_actor := pending_player_tackle.get("actor") as CharacterBody3D
+    var body_visual := tackle_actor.get_node_or_null("BodyVisual") as TarkamPlayerVisual if is_instance_valid(tackle_actor) else null
+    if body_visual != null and body_visual.has_method("get_foot_contact_positions") and is_instance_valid(ball):
+        var foot_contacts: Dictionary = body_visual.get_foot_contact_positions()
+        var nearest_foot_distance := float(pending_player_tackle.get("nearest_foot_distance", INF))
+        for foot_value in foot_contacts.values():
+            if foot_value is Vector3:
+                var foot_position: Vector3 = foot_value
+                nearest_foot_distance = minf(nearest_foot_distance, foot_position.distance_to(ball.global_position))
+        pending_player_tackle["nearest_foot_distance"] = nearest_foot_distance
     if bool(pending_player_tackle.get("marker_fired", false)):
         _apply_pending_player_tackle()
         return
