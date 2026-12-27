@@ -1281,7 +1281,7 @@ func _release_keeper_ball() -> void:
     ball.angular_velocity = Vector3.ZERO
     ball.apply_central_impulse(direction * 7.8 + Vector3.UP * 2.2)
     ball.sleeping = false
-    ball_last_touch_home = carrier_is_home
+    # Catch ownership already records the defending team's last touch; keep it through distribution.
     var animation := carrier.get_node_or_null("AnimationDriver") as TarkamAnimationDriver
     if animation != null:
         animation.play_action(TarkamAnimationDriver.Motion.PASS, 0.58, 0.16)
