@@ -57,6 +57,12 @@ func _initialize() -> void:
     visual.set_movement_context(Vector3(-3.5, 0.0, 0.0), Vector3(0.0, 0.0, -1.0), true, true)
     assert(visual.movement_lateral < -0.9, "Leftward movement must select the mirrored left-footwork pose.")
     assert(visual.movement_sprinting and visual.movement_has_ball, "Visual must retain sprint-dribble state.")
+    visual.set_movement_context(Vector3(0.0, 0.0, 3.5), Vector3(0.0, 0.0, -1.0), false, false)
+    assert(visual.movement_backward, "Movement opposite the facing direction must be identified as backward locomotion.")
+    var backward_walk_candidates := visual._locomotion_candidates_for_state("walk_backwards")
+    assert(backward_walk_candidates[0] == "Walk_Backwards" and backward_walk_candidates[backward_walk_candidates.size() - 1] == "Walk", "Backward walking must prefer a dedicated authored clip and only then fall back to the existing walk clip.")
+    var backward_run_candidates := visual._locomotion_candidates_for_state("run_backwards")
+    assert(backward_run_candidates[0] == "Run_Backwards" and backward_run_candidates[backward_run_candidates.size() - 1] == "Run", "Backward running must prefer a dedicated authored clip and only then fall back to the existing run clip.")
 
     driver.motion = ANIMATION_DRIVER.Motion.IDLE
     driver.set_motion_from_speed(1.95, false, false)
