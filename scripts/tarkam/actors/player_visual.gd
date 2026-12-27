@@ -1317,7 +1317,8 @@ func _play_pack05_action(action_name: String, duration: float, loop_action := fa
         if pack05_source_scene == null:
             push_warning("TARKAM SORE: scene sumber animasi gagal dimuat: " + source_path)
             return false
-        pack05_source_scene.name = "KeeperThrowAnimationSource" if is_kinemiq_throw else "SoccerMocapPack05ActionSource"
+        if not is_kinemiq_throw:
+            pack05_source_scene.name = "SoccerMocapPack05ActionSource"
         add_child(pack05_source_scene)
         pack05_source_skeleton = _find_skeleton(pack05_source_scene)
         pack05_source_player = _find_animation_player(pack05_source_scene)
