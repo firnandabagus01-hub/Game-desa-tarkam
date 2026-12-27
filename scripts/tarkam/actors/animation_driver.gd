@@ -125,10 +125,13 @@ func _process(delta: float):
         var actor := get_parent() as CharacterBody3D
         if actor != null and visual.has_method("set_movement_context"):
             var horizontal_velocity := Vector3(actor.velocity.x, 0.0, actor.velocity.z)
+            var facing_direction := -actor.transform.basis.z
+            if actor.is_inside_tree():
+                facing_direction = -actor.global_transform.basis.z
             visual.call(
                 "set_movement_context",
                 horizontal_velocity,
-                -actor.global_transform.basis.z,
+                facing_direction,
                 movement_sprinting,
                 movement_has_ball
             )
