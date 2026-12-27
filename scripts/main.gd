@@ -1931,7 +1931,6 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
             )
             # Strikers remain the primary depth runners and seek the open channel.
             if player_role in ["ST", "FW", "CF", "LW", "RW"] and ball_focus_position.z * attack_sign > 5.0:
-            if player_role in ["ST", "FW", "CF", "LW", "RW"] and ball_focus_position.z * attack_sign > 5.0:
                 var opposing_roster: Array[Dictionary] = away_team if is_home_team else home_team
                 var opponent_positions: Array[Vector3] = []
                 var last_defender_progress := 0.0
