@@ -89,3 +89,10 @@ jobs:
           set -o pipefail
           timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_lateral_footwork_pose.gd 2>&1 | tee /tmp/lateral-footwork-pose.log
           grep -F "LATERAL FOOTWORK POSE PASS" /tmp/lateral-footwork-pose.log
+
+      - name: Test goalkeeper save transitions into authored GetUp recovery
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_keeper_recovery_transition.gd 2>&1 | tee /tmp/keeper-recovery-transition.log
+          grep -F "KEEPER SAVE RECOVERY TRANSITION PASS" /tmp/keeper-recovery-transition.log
