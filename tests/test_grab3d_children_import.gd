@@ -80,7 +80,7 @@ func _run() -> void:
             for clip_name in player.get_animation_list():
                 var animation: Animation = player.get_animation(clip_name)
                 clips.append({
-                    "player": str(player.get_path()),
+                    "player": str(player.name),
                     "name": str(clip_name),
                     "duration": animation.length if animation != null else 0.0,
                     "track_count": animation.get_track_count() if animation != null else 0
