@@ -143,11 +143,11 @@ func _run_variants() -> void:
         visual.lateral_pose_modifier._process_modification()
         var ninja_left_arm := visual.rigged_skeleton.get_bone_pose_rotation(left_upper_arm)
         var ninja_right_arm := visual.rigged_skeleton.get_bone_pose_rotation(right_upper_arm)
-        if not _expect(base_left_arm.angle_to(ninja_left_arm) > 0.20,
-                "Body variant %d Naruto-inspired sprint must sweep the left arm back." % body_variant):
+        if not _expect(base_left_arm.angle_to(ninja_left_arm) > 0.12 and base_left_arm.angle_to(ninja_left_arm) < 0.60,
+                "Body variant %d sprint arm swing must remain natural and within a safe rotation range." % body_variant):
             return
-        if not _expect(base_right_arm.angle_to(ninja_right_arm) > 0.20,
-                "Body variant %d Naruto-inspired sprint must sweep the right arm back." % body_variant):
+        if not _expect(base_right_arm.angle_to(ninja_right_arm) > 0.12 and base_right_arm.angle_to(ninja_right_arm) < 0.60,
+                "Body variant %d opposite arm swing must remain natural and within a safe rotation range." % body_variant):
             return
 
         visual.rigged_skeleton.set_bone_pose_rotation(left_upper_arm, base_left_arm)
@@ -286,13 +286,19 @@ func _run_variants() -> void:
         visual.lateral_pose_modifier.set_motion_context(0.85, 1.0, 0.25, true, 0, false, 0.8)
         visual.lateral_pose_modifier._process_modification()
         visual.rigged_skeleton.force_update_all_bone_transforms()
+        if not _expect(not visual.lateral_pose_modifier.left_foot_locked and not visual.lateral_pose_modifier.right_foot_locked,
+                "Body variant %d sprint must release stance IK so the authored run legs cannot be pulled into a curved pose." % body_variant):
+            return
+        visual.lateral_pose_modifier.set_motion_context(0.85, 1.0, 0.25, false, 0, false, 0.8)
+        visual.lateral_pose_modifier._process_modification()
+        visual.rigged_skeleton.force_update_all_bone_transforms()
         if not _expect(visual.lateral_pose_modifier.left_foot_locked,
-                "Body variant %d turning/strafe overlay must retain the left stance lock." % body_variant):
+                "Body variant %d walking turn/strafe overlay must retain the left stance lock." % body_variant):
             return
         var turn_stance_anchor: Vector3 = visual.lateral_pose_modifier.left_foot_anchor_world
         visual.rigged_animation_player.advance(0.12)
         visual.rigged_skeleton.force_update_all_bone_transforms()
-        visual.lateral_pose_modifier.set_motion_context(0.85, 1.0, 0.25, true, 0, false, 0.8)
+        visual.lateral_pose_modifier.set_motion_context(0.85, 1.0, 0.25, false, 0, false, 0.8)
         visual.lateral_pose_modifier._process_modification()
         visual.rigged_skeleton.force_update_all_bone_transforms()
         var turn_stance_world := visual.rigged_skeleton.global_transform * visual.rigged_skeleton.get_bone_global_pose(left_foot_index).origin
