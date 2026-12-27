@@ -128,13 +128,12 @@ const RIGGED_BODY_FILES := [
     # Quaternius full-body models are checked into the repository.
     "res://assets/characters/quaternius/base/beach_character.glb",
     "res://assets/characters/quaternius/base/animated_woman.glb",
-    # Approved CC0 youth bodies are staged by CI/Android export and by
-    # tools/stage-youth-models.sh for local Termux/Godot projects. A missing
-    # youth asset is an explicit setup error; it must never become an adult model.
-    "res://assets/_ci_grab3d_children/teen-character-rigged.glb",
-    "res://assets/_ci_grab3d_children/teen-girl-rigged.glb",
-    "res://assets/_ci_grab3d_children/hoodie-teen-rigged.glb",
-    "res://assets/_ci_grab3d_children/child-rigged.glb"
+    # Approved CC0 youth bodies live in the project asset tree so local Godot
+    # projects and offline Android exports resolve the same files as CI.
+    "res://assets/characters/youth/teen-character-rigged.glb",
+    "res://assets/characters/youth/teen-girl-rigged.glb",
+    "res://assets/characters/youth/hoodie-teen-rigged.glb",
+    "res://assets/characters/youth/child-rigged.glb"
 ]
 const FALLBACK_BODY_FILE := "res://assets/characters/base_bodies/man-slim.glb"
 const QUATERNIUS_HEAD_VARIANTS := [
@@ -449,8 +448,8 @@ func _load_rigged_body() -> bool:
         # A missing child/teen model must never silently turn a village youth
         # player into an adult man-slim fallback. CI and Android exports stage
         # these approved CC0 models; local editor copies must stage them too.
-        if requested_model_path.contains("/_ci_grab3d_children/"):
-            push_error("TARKAM SORE: model anak/remaja belum tersedia di assets/_ci_grab3d_children: " + requested_model_path)
+        if requested_model_path.contains("/characters/youth/"):
+            push_error("TARKAM SORE: model anak/remaja belum tersedia di assets/characters/youth. Jalankan tools/stage-youth-models.sh: " + requested_model_path)
             return false
         # Keep the checked-in full-body CC0 fallback only for legacy adult variants.
         push_warning("TARKAM SORE: model roster gagal dimuat; memakai full-body man-slim fallback: " + model_path)
@@ -464,7 +463,7 @@ func _load_rigged_body() -> bool:
     rigged_body.name = "RiggedHumanoid"
     rigged_body.set_meta("source_path", model_path)
     rigged_body.set_meta("requested_source_path", requested_model_path)
-    rigged_grab3d_body = model_path.contains("/_ci_grab3d_children/") or model_path == FALLBACK_BODY_FILE
+    rigged_grab3d_body = model_path.contains("/characters/youth/") or model_path == FALLBACK_BODY_FILE
     if rigged_grab3d_body:
         age_scale = 1.0
         scale = Vector3.ONE
