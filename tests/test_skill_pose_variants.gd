@@ -46,6 +46,7 @@ func _run_test() -> void:
     var signatures: Array[PackedFloat32Array] = []
     var driver: TarkamAnimationDriver = DRIVER_SCRIPT.new()
     root.add_child(driver)
+    driver.set_process(false) # Advance the action clock only through explicit test deltas.
     driver.set_visual(visual)
     driver.play_skill("unknown_skill", 0.5)
     if not _expect(driver.motion == DRIVER_SCRIPT.Motion.IDLE and driver.action_contact_time == -1.0,
@@ -83,13 +84,11 @@ func _run_test() -> void:
         # finish. The visual must keep its selected variant and normalized
         # progress before returning to the normal locomotion state.
         driver._process(0.11)
-        await process_frame
         if not _expect(visual.action_pose_id == 8 and visual.skill_variant == variant
                 and visual.action_blend > 0.68 and visual.action_blend < 0.76,
                 "Skill %s must advance to its follow-through phase." % SKILL_IDS[variant]):
             return
         driver._process(0.15)
-        await process_frame
         if not _expect(visual.action_pose_id == -1,
                 "Skill %s must release its action pose after completion." % SKILL_IDS[variant]):
             return
