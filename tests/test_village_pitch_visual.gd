@@ -1,0 +1,75 @@
+extends SceneTree
+
+const ENVIRONMENT_SCRIPT = preload("res://scripts/tarkam/world/village_environment.gd")
+var failures: Array[String] = []
+
+func _initialize() -> void:
+    call_deferred("_run")
+
+func _run() -> void:
+    var environment = ENVIRONMENT_SCRIPT.new()
+    environment.build_on_ready = false
+    environment.include_spectators = false
+    environment.include_village_props = false
+    root.add_child(environment)
+    environment.build_environment()
+    await process_frame
+
+    var pitch := environment.get_node_or_null("PackedEarthPitch") as MeshInstance3D
+    if pitch == null or pitch.mesh == null:
+        failures.append("Playable packed-earth pitch mesh is missing.")
+    else:
+        var material := pitch.material_override as StandardMaterial3D
+        if material == null or material.albedo_texture == null:
+            failures.append("Playable pitch does not have its authored earth texture.")
+        else:
+            var texture_image := (material.albedo_texture as Texture2D).get_image()
+            if texture_image == null or texture_image.is_empty():
+                failures.append("Playable pitch earth texture cannot be read.")
+            else:
+                var sample := texture_image.get_pixel(texture_image.get_width() / 2, texture_image.get_height() / 2)
+                if not (sample.r > sample.g and sample.g > sample.b):
+                    failures.append("Playable pitch texture is not earth-brown; possible green-grass regression.")
+                print("PITCH TEXTURE SAMPLE: ", sample)
+
+    var village_ground := environment.get_node_or_null("VillageGround") as MeshInstance3D
+    if village_ground == null:
+        failures.append("Village ground base is missing.")
+    else:
+        var ground_material := village_ground.material_override as StandardMaterial3D
+        if ground_material == null:
+            failures.append("Village ground material is missing.")
+        else:
+            var ground_color := ground_material.albedo_color
+            if not (ground_color.r > ground_color.g and ground_color.g > ground_color.b):
+                failures.append("Village ground base is no longer a brown earth/sand color.")
+
+    # The four green slabs must remain outside the 24 x 42 m playable pitch.
+    var grass_names := ["GrassAreaWest", "GrassAreaEast", "GrassAreaNorth", "GrassAreaSouth"]
+    for grass_name in grass_names:
+        var grass := environment.get_node_or_null(grass_name) as MeshInstance3D
+        if grass == null or not (grass.mesh is BoxMesh):
+            failures.append("Surrounding grass slab is missing or malformed: " + grass_name)
+            continue
+        var size: Vector3 = (grass.mesh as BoxMesh).size
+        var center := grass.position
+        var overlaps_pitch := (
+            center.x + size.x * 0.5 > -12.0
+            and center.x - size.x * 0.5 < 12.0
+            and center.z + size.z * 0.5 > -21.0
+            and center.z - size.z * 0.5 < 21.0
+        )
+        if overlaps_pitch:
+            failures.append("Green grass slab overlaps the playable dirt pitch: " + grass_name)
+
+    environment.queue_free()
+    await process_frame
+
+    if not failures.is_empty():
+        for failure in failures:
+            push_error(failure)
+        quit(1)
+        return
+
+    print("PASS: playable pitch keeps its brown packed-earth texture and all green grass slabs stay outside the field.")
+    quit(0)
