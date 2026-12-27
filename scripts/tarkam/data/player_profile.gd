@@ -38,7 +38,7 @@ func to_dict() -> Dictionary:
 static func from_dict(data: Dictionary) -> PlayerProfile:
     var profile := PlayerProfile.new()
     profile.player_name = str(data.get("player_name", "Pemain Baru"))
-    profile.age_group = clampi(int(data.get("age_group", AgeGroup.ADULT)), AgeGroup.CHILD, AgeGroup.ADULT)
+    profile.age_group = clampi(int(data.get("age_group", AgeGroup.CHILD)), AgeGroup.CHILD, AgeGroup.TEEN)
     profile.jersey_number = clampi(int(data.get("jersey_number", 10)), 1, 99)
     profile.position_name = str(data.get("position_name", "MF"))
     if not ["GK", "DF", "MF", "FW"].has(profile.position_name):
