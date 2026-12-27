@@ -244,7 +244,8 @@ func _run_contract() -> void:
     fall_probe.global_position = Vector3(50.0, -1.0, 50.0)
     fall_probe.velocity = Vector3(4.0, -2.0, 4.0)
     game._clamp_actor_to_pitch(fall_probe)
-    if absf(fall_probe.global_position.x) > 11.56 or absf(fall_probe.global_position.z) > 20.56 or absf(fall_probe.global_position.y - 0.08) > 0.01 or fall_probe.velocity.length() > 0.01:
+    var recovered_ground_y: float = game.village_environment.get_pitch_surface_height(-11.55, -20.55) + 0.02
+    if absf(fall_probe.global_position.x) > 11.56 or absf(fall_probe.global_position.z) > 20.56 or absf(fall_probe.global_position.y - recovered_ground_y) > 0.01 or fall_probe.velocity.length() > 0.01:
         push_error("TEST FAILED: below-pitch or out-of-bounds recovery did not reset player safely")
         game.free()
         quit(1)
@@ -272,6 +273,20 @@ func _run_contract() -> void:
             game.free()
             quit(1)
             return
+
+    # Every roster root must begin just above the same uneven surface used by
+    # the pitch mesh/collision; fixed world-space Y causes visible foot sinking.
+    for roster in [game.home_team, game.away_team]:
+        for entry in roster:
+            var grounded_actor: CharacterBody3D = entry["node"]
+            var ground_y: float = game.village_environment.get_pitch_surface_height(
+                grounded_actor.global_position.x, grounded_actor.global_position.z
+            )
+            if absf(grounded_actor.global_position.y - (ground_y + 0.02)) > 0.015:
+                push_error("TEST FAILED: roster player spawn is not aligned to the uneven pitch surface")
+                game.free()
+                quit(1)
+                return
 
     if not game.ball.contact_monitor or game.ball.max_contacts_reported < 1:
         push_error("TEST FAILED: ball contact monitoring is not enabled")
