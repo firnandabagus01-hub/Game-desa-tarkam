@@ -1878,7 +1878,16 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
                 var clear_direction := Vector3(ball.global_position.x - bot.global_position.x, 0, team_attack_sign).normalized()
                 if clear_direction.length_squared() < 0.01:
                     clear_direction = Vector3(0, 0, team_attack_sign)
-                var save_motion := TarkamAnimationDriver.Motion.KEEPER_CATCH if ball.global_position.y < 1.35 else TarkamAnimationDriver.Motion.KEEPER_DIVE
+                var save_motion := TarkamAnimationDriver.Motion.KEEPER_CATCH
+                if ball.global_position.y >= 1.35:
+                    # Resolve the incoming shot side in the keeper's local frame.
+                    var world_dive := Vector3(dive_side, 0.0, 0.0)
+                    var local_dive_side := world_dive.dot(bot.global_transform.basis.x)
+                    save_motion = (
+                        TarkamAnimationDriver.Motion.KEEPER_PARRY_RIGHT
+                        if local_dive_side >= 0.0
+                        else TarkamAnimationDriver.Motion.KEEPER_PARRY_LEFT
+                    )
                 var save_duration := 0.62 if save_motion == TarkamAnimationDriver.Motion.KEEPER_CATCH else 0.78
                 var save_contact_time := 0.18 if save_motion == TarkamAnimationDriver.Motion.KEEPER_CATCH else 0.28
                 var desired_ball_velocity := clear_direction * 7.0 + Vector3.UP * 1.8
