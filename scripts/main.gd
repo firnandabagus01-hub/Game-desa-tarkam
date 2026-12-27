@@ -14,6 +14,11 @@ const AI_INTERCEPT_SELECTION_SCRIPT = preload("res://scripts/tarkam/gameplay/ai_
 const SECOND_BALL_SUPPORT_SCRIPT = preload("res://scripts/tarkam/gameplay/second_ball_support.gd")
 
 var player: CharacterBody3D
+var controlled_cursor: MeshInstance3D
+var manual_switch_priority := 0.0
+var auto_switch_cooldown := 0.0
+const AUTO_SWITCH_INTERVAL := 0.16
+const MANUAL_SWITCH_PRIORITY := 1.6
 var default_player: CharacterBody3D
 var ball: RigidBody3D
 var camera: Camera3D
@@ -127,6 +132,7 @@ func _ready():
     player_skills.configure(player, ball, player_animation)
     _connect_skill_signals(player_skills)
     make_teams()
+    _set_player_cursor(player)
     make_camera()
     make_hud()
     _create_transition_overlay()
@@ -413,6 +419,7 @@ func _on_skill_failed(reason: String) -> void:
     game_message = reason
 
 func _switch_player() -> void:
+    manual_switch_priority = MANUAL_SWITCH_PRIORITY
     var player_is_listed := false
     for entry in home_team:
         if entry["node"] == player:
@@ -443,10 +450,76 @@ func _switch_player() -> void:
     if candidate == null:
         game_message = "TIDAK ADA PEMAIN YANG BISA DIGANTI"
         return
+    _set_controlled_player(candidate, true)
+
+func _set_controlled_player(candidate: CharacterBody3D, manual: bool = false) -> void:
+    if not is_instance_valid(candidate) or candidate == player:
+        return
     player = candidate
     player_animation = player.get_node("AnimationDriver") as TarkamAnimationDriver
     player_skills = player.get_node("SkillController") as TarkamSkillController
+    _set_player_cursor(player)
+    if manual:
+        manual_switch_priority = MANUAL_SWITCH_PRIORITY
     game_message = "PEMAIN DIKENDALIKAN: %s" % str(player.get_meta("player_name", "Pemain"))
+
+func _set_player_cursor(actor: CharacterBody3D) -> void:
+    if is_instance_valid(controlled_cursor):
+        controlled_cursor.queue_free()
+        controlled_cursor = null
+    if not is_instance_valid(actor):
+        return
+    controlled_cursor = MeshInstance3D.new()
+    controlled_cursor.name = "ControlCursor"
+    var ring := TorusMesh.new()
+    ring.inner_radius = 0.37
+    ring.outer_radius = 0.47
+    ring.rings = 24
+    ring.ring_segments = 8
+    controlled_cursor.mesh = ring
+    controlled_cursor.position = Vector3(0.0, 0.035, 0.0)
+    controlled_cursor.rotation.x = PI * 0.5
+    var cursor_material := StandardMaterial3D.new()
+    cursor_material.albedo_color = Color("#ffd34e")
+    cursor_material.emission_enabled = true
+    cursor_material.emission = Color("#b98718")
+    cursor_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+    controlled_cursor.material_override = cursor_material
+    actor.add_child(controlled_cursor)
+
+func _update_auto_player_switch(delta: float) -> void:
+    manual_switch_priority = maxf(0.0, manual_switch_priority - delta)
+    auto_switch_cooldown = maxf(0.0, auto_switch_cooldown - delta)
+    if manual_switch_priority > 0.0 or auto_switch_cooldown > 0.0 or not is_instance_valid(player):
+        return
+    # Never steal control from a home player who is already in possession range.
+    if ball_last_touch_home and player.global_position.distance_to(ball.global_position) <= 1.8:
+        return
+    var prediction: Dictionary = BALL_INTERCEPT_SCRIPT.predict_landing_position(ball.global_position, ball.linear_velocity)
+    var focus: Vector3 = prediction["position"] if bool(prediction.get("airborne", false)) else ball.global_position
+    var current_offset := focus - player.global_position
+    current_offset.y = 0.0
+    var current_time := AI_INTERCEPT_SELECTION_SCRIPT.estimate_arrival_time(
+        current_offset.length(), player.velocity, current_offset, 5.2
+    )
+    var best_actor: CharacterBody3D
+    var best_time := current_time
+    for entry in home_team:
+        var candidate: CharacterBody3D = entry["node"]
+        if candidate == player or candidate.get_meta("keeper", false) or float(candidate.get_meta("fall_time", 0.0)) > 0.25:
+            continue
+        var offset := focus - candidate.global_position
+        offset.y = 0.0
+        var arrival := AI_INTERCEPT_SELECTION_SCRIPT.estimate_arrival_time(
+            offset.length(), candidate.velocity, offset, 5.2
+        )
+        if arrival < best_time:
+            best_time = arrival
+            best_actor = candidate
+    # A meaningful lead prevents rapid cursor oscillation between nearby teammates.
+    if is_instance_valid(best_actor) and current_time - best_time >= 0.32:
+        _set_controlled_player(best_actor)
+        auto_switch_cooldown = 0.65
 
 func make_camera():
     camera = Camera3D.new()
@@ -2594,6 +2667,7 @@ func _accelerate_horizontal(
 func _physics_process(_delta):
     if not is_instance_valid(player) or restart_countdown > 0.0:
         return
+    _update_auto_player_switch(_delta)
 
     var camera_right := camera.global_transform.basis.x
     var camera_back := camera.global_transform.basis.z
