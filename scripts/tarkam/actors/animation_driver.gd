@@ -123,7 +123,7 @@ func _process(delta: float):
     blend_amount = move_toward(blend_amount, target_blend, blend_speed * delta)
     if is_instance_valid(visual):
         var actor := get_parent() as CharacterBody3D
-        if actor != null and visual.has_method("set_movement_context"):
+        if actor != null and actor.is_inside_tree() and visual.has_method("set_movement_context"):
             var horizontal_velocity := Vector3(actor.velocity.x, 0.0, actor.velocity.z)
             visual.call(
                 "set_movement_context",
