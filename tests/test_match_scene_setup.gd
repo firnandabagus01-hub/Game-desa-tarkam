@@ -51,14 +51,14 @@ func _run_contract() -> void:
     # an intentionally partial active team in the test user's data directory.
     var team: Variant = TEAM_DATA.new()
     team.team_name = "Audit Test FC"
+    var test_roster_roles := ["CB", "FB", "CM", "ST", "GK"]
     for i in range(5):
         var profile: Variant = PLAYER_PROFILE.new()
         profile.player_name = "Test Player %d" % (i + 1)
         profile.jersey_number = i + 1
         profile.age_group = PLAYER_PROFILE.AgeGroup.ADULT
-        profile.position_name = "DF"
+        profile.position_name = test_roster_roles[i]
         team.players.append(profile)
-    team.players[4].position_name = "GK"
     menu_manager.team = team
     menu_manager.show_tutorial()
     if menu_manager.page.get_child_count() < 7:
@@ -133,7 +133,7 @@ func _run_contract() -> void:
         game.free()
         quit(1)
         return
-    var expected_home_roles := ["GK", "CB", "FB", "CM", "ST"]
+    var expected_home_roles := ["CB", "FB", "CM", "ST", "GK"]
     var expected_away_roles := ["GK", "CB", "FB", "CM", "ST"]
     for i in range(expected_home_roles.size()):
         if str(game.home_team[i]["node"].get_meta("position_name", "")) != expected_home_roles[i]:
