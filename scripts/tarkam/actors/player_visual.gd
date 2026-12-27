@@ -89,6 +89,8 @@ const PACK05_ACTIONS := {
     "Defending_02": "19_Defending_02_ue5.fbx",
     "Goalkeeper_Save_01": "15_Goalkeeper_Save_01_ue5.fbx",
     "Keeper_Overhand_Throw": "action_overhand_throw.glb",
+    "Keeper_Parry_Left": "keeper_parry_left.glb",
+    "Keeper_Parry_Right": "keeper_parry_right.glb",
     "Walk_Backwards": "walk_backwards.glb",
     "Walk_Backwards_Left": "walk_backwards_left.glb",
     "Walk_Backwards_Right": "walk_backwards_right.glb",
@@ -1330,6 +1332,8 @@ func _play_pack05_action(action_name: String, duration: float, loop_action := fa
     if not is_instance_valid(pack05_source_scene):
         var is_kinemiq_glb_action := action_name in [
             "Keeper_Overhand_Throw",
+            "Keeper_Parry_Left",
+            "Keeper_Parry_Right",
             "Walk_Backwards",
             "Walk_Backwards_Left",
             "Walk_Backwards_Right"
