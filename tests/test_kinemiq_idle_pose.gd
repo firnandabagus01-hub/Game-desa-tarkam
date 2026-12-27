@@ -26,7 +26,13 @@ func _run_test() -> void:
     await process_frame
     if not _expect(visual.rigged_animation_player.is_playing() and visual.rigged_animation_name.to_lower().contains("idle"), "Idle state must play the retargeted KinemIQ Idle clip."):
         return
-    if not _expect(absf(visual.rigged_animation_player.speed_scale - 0.52) < 0.001, "Skeletal idle must use the deliberate reduced playback speed."):
+    if not _expect(absf(visual.rigged_locomotion_speed_target - 0.52) < 0.001 and visual.rigged_locomotion_speed_blending, "Skeletal idle must request a deliberate reduced playback speed through the smoothing transition."):
+        return
+    # Allow the exponential playback-speed blend to settle before checking
+    # the final idle rate; it must not snap to 0.52 on the first frame.
+    for _frame in range(90):
+        await process_frame
+    if not _expect(absf(visual.rigged_animation_player.speed_scale - 0.52) < 0.001, "Skeletal idle playback speed must settle at the deliberate reduced rate."):
         return
 
     var idle_bones := ["Spine", "Chest", "Head", "LeftUpperArm"]
