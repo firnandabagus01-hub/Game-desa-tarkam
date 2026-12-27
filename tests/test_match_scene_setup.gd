@@ -320,8 +320,8 @@ func _run_contract() -> void:
             var physics_ground_y: float = game.village_environment.get_pitch_surface_height(
                 physics_actor.global_position.x, physics_actor.global_position.z
             )
-            if physics_actor.global_position.y < physics_ground_y - 0.025:
-                push_error("TEST FAILED: player fell through the uneven pitch during live physics")
+            if not physics_actor.is_on_floor() or physics_actor.global_position.y < physics_ground_y - 0.025:
+                push_error("TEST FAILED: player lost pitch floor contact or fell through the uneven pitch during live physics")
                 game.free()
                 quit(1)
                 return
