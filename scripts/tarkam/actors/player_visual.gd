@@ -458,6 +458,8 @@ func _load_rigged_body() -> bool:
     add_child(rigged_body)
     var body_animation_player := _find_animation_player(rigged_body)
     rigged_skeleton = _find_skeleton(rigged_body)
+    if rigged_skeleton != null:
+        rigged_skeleton_base_transform = rigged_skeleton.transform
     rigged_animation_player = body_animation_player
     if rigged_skeleton != null and _setup_kinemiq_retarget():
         rigged_animation_player = _find_animation_player(kinemiq_source_scene)
