@@ -289,3 +289,13 @@ Previously passed PACK05, KinemIQ, Godot import/runtime, source-license, and joy
 - Setiap skill harus memicu marker kontak animasi, mengantrekan aksi bola tanpa impuls pada fase render, menerapkan impuls nonnol dan membangunkan rigid body pada physics tick, lalu mempertahankan status aksi terpakai dengan antrean kosong pada tick berikutnya.
 - GitHub Actions run `52047499406` pada commit `a5968bec1194f51710659019a36039042765797d` berhasil. Pemeriksaan tidak membandingkan besar kecepatan antar-tick karena damping dan solver fisika normal dapat mengubahnya.
 - Ini membuktikan kontrak sinkronisasi headless, bukan kualitas visual gerakan skill atau performa Android. Sembilan skill masih memakai pose prosedural; mocap sepak bola khusus tetap menjadi pekerjaan terpisah.
+
+
+## Variasi gaya sprint per pemain — 2026-12-27
+
+- Setiap pemain memperoleh salah satu dari empat karakteristik sprint berdasarkan indeks roster: balanced footballer, power runner, agile runner, atau ninja/Naruto-inspired.
+- Keempat gaya memakai animasi dasar humanoid yang sama lalu menerapkan offset tulang setelah retarget. Gaya ninja mencondongkan torso dan menyapu kedua lengan ke belakang; ini pose orisinal yang terinspirasi trope anime, bukan aset/karakter Naruto.
+- Sistem menggunakan tulang upper/lower arm, spine, upper chest, dan head yang sudah dipetakan ke Humanoid. Tidak mengubah kecepatan, tabrakan, atau root motion gameplay.
+- Regression test ditambahkan pada seluruh empat rig Grab3D untuk memastikan gaya ninja menghasilkan pose lengan simetris yang berbeda.
+- Sumber animasi dasar tambahan yang diprioritaskan: KinemIQ / Quaternius Universal Animation Library, CC0 1.0 (GLB/FBX; bebas komersial, tanpa atribusi wajib). Sumber run sprint: https://kinemiq.app/animations/run-sprint/. Pustaka 35 animasi: https://github.com/Kinemiq/free-game-animations.
+- Catatan: gaya ini adalah overlay prosedural; kualitas visual akhir dan orientasi sumbu tulang tetap perlu diperiksa pada perangkat Android. Tidak ada APK yang dibuat.
