@@ -132,6 +132,7 @@ func _ready():
         menu_manager.match_requested.connect(_on_match_requested)
         menu_manager.audio_volume_changed.connect(audio_manager.set_master_volume)
         audio_manager.set_master_volume(menu_manager.selected_audio_volume)
+    audio_manager.start_menu_music()
     set_physics_process(false)
 
 func _create_transition_overlay() -> void:
@@ -2088,6 +2089,7 @@ func _on_match_requested(config: MatchConfig) -> void:
     if match_start_pending:
         return
     match_start_pending = true
+    audio_manager.stop_menu_music()
     match_config = config
     var menu_manager = get_node_or_null("MenuLayer/MenuManager")
     if menu_manager != null:
@@ -2294,6 +2296,7 @@ func _return_to_menu() -> void:
     _restore_first_half_ends()
     home_attack_sign = -1.0
     audio_manager.stop_ambience()
+    audio_manager.start_menu_music()
     set_physics_process(false)
     _reset_team_runtime_state()
     match_flow.clock_running = false
