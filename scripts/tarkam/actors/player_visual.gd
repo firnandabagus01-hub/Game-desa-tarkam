@@ -128,9 +128,9 @@ const RIGGED_BODY_FILES := [
     # Quaternius full-body models are checked into the repository.
     "res://assets/characters/quaternius/base/beach_character.glb",
     "res://assets/characters/quaternius/base/animated_woman.glb",
-    # Approved CC0 youth/teen bodies are staged by both validation and Android
-    # export workflows before import. Keep them in the live roster; if a local
-    # development run lacks staged files, _load_rigged_body uses man-slim fallback.
+    # Approved CC0 youth bodies are staged by CI/Android export and by
+    # tools/stage-youth-models.sh for local Termux/Godot projects. A missing
+    # youth asset is an explicit setup error; it must never become an adult model.
     "res://assets/_ci_grab3d_children/teen-character-rigged.glb",
     "res://assets/_ci_grab3d_children/teen-girl-rigged.glb",
     "res://assets/_ci_grab3d_children/hoodie-teen-rigged.glb",
