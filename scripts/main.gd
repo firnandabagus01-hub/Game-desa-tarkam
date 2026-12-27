@@ -11,6 +11,7 @@ const MATCH_GEOMETRY_SCRIPT = preload("res://scripts/tarkam/gameplay/match_geome
 const RESTART_RULES_SCRIPT = preload("res://scripts/tarkam/gameplay/restart_rules.gd")
 const BALL_INTERCEPT_SCRIPT = preload("res://scripts/tarkam/gameplay/ball_intercept_prediction.gd")
 const AI_INTERCEPT_SELECTION_SCRIPT = preload("res://scripts/tarkam/gameplay/ai_intercept_selection.gd")
+const SECOND_BALL_SUPPORT_SCRIPT = preload("res://scripts/tarkam/gameplay/second_ball_support.gd")
 
 var player: CharacterBody3D
 var default_player: CharacterBody3D
@@ -1661,6 +1662,28 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
     else:
         ai_chaser_ids.erase(team_key)
 
+    # Assign non-chasing teammates distinct, balanced lanes around the same
+    # landing focus. This prevents every runner from converging on one rebound.
+    var support_candidates: Array[Dictionary] = []
+    for support_entry in team:
+        var support_bot: CharacterBody3D = support_entry["node"]
+        if support_bot == player or support_bot == closest or support_bot.get_meta("keeper", false):
+            continue
+        if float(support_bot.get_meta("fall_time", 0.0)) > 0.25:
+            continue
+        support_candidates.append(support_entry)
+    support_candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+        var a_home: Vector3 = a["home"]
+        var b_home: Vector3 = b["home"]
+        return a_home.x < b_home.x
+    )
+    var support_lane_offsets: Dictionary = {}
+    for support_index in range(support_candidates.size()):
+        var support_bot: CharacterBody3D = support_candidates[support_index]["node"]
+        support_lane_offsets[support_bot.get_instance_id()] = SECOND_BALL_SUPPORT_SCRIPT.get_lane_offset(
+            support_index, support_candidates.size()
+        )
+
     var assigned_marks: Dictionary = {}
     for entry in team:
         var bot: CharacterBody3D = entry["node"]
@@ -1720,9 +1743,9 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
             var attack_sign := home_attack_sign if is_home_team else -home_attack_sign
             # Preserve each player's natural lane while shifting the support shape
             # toward the ball; stagger depth so runners do not form one flat line.
-            var lane_bias := signf(home.x) * 1.25
             var ball_side_shift := clampf(ball_focus_position.x * 0.22, -1.8, 1.8)
-            var support_lane := clampf(home.x * 0.48 + lane_bias + ball_side_shift, -6.2, 6.2)
+            var support_lane_offset := float(support_lane_offsets.get(bot.get_instance_id(), 0.0))
+            var support_lane := clampf(home.x * 0.22 + support_lane_offset + ball_side_shift, -6.2, 6.2)
             var role_depth := clampf((-home.z * attack_sign - 2.0) * 0.11, 0.0, 1.35)
             var role_depth_scale := 1.0
             if player_role == "DF":
