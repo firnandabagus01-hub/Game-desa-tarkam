@@ -525,22 +525,19 @@ func _set_player_cursor(actor: CharacterBody3D) -> void:
         controlled_cursor = null
     if not is_instance_valid(actor):
         return
-    controlled_cursor = MeshInstance3D.new()
+    # PES-style control marker: a small arrow above the selected player's head,
+    # not a large ground ring that can be mistaken for a gameplay target.
+    controlled_cursor = Label3D.new()
     controlled_cursor.name = "ControlCursor"
-    var ring := TorusMesh.new()
-    ring.inner_radius = 0.37
-    ring.outer_radius = 0.47
-    ring.rings = 24
-    ring.ring_segments = 8
-    controlled_cursor.mesh = ring
-    controlled_cursor.position = Vector3(0.0, 0.035, 0.0)
-    controlled_cursor.rotation.x = PI * 0.5
-    var cursor_material := StandardMaterial3D.new()
-    cursor_material.albedo_color = Color("#ffd34e")
-    cursor_material.emission_enabled = true
-    cursor_material.emission = Color("#b98718")
-    cursor_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-    controlled_cursor.material_override = cursor_material
+    controlled_cursor.text = "▼"
+    controlled_cursor.font_size = 40
+    controlled_cursor.pixel_size = 0.0022
+    controlled_cursor.position = Vector3(0.0, 1.92, 0.0)
+    controlled_cursor.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+    controlled_cursor.no_depth_test = true
+    controlled_cursor.modulate = Color("#ffd34e")
+    controlled_cursor.outline_size = 4
+    controlled_cursor.outline_modulate = Color("#4b3510")
     actor.add_child(controlled_cursor)
 
 func _update_auto_player_switch(delta: float) -> void:
@@ -2006,9 +2003,10 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
             var opponent_scale := 1.0
             if not is_home_team and match_config != null:
                 opponent_scale = [0.88, 1.0, 1.18][clampi(match_config.difficulty - 1, 0, 2)]
-            var ai_speed := (3.1 if is_home_team else 2.8) * opponent_scale
+            # AI should move with a measured football pace, not sprint constantly.
+            var ai_speed := (2.65 if is_home_team else 2.5) * opponent_scale
             if ai_sprinting:
-                ai_speed *= 1.22
+                ai_speed *= 1.12
             var desired_ai_velocity: Vector3 = direction * ai_speed
             current_ai_velocity = _accelerate_horizontal(
                 current_ai_velocity, desired_ai_velocity, delta,
@@ -2817,9 +2815,11 @@ func _physics_process(_delta):
     var was_dribbling := is_instance_valid(player_animation) and player_animation.motion == TarkamAnimationDriver.Motion.DRIBBLE
     var ball_control_distance := 1.85 if was_dribbling else 1.55
     var has_ball_control := ball_distance < ball_control_distance
-    var player_speed := 5.2 if not sprinting else 8.0
+    # Keep ordinary movement readable and reserve sprint for short bursts.
+    # Possession is deliberately slower so dribbling remains controllable.
+    var player_speed := 4.2 if not sprinting else 6.0
     if has_ball_control:
-        player_speed = 4.5 if not sprinting else 6.35
+        player_speed = 3.6 if not sprinting else 4.9
     var desired_velocity: Vector3 = direction * player_speed
     var current_horizontal := Vector3(player.velocity.x, 0.0, player.velocity.z)
     var has_input := direction.length_squared() > 0.0025
