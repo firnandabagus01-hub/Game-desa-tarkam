@@ -3,7 +3,6 @@ name: Player Motion Context Regression
 on:
   push:
     branches:
-      - feat/player-motion-and-head-integration
     paths:
       - "scripts/**"
       - "tests/**"
