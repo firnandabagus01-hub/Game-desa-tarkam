@@ -189,7 +189,7 @@ func _collect_label3d(node: Node, labels: Array[Label3D]) -> void:
     for child in node.get_children():
         _collect_label3d(child, labels)
 
-func _collect_meshes(node: Node, meshes: Array[MeshInstance3D]) -> void
+func _collect_meshes(node: Node, meshes: Array[MeshInstance3D]) -> void:
     if node is MeshInstance3D:
         meshes.append(node as MeshInstance3D)
     for child in node.get_children():
