@@ -332,7 +332,7 @@ func _run_contract() -> void:
                 physics_actor.global_position.x, physics_actor.global_position.z
             )
             if not physics_actor.is_on_floor() or physics_actor.global_position.y < physics_ground_y - 0.025:
-                push_error("TEST FAILED: player lost pitch floor contact or fell through the uneven pitch during live physics")
+                push_error("TEST FAILED: player lost pitch floor contact or fell through the uneven pitch during live physics; actor=%s floor=%s position=%s ground_y=%.4f" % [physics_actor.name, str(physics_actor.is_on_floor()), str(physics_actor.global_position), physics_ground_y])
                 game.free()
                 quit(1)
                 return
