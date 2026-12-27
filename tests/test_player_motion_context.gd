@@ -105,9 +105,9 @@ func _initialize() -> void:
     assert(contact_events.size() == 1, "Shot contact marker must never emit twice.")
     assert(driver.motion == ANIMATION_DRIVER.Motion.IDLE, "Completed football action must release its animation lock.")
 
+    # This is a headless SceneTree script. Free the temporary test nodes
+    # synchronously so the test cannot wait indefinitely for a frame signal.
     visual.free()
-    probe.queue_free()
-    actor.queue_free()
-    await process_frame
+    actor.free()
     print("PLAYER MOTION CONTEXT PASS")
     quit(0)
