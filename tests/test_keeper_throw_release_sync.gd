@@ -58,13 +58,15 @@ func _run_test() -> void:
         return
 
     game.call("_release_keeper_ball")
-    await process_frame
+    await create_timer(0.05).timeout
     if not _expect(not game.get("pending_keeper_throw").is_empty(),
             "Throw request must wait for the authored animation release marker."):
         return
     if not _expect(game.get("keeper_ball_carrier") == keeper and ball.freeze,
             "Ball must remain attached to keeper hands during throw wind-up."):
         return
+    print("KEEPER THROW DRIVER STATE: ", driver.motion, " processing=", driver.is_processing(), " in_tree=", driver.is_inside_tree())
+    print("KEEPER THROW VISUAL CLIPS: ", visual.authored_clips)
     if not _expect(visual.authored_clips.has("Keeper_Overhand_Throw"),
             "Dedicated KinemIQ overhand throw clip must start on distribution."):
         return
