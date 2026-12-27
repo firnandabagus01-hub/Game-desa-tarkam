@@ -3,7 +3,7 @@ class_name TarkamPlayerController
 
 @export var profile: PlayerProfile
 @export var shirt_color: Color = Color(0.08, 0.28, 0.92)
-@export var age_group: int = PlayerProfile.AgeGroup.ADULT
+@export var age_group: int = PlayerProfile.AgeGroup.CHILD
 @export var walk_speed: float = 4.5
 @export var sprint_speed: float = 7.5
 @export var acceleration: float = 18.0
