@@ -46,6 +46,29 @@ func _initialize() -> void:
         quit(1)
         return
 
+    var low_rebound_result: Dictionary = BALL_INTERCEPT.predict_landing_position(
+        Vector3(2.0, 0.24, -1.0),
+        Vector3(1.2, 0.72, -0.8)
+    )
+    var low_rebound_position: Vector3 = low_rebound_result["position"]
+    if not bool(low_rebound_result["airborne"]) or float(low_rebound_result["time"]) <= 0.05:
+        push_error("TEST FAILED: low rebound hop was not recognized as an aerial second-ball contest")
+        quit(1)
+        return
+    if low_rebound_position.x <= 2.0 or low_rebound_position.z >= -1.0:
+        push_error("TEST FAILED: low rebound landing prediction lost horizontal travel")
+        quit(1)
+        return
+
+    var low_descending_result: Dictionary = BALL_INTERCEPT.predict_landing_position(
+        Vector3(-1.0, 0.28, 2.0),
+        Vector3(-0.7, -0.55, 1.1)
+    )
+    if not bool(low_descending_result["airborne"]) or float(low_descending_result["time"]) <= 0.0:
+        push_error("TEST FAILED: low descending rebound was not predicted before ground contact")
+        quit(1)
+        return
+
     var capped_result: Dictionary = BALL_INTERCEPT.predict_landing_position(
         Vector3(0.0, 12.0, 0.0),
         Vector3(1.0, 8.0, 0.0),
@@ -58,5 +81,5 @@ func _initialize() -> void:
         quit(1)
         return
 
-    print("PASS: ground-ball pursuit stays unchanged; rising and descending aerial balls predict bounded landing zones with horizontal drag.")
+    print("PASS: ground-ball pursuit stays unchanged; rising, descending, and low rebound balls predict bounded landing zones with horizontal drag.")
     quit(0)
