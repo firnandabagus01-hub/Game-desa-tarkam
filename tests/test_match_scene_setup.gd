@@ -232,6 +232,65 @@ func _run_contract() -> void:
         game.free()
         quit(1)
         return
+    if game.player.get_node_or_null("ControlCursor") == null or game.manual_switch_priority <= 0.0:
+        push_error("TEST FAILED: manual player switching did not retain a visible cursor and priority window")
+        game.free()
+        quit(1)
+        return
+
+    # Force a clear interception advantage and verify automatic control transfer.
+    var saved_controlled_player: CharacterBody3D = game.player
+    var saved_ball_position: Vector3 = game.ball.global_position
+    var saved_ball_velocity: Vector3 = game.ball.linear_velocity
+    var saved_ball_frozen: bool = game.ball.freeze
+    var saved_last_touch := game.ball_last_touch_home
+    var saved_home_positions: Array[Vector3] = []
+    var nearest_candidate: CharacterBody3D
+    for i in range(game.home_team.size()):
+        var entry: Dictionary = game.home_team[i]
+        var actor: CharacterBody3D = entry["node"]
+        saved_home_positions.append(actor.global_position)
+        if actor != saved_controlled_player and not actor.get_meta("keeper", false) and nearest_candidate == null:
+            nearest_candidate = actor
+    if nearest_candidate == null:
+        push_error("TEST FAILED: no eligible automatic-switch candidate exists")
+        game.free()
+        quit(1)
+        return
+    game.ball.freeze = false
+    game.ball.sleeping = false
+    game.ball.global_position = Vector3.ZERO
+    game.ball.linear_velocity = Vector3.ZERO
+    for i in range(game.home_team.size()):
+        var actor: CharacterBody3D = game.home_team[i]["node"]
+        if actor == saved_controlled_player:
+            actor.global_position = Vector3(-9.0, 0.08, 0.0)
+        elif actor == nearest_candidate:
+            actor.global_position = Vector3(0.5, 0.08, 0.5)
+        elif actor.get_meta("keeper", false):
+            actor.global_position = Vector3(0.0, 0.08, 16.0)
+        else:
+            actor.global_position = Vector3(8.0 + float(i), 0.08, 8.0)
+        actor.velocity = Vector3.ZERO
+    game.ball_last_touch_home = false
+    game.manual_switch_priority = 0.0
+    game.auto_switch_cooldown = 0.0
+    game._update_auto_player_switch(0.016)
+    if game.player != nearest_candidate or game.player.get_node_or_null("ControlCursor") == null:
+        push_error("TEST FAILED: automatic switching did not select the nearest eligible interception player and move the cursor")
+        game.free()
+        quit(1)
+        return
+    for i in range(game.home_team.size()):
+        var actor: CharacterBody3D = game.home_team[i]["node"]
+        actor.global_position = saved_home_positions[i]
+        actor.velocity = Vector3.ZERO
+    game._set_controlled_player(saved_controlled_player)
+    game.manual_switch_priority = 0.0
+    game.ball.global_position = saved_ball_position
+    game.ball.linear_velocity = saved_ball_velocity
+    game.ball.freeze = saved_ball_frozen
+    game.ball_last_touch_home = saved_last_touch
 
     # Keeper threat contract: both teams must read shots moving toward their own goal,
     # clear the ball away, and correctly update the last-touch team.
