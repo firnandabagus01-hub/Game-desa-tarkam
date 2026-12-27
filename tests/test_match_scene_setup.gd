@@ -137,7 +137,7 @@ func _run_contract() -> void:
     var expected_away_roles := ["GK", "CB", "FB", "CM", "ST"]
     for i in range(expected_home_roles.size()):
         if str(game.home_team[i]["node"].get_meta("position_name", "")) != expected_home_roles[i]:
-            push_error("TEST FAILED: home lineup role assignment does not match the tactical formation")
+            push_error("TEST FAILED: home lineup role assignment does not match the tactical formation at slot %d; expected=%s actual=%s" % [i, expected_home_roles[i], str(game.home_team[i]["node"].get_meta("position_name", ""))])
             game.free()
             quit(1)
             return
