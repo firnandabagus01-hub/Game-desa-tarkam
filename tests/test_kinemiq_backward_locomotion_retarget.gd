@@ -26,6 +26,7 @@ func _run_test() -> void:
         return
 
     var original_parent := visual.rigged_skeleton.get_parent()
+    var original_animation_name := visual.rigged_animation_name
     var cases := [
         {
             "name": "Walk_Backwards",
@@ -47,7 +48,7 @@ func _run_test() -> void:
     for entry in cases:
         var velocity: Vector3 = entry["velocity"]
         visual.set_movement_context(velocity, Vector3(0.0, 0.0, -1.0), false, false)
-        if not _expect(visual.movement_backward, "Diagonal reverse velocity must be identified as backward movement."):
+        if not _expect(visual.movement_backward, "Reverse velocity must be identified as backward movement."):
             return
         if entry["name"] != "Walk_Backwards" and not _expect(
                 visual._backward_diagonal_action_name() == entry["name"],
@@ -90,6 +91,9 @@ func _run_test() -> void:
     await process_frame
     if not _expect(visual.rigged_skeleton.get_parent() == original_parent,
             "Player skeleton must return to the original KinemIQ parent after backward locomotion ends."):
+        return
+    if not _expect(visual.rigged_animation_name == original_animation_name,
+            "The previous player locomotion animation name must be restored after the authored loop."):
         return
     if not _expect(visual.pack05_source_scene == null,
             "Temporary backward GLB source rig must be disposed after locomotion ends."):
