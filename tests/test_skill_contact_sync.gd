@@ -61,21 +61,22 @@ func _run_test() -> void:
             return
 
         skills._physics_process(0.016)
-        if not _expect(skills.ball_action_applied and not skills.ball_action_ready,
-                "Skill %s must resolve its impulse on the physics tick." % skill_id):
+        if not _expect(skills.ball_action_applied and not skills.ball_action_ready
+                and skills.pending_ball_skill_id.is_empty(),
+                "Skill %s must resolve and consume its queued action on the physics tick." % skill_id):
             return
-        # RigidBody3D impulses are committed by the physics server; wait for
-        # the next actual physics frame before inspecting the resulting state.
         await physics_frame
         if not _expect(ball.linear_velocity.length_squared() > 0.001 and not ball.sleeping,
                 "Skill %s must apply a non-zero impulse and wake the ball." % skill_id):
             return
 
-        var velocity_after_contact := ball.linear_velocity
+        # A subsequent physics tick must leave the consumed action untouched.
+        # Velocity is deliberately not compared: normal rigid-body damping and
+        # solver integration may change it even when no second impulse occurs.
         skills._physics_process(0.016)
-        await physics_frame
-        if not _expect(ball.linear_velocity.is_equal_approx(velocity_after_contact),
-                "Skill %s must never apply its ball impulse more than once." % skill_id):
+        if not _expect(skills.ball_action_applied and not skills.ball_action_ready
+                and skills.pending_ball_skill_id.is_empty(),
+                "Skill %s must not queue or apply its ball action a second time." % skill_id):
             return
 
         skills.reset_state()
