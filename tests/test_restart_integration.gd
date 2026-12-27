@@ -27,6 +27,19 @@ func _expect_integrated_restart(main: Node, kind: String, awarded_home: bool, ex
     if not is_instance_valid(main.restart_taker):
         push_error("TEST FAILED: %s must select a restart taker" % label)
         return false
+    var attack_sign := float(main.home_attack_sign) if awarded_home else -float(main.home_attack_sign)
+    var expected_facing := Vector3(0.0, 0.0, attack_sign)
+    if kind == "LEMPARAN KE DALAM":
+        expected_facing = Vector3(-signf(expected_position.x) * 0.55, 0.0, attack_sign * 0.83)
+    elif kind == "TENDANGAN SUDUT":
+        expected_facing = Vector3(-signf(expected_position.x) * 0.62, 0.0, attack_sign * 0.78)
+    expected_facing = expected_facing.normalized()
+    var actual_facing: Vector3 = -main.restart_taker.global_transform.basis.z
+    actual_facing.y = 0.0
+    actual_facing = actual_facing.normalized()
+    if actual_facing.dot(expected_facing) < 0.98:
+        push_error("TEST FAILED: %s taker facing %s should aim toward %s" % [label, actual_facing, expected_facing])
+        return false
     return true
 
 func _prepare_next_restart(main: Node) -> void:
