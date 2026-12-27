@@ -16,6 +16,42 @@ func _run() -> void:
         visual_probe.set_appearance(2, Color.WHITE, Color.BLACK, 1, 0, variant, variant)
         if model_paths.is_empty() or visual_probe.body_variant_index != posmod(variant, model_paths.size()):
             failures.append("Player body variant did not resolve to a shipped model: " + str(variant))
+
+    var fallback_path := str(constants.get("FALLBACK_BODY_FILE", ""))
+    if fallback_path.is_empty() or not FileAccess.file_exists(fallback_path):
+        failures.append("Verified full-body fallback asset is missing from the Android export.")
+    else:
+        var fallback_document := GLTFDocument.new()
+        var fallback_state := GLTFState.new()
+        if fallback_document.append_from_file(fallback_path, fallback_state) != OK:
+            failures.append("Full-body fallback GLB cannot be imported.")
+        else:
+            var fallback_scene := fallback_document.generate_scene(fallback_state)
+            if fallback_scene == null:
+                failures.append("Full-body fallback GLB generated a null scene.")
+            else:
+                var fallback_skeletons: Array[Skeleton3D] = []
+                var fallback_meshes: Array[MeshInstance3D] = []
+                _collect(fallback_scene, fallback_skeletons, fallback_meshes)
+                visual_probe.rigged_grab3d_body = true
+                var fallback_mapping: Dictionary = visual_probe._kinemiq_target_mapping()
+                if fallback_skeletons.is_empty():
+                    failures.append("Full-body fallback has no target skeleton.")
+                else:
+                    for profile_name in fallback_mapping:
+                        var target_name := str(fallback_mapping[profile_name])
+                        if fallback_skeletons[0].find_bone(target_name) < 0:
+                            failures.append("Full-body fallback is missing KinemIQ target bone: " + target_name)
+                var fallback_skinned := 0
+                for mesh in fallback_meshes:
+                    if mesh.skin != null and mesh.mesh != null and mesh.mesh.get_surface_count() > 0:
+                        fallback_skinned += 1
+                if fallback_skinned == 0:
+                    failures.append("Full-body fallback has no renderable skinned mesh.")
+                print("FALLBACK BODY: ", fallback_path, " bones=",
+                    fallback_skeletons[0].get_bone_count() if not fallback_skeletons.is_empty() else 0,
+                    " skinned_meshes=", fallback_skinned)
+                fallback_scene.free()
     visual_probe.free()
 
     # Import every configured source GLB through Godot's GLTF pipeline. A file
