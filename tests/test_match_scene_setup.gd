@@ -1219,6 +1219,8 @@ func _run_contract() -> void:
         game.free()
         quit(1)
         return
+    game.player.force_update_transform()
+    dribble_visual.force_update_transform()
     var dribble_feet: Dictionary = dribble_visual.get_foot_contact_positions()
     if dribble_feet.is_empty():
         push_error("TEST FAILED: animated foot contact positions unavailable")
