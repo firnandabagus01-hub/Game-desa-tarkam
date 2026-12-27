@@ -47,6 +47,19 @@ func _run_tests() -> void:
         quit(1)
         return
 
+    # A restart pause restores the half but must leave match time stopped.
+    flow.pause_match()
+    flow.resume_match(false)
+    if flow.phase != FLOW_SCRIPT.Phase.FIRST_HALF or flow.clock_running:
+        push_error("TEST FAILED: resuming during a restart must keep match clock stopped")
+        quit(1)
+        return
+    flow.resume_match()
+    if not flow.clock_running:
+        push_error("TEST FAILED: match clock must resume after restart completion")
+        quit(1)
+        return
+
     flow._process(60.0)
     if flow.phase != FLOW_SCRIPT.Phase.HALF_TIME or flow.clock_running:
         push_error("TEST FAILED: first-half timer must enter halftime and stop")
