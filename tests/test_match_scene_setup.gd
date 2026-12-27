@@ -86,6 +86,22 @@ func _run_contract() -> void:
         return
     await process_frame
     await process_frame
+    var ball_visual := game.ball.get_node_or_null("BallVisual") as MeshInstance3D
+    if ball_visual == null or ball_visual.mesh == null or not ball_visual.mesh is SphereMesh:
+        push_error("TEST FAILED: match ball has no visible spherical render mesh")
+        game.free()
+        quit(1)
+        return
+    if (ball_visual.mesh as SphereMesh).radius < 0.13 or ball_visual.get_child_count() < 6:
+        push_error("TEST FAILED: match ball lacks mobile-readable size or high-contrast panels")
+        game.free()
+        quit(1)
+        return
+    if not game.ball.visible or not ball_visual.visible:
+        push_error("TEST FAILED: match ball or its visual shell is hidden")
+        game.free()
+        quit(1)
+        return
     if not game.hud_buttons["TEMBAK"].disabled or game.joystick.mouse_filter != Control.MOUSE_FILTER_IGNORE or game.match_controls_enabled:
         push_error("TEST FAILED: match controls were active during kickoff restart countdown")
         game.free()
