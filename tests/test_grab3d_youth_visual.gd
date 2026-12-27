@@ -218,6 +218,22 @@ func _run_variants() -> void:
         if not _expect(pose_delta > 0.005, "Body variant %d target skeleton must visibly respond to the retargeted run clip." % body_variant):
             return
 
+        # A valid retargeted run must preserve humanoid up/down anatomy:
+        # head above hips and both feet below hips. A moving but inverted rig
+        # is not a successful animation.
+        visual.rigged_animation_player.advance(0.18)
+        await physics_frame
+        await process_frame
+        visual.rigged_skeleton.force_update_all_bone_transforms()
+        var hips_y := visual.rigged_skeleton.get_bone_global_pose(visual.rigged_skeleton.find_bone("Hips")).origin.y
+        var head_y := visual.rigged_skeleton.get_bone_global_pose(visual.rigged_skeleton.find_bone("Head")).origin.y
+        var left_foot_y := visual.rigged_skeleton.get_bone_global_pose(visual.rigged_skeleton.find_bone("LeftFoot")).origin.y
+        var right_foot_y := visual.rigged_skeleton.get_bone_global_pose(visual.rigged_skeleton.find_bone("RightFoot")).origin.y
+        print("YOUTH RUN ANATOMY ", body_variant, ": head=", head_y, " hips=", hips_y, " feet=", left_foot_y, "/", right_foot_y)
+        if not _expect(head_y > hips_y + 0.20 and left_foot_y < hips_y and right_foot_y < hips_y,
+                "Body variant %d retargeted run must keep head upright above hips and feet below hips." % body_variant):
+            return
+
         # Exercise the real SkeletonModifier3D foot-lock path on every imported
         # youth rig, not only the standalone two-bone geometry helpers.
         if not _expect(is_instance_valid(visual.lateral_pose_modifier),
