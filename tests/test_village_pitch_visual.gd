@@ -70,6 +70,15 @@ func _run() -> void:
         if overlaps_pitch:
             failures.append("Green grass slab overlaps the playable dirt pitch: " + grass_name)
 
+    var tree_backdrop := environment.get_node_or_null("VillageTreeBackdrop") as Node3D
+    if tree_backdrop == null or tree_backdrop.get_child_count() < 26:
+        failures.append("Dense village tree backdrop is missing or too sparse.")
+    elif tree_backdrop != null:
+        for tree in tree_backdrop.get_children():
+            var tree_position := (tree as Node3D).position
+            if absf(tree_position.x) <= 16.0 and absf(tree_position.z) <= 23.0:
+                failures.append("Village tree intrudes into the playable pitch: " + tree.name)
+
     environment.queue_free()
     await process_frame
 
