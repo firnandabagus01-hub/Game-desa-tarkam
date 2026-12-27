@@ -1002,6 +1002,8 @@ func _run_contract() -> void:
         return
     var tackles_before := int(game.match_stats.get("tackles", 0))
     _tap_button("TEKEL", 66)
+    # Resolve the tackle at its authored 0.20 s contact marker.
+    await create_timer(0.24).timeout
     if int(game.match_stats.get("tackles", 0)) != tackles_before + 1:
         push_error("TEST FAILED: TEKEL touch did not execute a tackle")
         game.free()
@@ -1040,6 +1042,8 @@ func _run_contract() -> void:
     game._refresh_control_mode(true)
     tackles_before = int(game.match_stats.get("tackles", 0))
     _tap_button("SLIDE", 67)
+    # Sliding tackle contact is authored at 0.28 s.
+    await create_timer(0.32).timeout
     if int(game.match_stats.get("tackles", 0)) != tackles_before + 1:
         push_error("TEST FAILED: SLIDE touch did not execute a sliding tackle")
         game.free()
