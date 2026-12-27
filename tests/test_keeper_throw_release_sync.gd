@@ -38,6 +38,7 @@ func _run_test() -> void:
     var ball := RigidBody3D.new()
     var keeper := CharacterBody3D.new()
     var driver: TarkamAnimationDriver = DRIVER_SCRIPT.new()
+    driver.name = "AnimationDriver"
     var visual := VisualStub.new()
     root.add_child(ball)
     root.add_child(keeper)
