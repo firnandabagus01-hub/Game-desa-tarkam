@@ -97,15 +97,15 @@ func _run_tests() -> void:
         quit(1)
         return
     var away_impulse: Vector3 = away_pending.get("impulse", Vector3.ZERO)
-    if away_impulse.length() < 1.0 or not main.ball.freeze:
-        push_error("TEST FAILED: away throw-in must hold the ball until its authored release marker")
+    if away_impulse.length() < 1.0 or not main.ball.freeze or main.match_flow.clock_running:
+        push_error("TEST FAILED: away throw-in must hold the ball and pause the match clock until its authored release marker")
         main.queue_free()
         quit(1)
         return
     main._on_animation_action_contact(TarkamAnimationDriver.Motion.THROW_IN, away_taker)
     main._resolve_pending_ai_contacts(0.016)
-    if main.ball.freeze or main.ball.linear_velocity.length() < 1.0:
-        push_error("TEST FAILED: away throw-in marker must unfreeze and release the ball")
+    if main.ball.freeze or main.ball.linear_velocity.length() < 1.0 or not main.match_flow.clock_running:
+        push_error("TEST FAILED: away throw-in marker must release the ball and resume the match clock")
         main.queue_free()
         quit(1)
         return
@@ -121,15 +121,15 @@ func _run_tests() -> void:
         return
     var home_taker: CharacterBody3D = main.restart_taker
     main._finish_restart()
-    if int(main.pending_ball_contact_action) != TarkamAnimationDriver.Motion.THROW_IN or main.pending_ball_contact_time <= 0.0 or not main.ball.freeze:
-        push_error("TEST FAILED: home throw-in must hold the ball until the authored animation contact marker")
+    if int(main.pending_ball_contact_action) != TarkamAnimationDriver.Motion.THROW_IN or main.pending_ball_contact_time <= 0.0 or not main.ball.freeze or main.match_flow.clock_running:
+        push_error("TEST FAILED: home throw-in must hold the ball and pause the match clock until the authored animation contact marker")
         main.queue_free()
         quit(1)
         return
     main._on_animation_action_contact(TarkamAnimationDriver.Motion.THROW_IN, home_taker)
     main._resolve_ball_contact(0.016)
-    if main.ball.linear_velocity.length() < 1.0:
-        push_error("TEST FAILED: home throw-in animation marker must release the ball exactly through the queued impulse")
+    if main.ball.freeze or main.ball.linear_velocity.length() < 1.0 or not main.match_flow.clock_running:
+        push_error("TEST FAILED: home throw-in marker must release the ball and resume the match clock")
         main.queue_free()
         quit(1)
         return
