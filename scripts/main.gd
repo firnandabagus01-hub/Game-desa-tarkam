@@ -1144,11 +1144,14 @@ func _apply_pending_ball_contact() -> void:
     if pending_ball_contact_time <= 0.0:
         return
     if is_instance_valid(ball):
+        var contact_action := pending_ball_contact_action
         ball.freeze = false
         ball.apply_central_impulse(pending_ball_impulse)
         ball.sleeping = false
         ball_last_touch_home = true
         game_message = pending_ball_contact_label
+        if contact_action == TarkamAnimationDriver.Motion.THROW_IN and match_flow != null:
+            match_flow.complete_restart()
     pending_ball_contact_time = 0.0
     pending_ball_impulse = Vector3.ZERO
     pending_ball_contact_label = ""
@@ -1185,6 +1188,8 @@ func _queue_ai_contact(
         if capture_ball and _can_keeper_secure_ball(actor):
             _begin_keeper_possession(actor, home_team_contact)
         else:
+            if action == TarkamAnimationDriver.Motion.THROW_IN:
+                ball.freeze = false
             ball.apply_central_impulse(impulse)
             ball.sleeping = false
             ball_last_touch_home = home_team_contact
@@ -1210,12 +1215,15 @@ func _apply_pending_ai_contact(actor_id: int, pending: Dictionary) -> void:
         if bool(pending.get("capture_ball", false)) and _can_keeper_secure_ball(actor):
             _begin_keeper_possession(actor, bool(pending.get("home", false)))
         else:
-            if int(pending.get("action", -1)) == TarkamAnimationDriver.Motion.THROW_IN:
+            var pending_action := int(pending.get("action", -1))
+            if pending_action == TarkamAnimationDriver.Motion.THROW_IN:
                 ball.freeze = false
             var impulse: Vector3 = pending.get("impulse", Vector3.ZERO)
             ball.apply_central_impulse(impulse)
             ball.sleeping = false
             ball_last_touch_home = bool(pending.get("home", false))
+            if pending_action == TarkamAnimationDriver.Motion.THROW_IN and match_flow != null:
+                match_flow.complete_restart()
     pending_ai_contacts.erase(actor_id)
 
 func _can_keeper_secure_ball(actor: CharacterBody3D) -> bool:
@@ -2080,7 +2088,7 @@ func _finish_restart() -> void:
     ball.angular_velocity = Vector3.ZERO
     if completed_type != "LEMPARAN KE DALAM":
         ball.freeze = false
-    if match_flow != null:
+    if match_flow != null and completed_type != "LEMPARAN KE DALAM":
         match_flow.complete_restart()
     game_message = "MULAI LAGI • %s" % ("BIRU" if completed_team_home else "MERAH")
     if completed_type == "LEMPARAN KE DALAM":
