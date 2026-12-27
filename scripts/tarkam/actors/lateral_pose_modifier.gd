@@ -21,7 +21,7 @@ func configure(target: Skeleton3D) -> void:
     target_bones.clear()
     if target_skeleton == null:
         return
-    for bone_name in ["LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg", "LeftUpperArm", "RightUpperArm", "LeftLowerArm", "RightLowerArm", "Spine", "UpperChest", "Head"]:
+    for bone_name in ["LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg", "LeftUpperArm", "RightUpperArm", "LeftLowerArm", "RightLowerArm", "Spine", "UpperChest", "Neck", "Head"]:
         target_bones[bone_name] = target_skeleton.find_bone(bone_name)
     foot_bones = {
         "left_upper": target_skeleton.find_bone("LeftUpperLeg"),
@@ -96,6 +96,7 @@ func _process_modification() -> void:
         _apply_ball_carry_pose()
     if absf(turn_amount) > 0.04:
         _apply_turn_pose()
+    _apply_head_tracking(lateral_pose)
     if locomotion_weight > 0.02:
         _update_foot_lock("left", gait_phase < 0.5)
         _update_foot_lock("right", gait_phase >= 0.5)
@@ -168,6 +169,17 @@ func _apply_turn_pose() -> void:
     _apply_bone_offset("Head", Vector3.FORWARD, turn * 0.035)
     _apply_bone_offset("LeftUpperArm", Vector3.UP, turn * 0.055)
     _apply_bone_offset("RightUpperArm", Vector3.UP, -turn * 0.055)
+
+func _apply_head_tracking(lateral_pose: float) -> void:
+    # Keep the gaze subtly oriented toward the player's travel lane. When
+    # carrying the ball, lower the chin slightly as a close-control focus cue.
+    # These are skeletal offsets only; they never steer the actor or ball.
+    var gaze_yaw := clampf(lateral_pose * 0.12 + turn_amount * locomotion_weight * 0.06, -0.16, 0.16)
+    var gaze_pitch := -0.075 if carrying_ball else 0.0
+    _apply_bone_offset("Neck", Vector3.UP, gaze_yaw * 0.28)
+    _apply_bone_offset("Head", Vector3.UP, gaze_yaw * 0.72)
+    _apply_bone_offset("Head", Vector3.RIGHT, gaze_pitch)
+
 
 func _update_foot_lock(side: String, should_lock: bool) -> void:
     var locked_key := side + "_foot_locked"
