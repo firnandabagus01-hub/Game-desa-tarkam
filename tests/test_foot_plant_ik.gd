@@ -13,6 +13,7 @@ func _initialize() -> void:
     assert(is_equal_approx(solved_knee.distance_to(ankle_target), lower_length), "IK must preserve lower-leg length.")
     var unreachable := Vector3(0.0, -4.0, 0.0)
     var clamped_target: Vector3 = MODIFIER_SCRIPT.clamp_two_bone_target(hip, unreachable, upper_length, lower_length)
+    assert(hip.distance_to(clamped_target) <= upper_length + lower_length - 0.045 + 0.0001, "Unreachable foot targets must preserve a small knee bend instead of fully extending the leg.")
     var clamped_knee: Vector3 = MODIFIER_SCRIPT.solve_two_bone_knee(hip, knee, clamped_target, upper_length, lower_length)
     assert(is_equal_approx(clamped_knee.distance_to(hip), upper_length), "Unreachable targets must preserve upper-leg length.")
     assert(is_equal_approx(clamped_knee.distance_to(clamped_target), lower_length), "Unreachable targets must clamp the ankle target before solving.")
