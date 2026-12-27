@@ -2,7 +2,7 @@
 set -euo pipefail
 
 PROJECT_ROOT="${1:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
-DEST="${PROJECT_ROOT}/assets/_ci_grab3d_children"
+DEST="${PROJECT_ROOT}/assets/characters/youth"
 mkdir -p "$DEST"
 
 declare -A slugs=(
@@ -33,4 +33,4 @@ for file in "${!slugs[@]}"; do
   sha256sum "$output"
 done
 
-echo "SEMUA MODEL ANAK/REMAJA SIAP DIIMPOR GODOT"
+echo "SEMUA MODEL ANAK/REMAJA TERSIMPAN DI assets/characters/youth DAN SIAP DIIMPOR GODOT"
