@@ -1203,6 +1203,18 @@ func _backward_diagonal_action_name() -> String:
     return ""
 
 
+func _backward_locomotion_state(requested_state: String) -> String:
+    # The available diagonal authored clips are walking cycles, not running.
+    # Never slow a requested run/sprint into a diagonal walk; keep run fallback
+    # until dedicated diagonal backward-run assets are imported.
+    var normalized_state := requested_state.to_lower()
+    if normalized_state == "walk":
+        return "backward_diagonal" if not _backward_diagonal_action_name().is_empty() else "walk_backwards"
+    if normalized_state in ["run", "sprint"]:
+        return "run_backwards"
+    return normalized_state
+
+
 func _locomotion_candidates_for_state(state: String) -> PackedStringArray:
     match state.to_lower():
         "walk_backwards":
@@ -1228,11 +1240,7 @@ func set_locomotion(speed: float, requested_state: String = "") -> void:
     var state := requested_state.to_lower()
     var requested_locomotion_state := state
     if not movement_has_ball and movement_backward:
-        state = "backward_diagonal" if not _backward_diagonal_action_name().is_empty() else (
-            "walk_backwards" if state == "walk"
-            else "run_backwards" if state in ["run", "sprint"]
-            else state
-        )
+        state = _backward_locomotion_state(state)
     if state == "backward_diagonal":
         var backward_action := _backward_diagonal_action_name()
         if play_authored_loop_action(backward_action):
