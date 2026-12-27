@@ -119,43 +119,35 @@ func _apply_sprint_personality() -> void:
     var phase_angle := gait_phase * TAU
     var alternating := sin(phase_angle)
     match run_style:
-        0: # Balanced footballer: compact, natural arm pump.
+        0: # Balanced: compact natural arm swing.
             _apply_bone_offset("LeftUpperArm", Vector3.RIGHT, -0.16 + alternating * 0.10)
             _apply_bone_offset("RightUpperArm", Vector3.RIGHT, -0.16 - alternating * 0.10)
-            _apply_bone_offset("Spine", Vector3.RIGHT, -0.045)
-        1: # Power runner: stronger forward drive and shoulder counter-swing.
-            _apply_bone_offset("LeftUpperArm", Vector3.RIGHT, -0.28 + alternating * 0.20)
-            _apply_bone_offset("RightUpperArm", Vector3.RIGHT, -0.28 - alternating * 0.20)
-            _apply_bone_offset("Spine", Vector3.RIGHT, -0.10)
-            _apply_bone_offset("UpperChest", Vector3.RIGHT, -0.035)
-        2: # Agile runner: elbows tucked and quicker, narrower arm carriage.
-            _apply_bone_offset("LeftUpperArm", Vector3.RIGHT, -0.38 + alternating * 0.08)
-            _apply_bone_offset("RightUpperArm", Vector3.RIGHT, -0.38 - alternating * 0.08)
-            _apply_bone_offset("LeftLowerArm", Vector3.RIGHT, -0.42)
-            _apply_bone_offset("RightLowerArm", Vector3.RIGHT, -0.42)
+            _apply_bone_offset("Spine", Vector3.RIGHT, -0.035)
+        1: # Stronger drive without extreme shoulder rotation.
+            _apply_bone_offset("LeftUpperArm", Vector3.RIGHT, -0.24 + alternating * 0.13)
+            _apply_bone_offset("RightUpperArm", Vector3.RIGHT, -0.24 - alternating * 0.13)
             _apply_bone_offset("Spine", Vector3.RIGHT, -0.065)
-        3: # Ninja / Naruto-inspired sprint: chest low, both arms swept back.
-            _apply_bone_offset("LeftUpperArm", Vector3.RIGHT, -1.02)
-            _apply_bone_offset("RightUpperArm", Vector3.RIGHT, -1.02)
-            _apply_bone_offset("LeftLowerArm", Vector3.RIGHT, -0.20)
-            _apply_bone_offset("RightLowerArm", Vector3.RIGHT, -0.20)
-            _apply_bone_offset("Spine", Vector3.RIGHT, -0.20)
-            _apply_bone_offset("UpperChest", Vector3.RIGHT, -0.08)
-            _apply_bone_offset("Head", Vector3.RIGHT, 0.08)
-        4: # Long-stride runner: broad arm drive and longer hip extension.
-            _apply_bone_offset("LeftUpperArm", Vector3.RIGHT, -0.22 + alternating * 0.26)
-            _apply_bone_offset("RightUpperArm", Vector3.RIGHT, -0.22 - alternating * 0.26)
-            _apply_bone_offset("LeftUpperLeg", Vector3.RIGHT, -0.10 - alternating * 0.12)
-            _apply_bone_offset("RightUpperLeg", Vector3.RIGHT, -0.10 + alternating * 0.12)
+        2: # Compact agile arm carriage.
+            _apply_bone_offset("LeftUpperArm", Vector3.RIGHT, -0.34 + alternating * 0.06)
+            _apply_bone_offset("RightUpperArm", Vector3.RIGHT, -0.34 - alternating * 0.06)
+            _apply_bone_offset("LeftLowerArm", Vector3.RIGHT, -0.16)
+            _apply_bone_offset("RightLowerArm", Vector3.RIGHT, -0.16)
+            _apply_bone_offset("Spine", Vector3.RIGHT, -0.045)
+        3: # Slight forward drive; keep the head upright and arms natural.
+            _apply_bone_offset("LeftUpperArm", Vector3.RIGHT, -0.24 + alternating * 0.08)
+            _apply_bone_offset("RightUpperArm", Vector3.RIGHT, -0.24 - alternating * 0.08)
+            _apply_bone_offset("Spine", Vector3.RIGHT, -0.075)
+            _apply_bone_offset("UpperChest", Vector3.RIGHT, -0.025)
+        4: # Longer arm rhythm; legs remain entirely authored by the run clip.
+            _apply_bone_offset("LeftUpperArm", Vector3.RIGHT, -0.16 + alternating * 0.18)
+            _apply_bone_offset("RightUpperArm", Vector3.RIGHT, -0.16 - alternating * 0.18)
             _apply_bone_offset("Spine", Vector3.RIGHT, -0.025)
-        5: # High-knee runner: upright chest, stronger knee lift and compact arms.
-            _apply_bone_offset("LeftUpperArm", Vector3.RIGHT, -0.46 + alternating * 0.16)
-            _apply_bone_offset("RightUpperArm", Vector3.RIGHT, -0.46 - alternating * 0.16)
-            _apply_bone_offset("LeftLowerArm", Vector3.RIGHT, -0.30)
-            _apply_bone_offset("RightLowerArm", Vector3.RIGHT, -0.30)
-            _apply_bone_offset("LeftUpperLeg", Vector3.RIGHT, -0.16 - alternating * 0.18)
-            _apply_bone_offset("RightUpperLeg", Vector3.RIGHT, -0.16 + alternating * 0.18)
-            _apply_bone_offset("Spine", Vector3.RIGHT, -0.04)
+        5: # Upright compact runner; no artificial high-knee leg rotation.
+            _apply_bone_offset("LeftUpperArm", Vector3.RIGHT, -0.38 + alternating * 0.09)
+            _apply_bone_offset("RightUpperArm", Vector3.RIGHT, -0.38 - alternating * 0.09)
+            _apply_bone_offset("LeftLowerArm", Vector3.RIGHT, -0.18)
+            _apply_bone_offset("RightLowerArm", Vector3.RIGHT, -0.18)
+            _apply_bone_offset("Spine", Vector3.RIGHT, -0.035)
 
 
 func _apply_ball_carry_pose() -> void:
