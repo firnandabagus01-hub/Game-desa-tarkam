@@ -354,11 +354,16 @@ func _build_goals() -> void:
         var z := float(side) * 21.0
         var frame_z := z + float(side) * 1.3
         # Hand-built bamboo posts and crossbar, with visible dark bamboo joints.
-        for x in [-3.5, 3.5]:
-            _cylinder(self, "BambooGoalPost", 0.105, 2.4, Vector3(x, 1.2, frame_z), materials["bamboo"])
-            for joint_y in [0.28, 0.92, 1.58, 2.22]:
-                _cylinder(self, "BambooNode", 0.112, 0.055, Vector3(x, joint_y, frame_z), materials["bamboo_joint"])
-        var crossbar := _cylinder(self, "BambooCrossbar", 0.105, 7.0, Vector3(0, 2.4, frame_z), materials["bamboo"])
+        for post_index in range(2):
+            var x := -3.5 if post_index == 0 else 3.5
+            _cylinder(self, "BambooGoalPost_%s_%d" % ["near" if side < 0.0 else "far", post_index],
+                0.105, 2.4, Vector3(x, 1.2, frame_z), materials["bamboo"])
+            for joint_index in range(4):
+                var joint_y := [0.28, 0.92, 1.58, 2.22][joint_index]
+                _cylinder(self, "BambooNode_%s_%d_%d" % ["near" if side < 0.0 else "far", post_index, joint_index],
+                    0.112, 0.055, Vector3(x, joint_y, frame_z), materials["bamboo_joint"])
+        var crossbar := _cylinder(self, "BambooCrossbar_%s" % ["near" if side < 0.0 else "far"],
+            0.105, 7.0, Vector3(0, 2.4, frame_z), materials["bamboo"])
         crossbar.rotation.z = PI * 0.5
         for x in [-3.5, 3.5]:
             var joint := _cylinder(self, "CrossbarBinding", 0.116, 0.07, Vector3(x, 2.4, frame_z), materials["bamboo_joint"])
