@@ -14,16 +14,12 @@ var period := 1
 var seconds_remaining := 300
 var running := false
 var finished := false
-# Keep sub-second frame time so a 60 FPS match clock advances once per real second,
-# rather than rounding every frame up to a full second.
-var fractional_clock_seconds := 0.0
 
 func start_match() -> void:
     home_score = 0
     away_score = 0
     period = 1
     seconds_remaining = half_duration_seconds
-    fractional_clock_seconds = 0.0
     finished = false
     running = true
     score_changed.emit(home_score, away_score)
@@ -43,12 +39,7 @@ func _process(delta: float) -> void:
     if not running or finished:
         return
 
-    fractional_clock_seconds += maxf(delta, 0.0)
-    var elapsed_whole_seconds := int(floor(fractional_clock_seconds))
-    if elapsed_whole_seconds <= 0:
-        return
-    fractional_clock_seconds -= float(elapsed_whole_seconds)
-    seconds_remaining = maxi(0, seconds_remaining - elapsed_whole_seconds)
+    seconds_remaining = maxi(0, seconds_remaining - int(ceil(delta)))
     clock_changed.emit(seconds_remaining)
 
     if seconds_remaining == 0:
