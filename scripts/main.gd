@@ -51,7 +51,10 @@ var ai_chaser_ids: Dictionary = {}
 var ball_last_touch_home := true
 var keeper_ball_carrier: CharacterBody3D
 var keeper_hold_elapsed := 0.0
+var pending_keeper_throw: Dictionary = {}
 const KEEPER_HOLD_MIN_TIME := 0.85
+const KEEPER_THROW_DURATION := 1.30
+const KEEPER_THROW_RELEASE_MARKER := 0.62
 var home_attack_sign := -1.0
 var game_message := "TARKAM SORE"
 var active_team_name := "BIRU"
@@ -367,6 +370,10 @@ func _on_animation_action_contact(action: int, actor: CharacterBody3D) -> void:
     if not is_instance_valid(actor):
         return
     var actor_id := actor.get_instance_id()
+    if not pending_keeper_throw.is_empty():
+        if actor_id == int(pending_keeper_throw.get("actor_id", 0)) and action == TarkamAnimationDriver.Motion.KEEPER_THROW:
+            _complete_keeper_ball_release()
+            return
     if pending_ball_contact_time > 0.0 and actor_id == pending_ball_contact_actor_id and action == pending_ball_contact_action:
         pending_ball_contact_marker_fired = true
         return
@@ -1228,6 +1235,7 @@ func _begin_keeper_possession(actor: CharacterBody3D, home_team_carrier: bool) -
 func _clear_keeper_possession() -> void:
     keeper_ball_carrier = null
     keeper_hold_elapsed = 0.0
+    pending_keeper_throw.clear()
     if is_instance_valid(ball) and ball.freeze:
         ball.freeze = false
 
@@ -1238,6 +1246,8 @@ func _position_ball_at_keeper_hands() -> void:
     ball.global_position = keeper_ball_carrier.global_position + hand_offset
 
 func _update_keeper_possession(delta: float) -> void:
+    if not pending_keeper_throw.is_empty():
+        return
     if not is_instance_valid(keeper_ball_carrier):
         keeper_ball_carrier = null
         keeper_hold_elapsed = 0.0
@@ -1278,20 +1288,44 @@ func _release_keeper_ball() -> void:
         direction = receiver.global_position - carrier.global_position
         direction.y = 0.0
         direction = direction.normalized() if direction.length_squared() > 0.01 else Vector3(0.0, 0.0, attack_sign)
+    pending_keeper_throw = {
+        "actor_id": carrier.get_instance_id(),
+        "impulse": direction * 7.8 + Vector3.UP * 2.2,
+        "home": carrier_is_home
+    }
+    # Keep the ball anchored in the keeper's hands until the authored throw
+    # reaches its release marker; the gameplay impulse is applied on that tick.
+    var animation := carrier.get_node_or_null("AnimationDriver") as TarkamAnimationDriver
+    if is_instance_valid(animation):
+        animation.play_action(
+            TarkamAnimationDriver.Motion.KEEPER_THROW,
+            KEEPER_THROW_DURATION,
+            KEEPER_THROW_RELEASE_MARKER
+        )
+    else:
+        _complete_keeper_ball_release()
+
+
+func _complete_keeper_ball_release() -> void:
+    if pending_keeper_throw.is_empty():
+        return
+    if not is_instance_valid(keeper_ball_carrier) or not is_instance_valid(ball):
+        _clear_keeper_possession()
+        return
+    var release: Dictionary = pending_keeper_throw
+    var impulse: Vector3 = release.get("impulse", Vector3.ZERO)
+    pending_keeper_throw.clear()
     keeper_ball_carrier = null
     keeper_hold_elapsed = 0.0
     ball.freeze = false
     ball.linear_velocity = Vector3.ZERO
     ball.angular_velocity = Vector3.ZERO
-    ball.apply_central_impulse(direction * 7.8 + Vector3.UP * 2.2)
+    ball.apply_central_impulse(impulse)
     ball.sleeping = false
-    # Catch ownership already records the defending team's last touch; keep it through distribution.
-    # Do not play the outfield Side_Foot_Kick clip for a goalkeeper hand distribution.
-    # A dedicated authored keeper-throw clip is not yet integrated.
+    # Catch ownership already records the defending team's last touch.
     if is_instance_valid(audio_manager):
         audio_manager.play_cue("kick")
     game_message = "KIPER MELEMPAR BOLA"
-
 
 func _resolve_pending_ai_contacts(delta: float) -> void:
     for actor_id_value in pending_ai_contacts.keys():
