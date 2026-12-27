@@ -17,7 +17,7 @@ This document tracks code integration separately from final runtime verification
 - Virtual joystick, sprint, pass, shoot, tackle, skill action, and player switching.
 - Android game is configured for landscape play; main menu navigation typography, match HUD, and touch controls still adapt to viewport dimensions.
 - Ball rigid-body physics and close-control dribbling force.
-- Goal detection, throw-ins, corner kicks, goal kicks, and kick-off with a timed restart setup, assigned restart team, nearest taker, and paused match clock.
+- Goal detection, throw-ins, corner kicks, goal kicks, and kick-off with a timed restart setup, assigned restart team, nearest taker, and paused match clock. Throw-ins now use the existing authored overhand-throw motion; the ball stays frozen until the animation contact marker, then releases with an inward/forward arc for either team.
 - Match clock, two halves, halftime continuation, pause/resume, winner/draw/loss result screen with personal shots/passes/tackles/skills statistics, and rematch.
 
 ### Players and animation
@@ -54,7 +54,7 @@ This document tracks code integration separately from final runtime verification
 - AI ball carriers can choose a forward teammate in a usable passing lane or attempt a shot toward the opposing goal.
 - Last-touch ownership is tracked for controlled-player shots, passes, tackles, AI kicks, and goalkeeper clearances.
 - Throw-in, corner, and goal-kick awards are derived from last-touch ownership.
-- Restarts freeze the ball and hold player movement during a short countdown; the nearest eligible player on the awarded team is positioned as the taker.
+- Restarts freeze the ball and hold player movement during a short countdown; the nearest eligible player on the awarded team is positioned as the taker. Throw-in takers face into the pitch and release the ball from the authored overhand-throw action marker, with separate home-player and away-AI contact routing.
 - The match clock pauses during restart setup and resumes after the restart; second-half kickoff is awarded to the opposite team.
 
 ## Defensive AI and goalkeeper response
