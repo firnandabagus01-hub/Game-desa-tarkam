@@ -72,10 +72,10 @@ func _run_tests() -> void:
 
     _prepare_next_restart(main)
     # Touchline exit awards the throw-in to the team that did not touch last.
-    main.ball.global_position = Vector3(13.0, 0.20, 25.0)
+    main.ball.global_position = Vector3(13.0, 0.20, 5.0)
     main.ball_last_touch_home = true
     main.check_goal()
-    if not _expect_integrated_restart(main, "LEMPARAN KE DALAM", false, Vector3(11.35, 0.65, 19.5), "throw-in"):
+    if not _expect_integrated_restart(main, "LEMPARAN KE DALAM", false, Vector3(11.35, 0.65, 5.0), "throw-in"):
         main.queue_free()
         quit(1)
         return
