@@ -8,6 +8,7 @@ ARCHIVE="${TEMP_DIR}/Tarkam-Soccer-Mocap-Evaluation.zip"
 trap 'rm -rf "$TEMP_DIR"' EXIT
 
 TOKEN="${GH_TOKEN:-}"
+unset GH_TOKEN || true
 if [ -z "$TOKEN" ]; then
   if ! command -v gh >/dev/null 2>&1; then
     echo "GAGAL: GitHub CLI (gh) belum tersedia. Pasang gh atau sediakan GH_TOKEN melalui environment." >&2
