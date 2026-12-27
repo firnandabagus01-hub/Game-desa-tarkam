@@ -13,6 +13,7 @@ var left_foot_locked := false
 var right_foot_locked := false
 var sprinting := false
 var run_style := 0
+var carrying_ball := false
 
 func configure(target: Skeleton3D) -> void:
     target_skeleton = target
@@ -34,13 +35,15 @@ func configure(target: Skeleton3D) -> void:
 
 func set_motion_context(
         lateral: float, weight: float, phase: float = 0.0,
-        is_sprinting: bool = false, style_index: int = 0
+        is_sprinting: bool = false, style_index: int = 0,
+        has_ball: bool = false
     ) -> void:
     lateral_amount = clampf(lateral, -1.0, 1.0)
     locomotion_weight = clampf(weight, 0.0, 1.0)
     gait_phase = fposmod(phase, 1.0)
     sprinting = is_sprinting
     run_style = posmod(style_index, 6)
+    carrying_ball = has_ball
     if locomotion_weight <= 0.02:
         left_foot_locked = false
         right_foot_locked = false
@@ -87,6 +90,8 @@ func _process_modification() -> void:
     _apply_bone_offset("Spine", Vector3.UP, lateral_pose * 0.055)
     if sprinting:
         _apply_sprint_personality()
+    if carrying_ball:
+        _apply_ball_carry_pose()
     if locomotion_weight > 0.02:
         _update_foot_lock("left", gait_phase < 0.5)
         _update_foot_lock("right", gait_phase >= 0.5)
@@ -135,6 +140,19 @@ func _apply_sprint_personality() -> void:
             _apply_bone_offset("LeftUpperLeg", Vector3.RIGHT, -0.16 - alternating * 0.18)
             _apply_bone_offset("RightUpperLeg", Vector3.RIGHT, -0.16 + alternating * 0.18)
             _apply_bone_offset("Spine", Vector3.RIGHT, -0.04)
+
+
+func _apply_ball_carry_pose() -> void:
+    # A restrained forward focus and compact arm carriage distinguish close
+    # control without moving the root or interfering with ball physics.
+    var phase_angle := gait_phase * TAU
+    var alternating := sin(phase_angle)
+    _apply_bone_offset("Spine", Vector3.RIGHT, -0.055)
+    _apply_bone_offset("Head", Vector3.RIGHT, 0.035)
+    _apply_bone_offset("LeftUpperArm", Vector3.RIGHT, -0.10 + alternating * 0.07)
+    _apply_bone_offset("RightUpperArm", Vector3.RIGHT, -0.10 - alternating * 0.07)
+    _apply_bone_offset("LeftLowerArm", Vector3.RIGHT, -0.12)
+    _apply_bone_offset("RightLowerArm", Vector3.RIGHT, -0.12)
 
 
 func _update_foot_lock(side: String, should_lock: bool) -> void:
