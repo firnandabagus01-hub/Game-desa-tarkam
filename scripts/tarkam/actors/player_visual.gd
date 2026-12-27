@@ -69,10 +69,13 @@ var rigged_idle_breathing := true
 var rigged_idle_phase := 0.0
 var rigged_gait_phase := 0.0
 var rigged_skeleton: Skeleton3D
+var rigged_skeleton_base_transform := Transform3D.IDENTITY
 var rigged_bone_indices: Dictionary = {}
 var rigged_rest_rotations: Dictionary = {}
 var kinemiq_source_scene: Node3D
+var kinemiq_source_scene_base_transform := Transform3D.IDENTITY
 var kinemiq_source_skeleton: Skeleton3D
+var kinemiq_source_skeleton_base_transform := Transform3D.IDENTITY
 var kinemiq_retarget_modifier: RetargetModifier3D
 var lateral_pose_modifier: TarkamLateralPoseModifier
 
@@ -532,12 +535,15 @@ func _setup_kinemiq_retarget() -> bool:
         return false
     kinemiq_source_scene.name = "KinemIQAnimationSource"
     add_child(kinemiq_source_scene)
+    kinemiq_source_scene_base_transform = kinemiq_source_scene.transform
     # Keep the source scene visible only for its authored facial meshes.
     # The full mannequin body is stripped below; the target body stays separate.
     kinemiq_source_scene.visible = true
 
     var source_player := _find_animation_player(kinemiq_source_scene)
     kinemiq_source_skeleton = _find_skeleton(kinemiq_source_scene)
+    if kinemiq_source_skeleton != null:
+        kinemiq_source_skeleton_base_transform = kinemiq_source_skeleton.transform
     if source_player == null or kinemiq_source_skeleton == null:
         push_warning("TARKAM SORE: source rig KinemIQ tidak lengkap; retarget dilewati.")
         _clear_kinemiq_retarget()
@@ -623,6 +629,7 @@ func _setup_kinemiq_retarget() -> bool:
     target_parent.remove_child(rigged_skeleton)
     modifier.add_child(rigged_skeleton)
     rigged_skeleton.global_transform = target_global_transform
+    rigged_skeleton_base_transform = rigged_skeleton.transform
 
     var rebound_mesh_count := 0
     for mesh in skinned_meshes:
@@ -866,6 +873,13 @@ func get_foot_contact_positions() -> Dictionary:
     # Fall back to ankle/foot bones for rigs without authored toe joints.
     if not is_instance_valid(rigged_skeleton):
         return {}
+    # Animation clips can contain root-node translation. The player root owns
+    # world movement, so restore the captured local rig anchors before sampling.
+    if is_instance_valid(kinemiq_source_scene):
+        kinemiq_source_scene.transform = kinemiq_source_scene_base_transform
+    if is_instance_valid(kinemiq_source_skeleton):
+        kinemiq_source_skeleton.transform = kinemiq_source_skeleton_base_transform
+    rigged_skeleton.transform = rigged_skeleton_base_transform
     # Retargeting reparents the target skeleton beneath the KinemIQ source rig.
     # Refresh the full Node3D ancestry before reading world-space toe positions;
     # otherwise a restarted/teleported player can report stale foot coordinates.
