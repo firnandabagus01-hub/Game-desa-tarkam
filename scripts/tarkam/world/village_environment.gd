@@ -37,9 +37,9 @@ func _make_materials():
     materials["canopy"] = _mat(Color("#286d3b"))
     materials["canopy_light"] = _mat(Color("#438c43"))
     materials["canopy_dark"] = _mat(Color("#1e5632"))
-    materials["soil"] = _mat(Color("#92744f"))
+    materials["soil"] = _mat(Color("#897e6b"))
     materials["fence"] = _mat(Color("#765139"))
-    materials["field"] = _mat(Color("#8b6747"))
+    materials["field"] = _mat(Color("#827561"))
     materials["line"] = _mat(Color("#e8dfc5"))
     materials["groove"] = _mat(Color("#60442f"))
     materials["chalk_a"] = _mat(Color("#f2eee0"))
@@ -236,11 +236,11 @@ func _make_earth_material() -> StandardMaterial3D:
             var rut := sin(float(x) * 0.11 + sin(float(y) * 0.025) * 2.0) * 0.5
             var height := patch * 0.42 + rut * 0.12 + sin(float(x + y) * 0.31) * 0.035
             height_map.set_pixel(x, y, Color(height, height, height, 1))
-            var base := Color("#9b7652")
+            var base := Color("#92836d")
             if patch < -0.48:
-                base = Color("#594332") # damp, dark mud
+                base = Color("#554b3d") # damp, dark mud
             elif patch > 0.62:
-                base = Color("#b28c62") # dry dusty earth
+                base = Color("#aa987b") # dry dusty earth
             var crack := (x % 47 == 0 and y % 31 < 19) or ((x + y * 3) % 89 == 0 and y % 23 < 12)
             if crack:
                 base = base.darkened(0.32)
