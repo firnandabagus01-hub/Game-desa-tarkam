@@ -19,6 +19,47 @@ func _initialize() -> void:
     call_deferred("_run_variants")
 
 func _run_variants() -> void:
+    # Exercise the Quaternius head-swap path on both compatible source-body
+    # groups. The youth/Grab3D body path below intentionally keeps its own head.
+    for body_variant in [0, 1]:
+        var head_visual: TarkamPlayerVisual = VISUAL_SCRIPT.new()
+        head_visual.set_appearance(1, Color("#1650dc"), Color("#263445"), 1, 0, body_variant, 0)
+        root.add_child(head_visual)
+        await process_frame
+        await process_frame
+        await process_frame
+
+        if not _expect(head_visual.rigged_model_active and not head_visual.rigged_grab3d_body,
+                "Quaternius source body %d must load before testing authored head variants." % body_variant):
+            return
+        var first_head_path := head_visual.current_head_variant_path
+        var first_head := head_visual._find_head_mesh(head_visual.rigged_skeleton)
+        if not _expect(not first_head_path.is_empty() and first_head != null and first_head.mesh != null and first_head.skin != null,
+                "Quaternius source body %d must receive a genuine skinned authored head mesh." % body_variant):
+            return
+        for bind_index in range(first_head.skin.get_bind_count()):
+            var bind_name := first_head.skin.get_bind_name(bind_index)
+            if not _expect(head_visual.rigged_skeleton.find_bone(bind_name) >= 0,
+                    "Quaternius source body %d head Skin bind %s must resolve on the live skeleton." % [body_variant, bind_name]):
+                return
+
+        head_visual.set_appearance(1, Color("#1650dc"), Color("#263445"), 1, 1, body_variant, 1)
+        await process_frame
+        var second_head_path := head_visual.current_head_variant_path
+        var second_head := head_visual._find_head_mesh(head_visual.rigged_skeleton)
+        if not _expect(not second_head_path.is_empty() and second_head_path != first_head_path,
+                "Quaternius source body %d must switch to a distinct authored head variant." % body_variant):
+            return
+        if not _expect(second_head != null and second_head.mesh != null and second_head.skin != null,
+                "Quaternius source body %d switched head must retain skinned mesh geometry." % body_variant):
+            return
+        if not _expect(second_head.skeleton == second_head.get_path_to(head_visual.rigged_skeleton),
+                "Quaternius source body %d switched head must remain attached to the live skeleton." % body_variant):
+            return
+        print("QUATERNIUS AUTHORED HEAD PASS ", body_variant, ": ", first_head_path, " -> ", second_head_path)
+        head_visual.queue_free()
+        await process_frame
+
     for body_variant in BODY_VARIANTS:
         var visual: TarkamPlayerVisual = VISUAL_SCRIPT.new()
         visual.set_appearance(1, Color("#1650dc"), Color("#263445"), 1, 0, body_variant, body_variant)
