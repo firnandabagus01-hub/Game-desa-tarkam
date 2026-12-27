@@ -186,6 +186,16 @@ func _run_tests() -> void:
             quit(1)
             return
 
+    # Throw-ins must advance the same action timer and release their lock.
+    driver.motion = ANIMATION_DRIVER.Motion.THROW_IN
+    driver.action_time = 0.09
+    driver.action_duration = 0.10
+    driver._process(0.02)
+    if driver.motion != ANIMATION_DRIVER.Motion.IDLE:
+        push_error("TEST FAILED: throw-in action did not release after its authored animation window")
+        quit(1)
+        return
+
     # Completed actions release their one-shot latch so the same clip can replay.
     var replay_probe := AuthoredActionProbe.new()
     driver.visual = replay_probe
