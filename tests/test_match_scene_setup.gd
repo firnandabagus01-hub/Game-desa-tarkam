@@ -1204,8 +1204,11 @@ func _run_contract() -> void:
 
     # Dribbling must only tap a ball already in front; it must never pull
     # a ball from behind or from a wide lateral position toward the player.
+    game.player.global_position = Vector3(0.0, 0.08, 0.0)
     game.player.global_rotation = Vector3.ZERO
     game.player.velocity = Vector3(0.0, 0.0, -4.0)
+    if is_instance_valid(game.player_animation):
+        game.player_animation.reset_motion()
     var dribble_visual := game.player.get_node_or_null("BodyVisual") as TarkamPlayerVisual
     if dribble_visual == null:
         push_error("TEST FAILED: production player visual missing for foot-contact dribble")
