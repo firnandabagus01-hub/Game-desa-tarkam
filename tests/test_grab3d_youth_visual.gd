@@ -357,6 +357,7 @@ func _run_variants() -> void:
             var walk_bone_index := visual.rigged_skeleton.find_bone(walk_case["bone"])
             var walk_pose_before := visual.rigged_skeleton.get_bone_global_pose(walk_bone_index)
             visual.rigged_animation_player.advance(0.24)
+            await physics_frame
             await process_frame
             visual.rigged_skeleton.force_update_all_bone_transforms()
             var walk_pose_after := visual.rigged_skeleton.get_bone_global_pose(walk_bone_index)
