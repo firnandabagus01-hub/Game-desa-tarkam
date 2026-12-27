@@ -333,12 +333,16 @@ func _cache_rigged_skeleton() -> void:
 func _find_animation_name(wanted: PackedStringArray) -> String:
     if rigged_animation_player == null:
         return ""
-    for clip_name in rigged_animation_player.get_animation_list():
-        var separator := clip_name.rfind("/")
-        var simple_name := clip_name.substr(separator + 1) if separator >= 0 else clip_name
-        var normalized := simple_name.to_lower().replace(" ", "").replace("_", "")
-        for candidate in wanted:
-            if normalized == candidate.to_lower().replace(" ", "").replace("_", ""):
+    # Preserve caller priority: Walk must win over Jog/Run for a walk request,
+    # regardless of the AnimationLibrary's alphabetical clip enumeration.
+    var available_clips := rigged_animation_player.get_animation_list()
+    for candidate in wanted:
+        var normalized_candidate := candidate.to_lower().replace(" ", "").replace("_", "")
+        for clip_name in available_clips:
+            var separator := clip_name.rfind("/")
+            var simple_name := clip_name.substr(separator + 1) if separator >= 0 else clip_name
+            var normalized := simple_name.to_lower().replace(" ", "").replace("_", "")
+            if normalized == normalized_candidate:
                 return clip_name
     return ""
 
