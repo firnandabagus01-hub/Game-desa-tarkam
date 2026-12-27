@@ -73,6 +73,37 @@ func _run_variants() -> void:
         if not _expect(pose_delta > 0.005, "Body variant %d target skeleton must visibly respond to the retargeted run clip." % body_variant):
             return
 
+        # Exercise the real SkeletonModifier3D foot-lock path on every imported
+        # youth rig, not only the standalone two-bone geometry helpers.
+        if not _expect(is_instance_valid(visual.lateral_pose_modifier),
+                "Body variant %d must install the post-retarget footwork modifier." % body_variant):
+            return
+        var left_foot_index := visual.rigged_skeleton.find_bone("LeftFoot")
+        if not _expect(left_foot_index >= 0 and visual.rigged_skeleton.find_bone("LeftLowerLeg") >= 0,
+                "Body variant %d must expose the left leg chain required by foot planting." % body_variant):
+            return
+        visual.rigged_skeleton.force_update_all_bone_transforms()
+        visual.lateral_pose_modifier.set_motion_context(0.0, 1.0, 0.25)
+        visual.lateral_pose_modifier._process_modification()
+        visual.rigged_skeleton.force_update_all_bone_transforms()
+        if not _expect(visual.lateral_pose_modifier.left_foot_locked,
+                "Body variant %d left stance foot must establish a world-space anchor." % body_variant):
+            return
+        var planted_anchor: Vector3 = visual.lateral_pose_modifier.left_foot_anchor_world
+        visual.rigged_animation_player.advance(0.12)
+        visual.rigged_skeleton.force_update_all_bone_transforms()
+        visual.lateral_pose_modifier.set_motion_context(0.0, 1.0, 0.25)
+        visual.lateral_pose_modifier._process_modification()
+        visual.rigged_skeleton.force_update_all_bone_transforms()
+        var planted_foot_world := visual.rigged_skeleton.global_transform * visual.rigged_skeleton.get_bone_global_pose(left_foot_index).origin
+        if not _expect(planted_foot_world.distance_to(planted_anchor) < 0.045,
+                "Body variant %d left foot must remain near its stance anchor while the run pose advances." % body_variant):
+            return
+        visual.lateral_pose_modifier.set_motion_context(0.0, 0.0, 0.25)
+        if not _expect(not visual.lateral_pose_modifier.left_foot_locked,
+                "Body variant %d foot lock must release when locomotion stops." % body_variant):
+            return
+
         visual.set_locomotion(0.0, "idle")
         await process_frame
         if not _expect(visual.rigged_animation_player != null and visual.rigged_animation_player.is_playing() and visual.rigged_animation_name.to_lower().contains("idle"), "Body variant %d must play the retargeted skeletal idle clip." % body_variant):
