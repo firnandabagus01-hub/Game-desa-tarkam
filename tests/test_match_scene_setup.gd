@@ -1329,6 +1329,11 @@ func _run_contract() -> void:
         quit(1)
         return
     var ball_at_toe := dribble_foot + Vector3(0.0, 0.18, -0.22)
+    # The foot-contact probe intentionally places the ball inside the player
+    # capsule. Exclude player-body collisions so rigid-body depenetration cannot
+    # dominate the small deterministic toe impulse being tested.
+    var original_ball_collision_mask: int = game.ball.collision_mask
+    game.ball.collision_mask = 1
     # Earlier player-switch coverage freezes the ball; unfreeze it so the
     # impulse contract measures physical response rather than a frozen body.
     game.ball.freeze = false
@@ -1383,6 +1388,7 @@ func _run_contract() -> void:
         game.free()
         quit(1)
         return
+    game.ball.collision_mask = original_ball_collision_mask
 
     game.free()
     await process_frame
