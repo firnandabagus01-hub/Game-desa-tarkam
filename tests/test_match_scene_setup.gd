@@ -223,6 +223,17 @@ func _run_contract() -> void:
         game.free()
         quit(1)
         return
+    for roster in [game.home_team, game.away_team]:
+        for entry in roster:
+            var scaled_actor: CharacterBody3D = entry["node"]
+            var scaled_shape := scaled_actor.get_node("PlayerCollision").shape as CapsuleShape3D
+            var actor_age := int(scaled_actor.get_meta("age_group", PlayerProfile.AgeGroup.TEEN))
+            var expected_scale := 0.78 if actor_age == PlayerProfile.AgeGroup.CHILD else 0.91
+            if scaled_shape == null or absf(scaled_shape.radius - 0.30 * expected_scale) > 0.005:
+                push_error("TEST FAILED: youth player collision size does not match the child/teen body scale")
+                game.free()
+                quit(1)
+                return
     if game.camera_distance < 8.0 or game.camera_distance > 15.0 or absf(game.camera_distance - 10.5) > 0.01:
         push_error("TEST FAILED: camera baseline is not the tightened gameplay distance")
         game.free()
