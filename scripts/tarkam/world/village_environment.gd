@@ -156,6 +156,12 @@ func _build_pitch() -> void:
     arrays[Mesh.ARRAY_NORMAL] = normals
     arrays[Mesh.ARRAY_TEX_UV] = uvs
     arrays[Mesh.ARRAY_INDEX] = indices
+    # Solid brown underlay keeps the playable field visibly earthy on
+    # mobile renderers even if the runtime-generated detail texture is lost.
+    # It sits below the contoured mesh and does not affect collision.
+    _box(self, "PackedEarthBase", Vector3(PITCH_WIDTH, 0.02, PITCH_LENGTH),
+        Vector3(0.0, 0.0, 0.0), materials["field"])
+
     var pitch_mesh := ArrayMesh.new()
     pitch_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 
