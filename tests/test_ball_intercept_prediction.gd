@@ -27,7 +27,7 @@ func _initialize() -> void:
         push_error("TEST FAILED: aerial landing time did not solve the gravity arc")
         quit(1)
         return
-    if aerial_position.y != 0.11 or aerial_position.x <= 1.0 or aerial_position.z <= 2.0:
+    if absf(aerial_position.y - 0.11) > 0.001 or aerial_position.x <= 1.0 or aerial_position.z <= 2.0:
         push_error("TEST FAILED: aerial landing estimate omitted horizontal travel or ground height")
         quit(1)
         return
