@@ -154,5 +154,5 @@ jobs:
         if: always()
         shell: bash
         run: |
-          rm -rf assets/_ci_mocap_pack05 assets/_ci_grab3d_children
+          rm -rf assets/_ci_mocap_pack05 assets/characters/youth
           rm -f "${RUNNER_TEMP}/Tarkam-Soccer-Mocap-Evaluation.zip"
