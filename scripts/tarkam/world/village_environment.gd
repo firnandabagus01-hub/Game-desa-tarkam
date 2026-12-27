@@ -23,6 +23,7 @@ func build_environment():
         _build_houses()
         _build_warung()
         _build_coconut_trees()
+        _build_tree_backdrop()
         _build_kampung_details()
     if include_spectators:
         _build_spectators()
@@ -31,6 +32,9 @@ func _make_materials():
     materials["grass"] = _mat(Color("#397b3c"))
     materials["grass_light"] = _mat(Color("#548d43"))
     materials["grass_dark"] = _mat(Color("#285d35"))
+    materials["canopy"] = _mat(Color("#286d3b"))
+    materials["canopy_light"] = _mat(Color("#438c43"))
+    materials["canopy_dark"] = _mat(Color("#1e5632"))
     materials["soil"] = _mat(Color("#92744f"))
     materials["fence"] = _mat(Color("#765139"))
     materials["field"] = _mat(Color("#8b6747"))
@@ -508,6 +512,45 @@ func _build_coconut_trees():
         Vector3(0, 0, -35)
     ]:
         _tree(pos)
+
+func _build_tree_backdrop() -> void:
+    # Dense tropical greenery frames the dirt pitch like a village clearing.
+    # Keep every trunk beyond the touchlines and goal lines so play stays clear.
+    var backdrop := Node3D.new()
+    backdrop.name = "VillageTreeBackdrop"
+    add_child(backdrop)
+    var positions: Array[Vector3] = []
+    for z in [-20.0, -13.5, -7.0, 0.0, 7.0, 13.5, 20.0]:
+        positions.append(Vector3(-19.0, 0.0, z))
+        positions.append(Vector3(19.0, 0.0, z))
+    for x in [-34.0, -26.0, -18.0, -10.0, 10.0, 18.0, 26.0, 34.0]:
+        positions.append(Vector3(x, 0.0, -27.0))
+        positions.append(Vector3(x, 0.0, 27.0))
+    for i in range(positions.size()):
+        _broadleaf_tree(backdrop, positions[i], i)
+
+func _broadleaf_tree(parent: Node3D, pos: Vector3, variant: int) -> void:
+    var tree := Node3D.new()
+    tree.name = "VillageBroadleaf_%02d" % variant
+    tree.position = pos
+    parent.add_child(tree)
+    var trunk_height := 4.2 + float(variant % 4) * 0.48
+    _cylinder(tree, "BroadleafTrunk", 0.20 + float(variant % 3) * 0.035,
+        trunk_height, Vector3(0.0, trunk_height * 0.5, 0.0), materials["wood"])
+    var canopy_material: Material = materials["canopy"]
+    if variant % 3 == 1:
+        canopy_material = materials["canopy_light"]
+    elif variant % 3 == 2:
+        canopy_material = materials["canopy_dark"]
+    var crown := _sphere(tree, "LeafCrown", 1.0, 2.0,
+        Vector3(0.0, trunk_height + 0.35, 0.0), canopy_material)
+    crown.scale = Vector3(1.75 + float(variant % 3) * 0.22, 1.35, 1.65)
+    for leaf_index in range(4):
+        var angle := TAU * float(leaf_index) / 4.0 + float(variant % 5) * 0.17
+        var cluster := _sphere(tree, "LeafCluster_%02d" % leaf_index, 1.0, 2.0,
+            Vector3(cos(angle) * 1.05, trunk_height + 0.10 + float(leaf_index % 2) * 0.28,
+                sin(angle) * 1.05), canopy_material)
+        cluster.scale = Vector3(1.0, 0.82, 1.0)
 
 func _tree(pos: Vector3):
     var tree := Node3D.new()
