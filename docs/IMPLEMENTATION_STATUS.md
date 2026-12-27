@@ -264,3 +264,10 @@ Previously passed PACK05, KinemIQ, Godot import/runtime, source-license, and joy
 
 - Skeleton modifier kini menyimpan anchor kaki dalam koordinat dunia selama fase stance dan memakai solver two-bone untuk mengarahkan paha serta betis ke anchor tersebut. Fase diambil dari posisi klip aktif jika tersedia, atau fase gait visual.
 - Regression geometri solver ditambahkan ke workflow; validasi akhir implementasi masih menunggu hasil GitHub Actions dan pemeriksaan visual pada perangkat Android. Fase stance saat ini dibagi dua bagian siklus dan mungkin memerlukan kalibrasi per klip.
+
+## Grab3D planted-foot IK runtime regression — 2026-12-27
+
+- Regression kini menjalankan modifier foot-plant yang sebenarnya pada keempat model Grab3D yang dipilih: teen laki-laki, teen perempuan, hoodie teen, dan child.
+- Untuk setiap rig, tes memastikan modifier pasca-retarget tersedia, kaki kiri membuat anchor dunia saat stance, posisi kaki tetap dalam toleransi 4,5 cm setelah pose lari maju, dan lock dilepas ketika locomotion berhenti.
+- GitHub Actions run `52041680925` berhasil pada commit `85b132c`; semua empat variasi lulus. Tes ini memvalidasi jalur runtime headless dan geometri pose, bukan kualitas visual akhir atau performa pada perangkat Android.
+- Foot planting tetap perlu ditinjau secara visual pada Infinix: kestabilan telapak saat berbelok/berlari, sliding, orientasi sepatu, dan perilaku pada permukaan lapangan.
