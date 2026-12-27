@@ -96,3 +96,10 @@ jobs:
           set -o pipefail
           timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_keeper_recovery_transition.gd 2>&1 | tee /tmp/keeper-recovery-transition.log
           grep -F "KEEPER SAVE AND AUTHORED GETUP RECOVERY PASS" /tmp/keeper-recovery-transition.log
+
+      - name: Test goalkeeper catch, hold, distribution, and reset
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_keeper_possession.gd 2>&1 | tee /tmp/keeper-possession.log
+          grep -F "KEEPER CATCH HOLD RELEASE AND RESET PASS" /tmp/keeper-possession.log
