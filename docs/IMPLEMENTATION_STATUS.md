@@ -271,3 +271,11 @@ Previously passed PACK05, KinemIQ, Godot import/runtime, source-license, and joy
 - Untuk setiap rig, tes memastikan modifier pasca-retarget tersedia, kaki kiri membuat anchor dunia saat stance, posisi kaki tetap dalam toleransi 4,5 cm setelah pose lari maju, dan lock dilepas ketika locomotion berhenti.
 - GitHub Actions run `52041680925` berhasil pada commit `85b132c`; semua empat variasi lulus. Tes ini memvalidasi jalur runtime headless dan geometri pose, bukan kualitas visual akhir atau performa pada perangkat Android.
 - Foot planting tetap perlu ditinjau secara visual pada Infinix: kestabilan telapak saat berbelok/berlari, sliding, orientasi sepatu, dan perilaku pada permukaan lapangan.
+
+## Keeper one-hand parry asset candidates — 2026-12-27
+
+- Candidate left hand: KinemIQ `Block - left high`, 2.7 s / 81 frames / 30 fps, GLB export, in-place. Source: Open Motion Project by ACCAD / The Ohio State University; CC BY 3.0. Required credit: `Open Motion Project by ACCAD / The Ohio State University`.
+- Candidate right hand: KinemIQ `Block - right high`, 3.1 s / 93 frames / 30 fps, GLB export, in-place. Same CC BY 3.0 source and credit.
+- These are one-arm high-block motions, not goalkeeper-specific football saves. They are suitable as a free starting point for hand-specific upper-body parry work, but need integration and visual adaptation with the existing goalkeeper save/dive movement before being accepted.
+- Do not substitute the paid PlayerMotion `Parry Right` asset or assume the premium KinemIQ `Does a goalkeeper dive` clip is free.
+- Pending source files from user: `keeper_parry_left.glb` and `keeper_parry_right.glb` under `assets/animations/kinemiq_cc0/`. Do not add mappings or claim parry completion until both exports are present and inspected.
