@@ -1,6 +1,11 @@
 extends SceneTree
 
 const VISUAL_SCRIPT = preload("res://scripts/tarkam/actors/player_visual.gd")
+const DRIVER_SCRIPT = preload("res://scripts/tarkam/actors/animation_driver.gd")
+const SKILL_IDS := [
+    "step_over", "body_feint", "roulette", "elastico", "rainbow_flick",
+    "heel_flick", "nutmeg", "bicycle_kick", "power_shot"
+]
 const BONE_NAMES := [
     "LeftUpperLeg", "RightUpperLeg", "LeftLowerLeg", "RightLowerLeg",
     "LeftFoot", "RightFoot", "LeftUpperArm", "RightUpperArm", "Spine", "Chest"
@@ -39,11 +44,21 @@ func _run_test() -> void:
         return
 
     var signatures: Array[PackedFloat32Array] = []
+    var driver: TarkamAnimationDriver = DRIVER_SCRIPT.new()
+    root.add_child(driver)
+    driver.set_visual(visual)
     for variant in range(9):
         visual.set_action_pose(-1, 0.0)
         await process_frame
-        visual.set_skill_pose(variant, 0.5)
+        driver.play_skill(SKILL_IDS[variant], 0.5)
+        driver._process(0.25)
         await process_frame
+        if not _expect(visual.action_pose_id == 8 and visual.skill_variant == variant,
+                "Live animation driver must dispatch skill %s to its matching visual pose." % SKILL_IDS[variant]):
+            return
+        if not _expect(visual.action_blend > 0.45 and visual.action_blend < 0.55,
+                "Skill %s must receive normalized action progress from the driver." % SKILL_IDS[variant]):
+            return
         var signature := _signature(visual)
         if not _expect(signature.size() == BONE_NAMES.size() * 3, "All humanoid pose bones must be available."):
             return
@@ -55,6 +70,7 @@ func _run_test() -> void:
                 return
         signatures.append(signature)
 
+    driver.free()
     visual.queue_free()
     await process_frame
     print("NINE FOOTBALL SKILL POSES PASS")
