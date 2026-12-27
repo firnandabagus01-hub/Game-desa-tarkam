@@ -132,6 +132,39 @@ func _run_test() -> void:
             "Backward run playback speed must settle exactly at its target."):
         return
 
+    # Verify the same eased playback-rate behavior for straight and diagonal reverse walking.
+    var backward_walk_cases := [
+        {"name": "Walk_Backwards", "velocity": Vector3(0.0, 0.0, 1.0), "speed": 1.0, "target": 0.68},
+        {"name": "Walk_Backwards_Left", "velocity": Vector3(-1.2, 0.0, 1.0), "speed": Vector3(-1.2, 0.0, 1.0).length(), "target": clampf(Vector3(-1.2, 0.0, 1.0).length() / 2.0, 0.68, 1.68)}
+    ]
+    for walk_case in backward_walk_cases:
+        visual.set_movement_context(walk_case["velocity"], Vector3(0.0, 0.0, -1.0), false, false)
+        visual.set_locomotion(walk_case["speed"], "walk")
+        if not _expect(visual.pack05_current_action_name == walk_case["name"],
+                "Expected authored reverse-walk clip: " + str(walk_case["name"])):
+            return
+        if not _expect(is_instance_valid(visual.pack05_source_player) and visual.pack05_source_player.is_playing(),
+                "Reverse-walk source AnimationPlayer must remain active."):
+            return
+        visual.pack05_source_player.speed_scale = 1.68
+        visual.set_locomotion(walk_case["speed"], "walk")
+        if not _expect(is_equal_approx(visual.pack05_locomotion_speed_target, walk_case["target"]),
+                "Reverse-walk playback target must match world movement speed."):
+            return
+        if not _expect(visual.pack05_locomotion_speed_blending,
+                "Reverse-walk playback-rate changes must enter easing state."):
+            return
+        visual._update_pack05_locomotion_animation_speed(0.1)
+        if not _expect(visual.pack05_source_player.speed_scale < 1.68
+                and visual.pack05_source_player.speed_scale > walk_case["target"],
+                "Reverse-walk playback speed must ease instead of snapping."):
+            return
+        visual._update_pack05_locomotion_animation_speed(2.0)
+        if not _expect(is_equal_approx(visual.pack05_source_player.speed_scale, walk_case["target"])
+                and not visual.pack05_locomotion_speed_blending,
+                "Reverse-walk playback speed must settle at its target."):
+            return
+
     var run_pose_before := visual.rigged_skeleton.get_bone_global_pose(run_leg)
     await create_timer(0.24).timeout
     visual.pack05_source_skeleton.force_update_all_bone_transforms()
