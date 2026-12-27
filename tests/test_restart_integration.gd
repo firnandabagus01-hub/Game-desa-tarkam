@@ -17,8 +17,11 @@ func _expect_integrated_restart(main: Node, kind: String, awarded_home: bool, ex
     if not main.ball.freeze:
         push_error("TEST FAILED: %s must freeze the ball during restart countdown" % label)
         return false
-    if not main.ball.global_position.is_equal_approx(expected_position):
-        push_error("TEST FAILED: %s ball placement was %s" % [label, main.ball.global_position])
+    var surface_adjusted_expected := expected_position
+    if surface_adjusted_expected.y <= 0.30:
+        surface_adjusted_expected.y = main.village_environment.get_pitch_surface_height(surface_adjusted_expected.x, surface_adjusted_expected.z) + 0.15
+    if not main.ball.global_position.is_equal_approx(surface_adjusted_expected):
+        push_error("TEST FAILED: %s ball placement was %s; expected surface-resting position %s" % [label, main.ball.global_position, surface_adjusted_expected])
         return false
     if not is_equal_approx(float(main.restart_countdown), 2.6):
         push_error("TEST FAILED: %s restart countdown did not start at 2.6 seconds" % label)
