@@ -1236,6 +1236,11 @@ func _run_contract() -> void:
             if forward_foot_score > best_forward_foot_score:
                 best_forward_foot_score = forward_foot_score
                 dribble_foot = candidate_foot
+    if game.player.global_position.distance_to(dribble_foot) > 1.6:
+        push_error("TEST FAILED: retargeted foot positions did not follow the controlled player root after repositioning")
+        game.free()
+        quit(1)
+        return
     var ball_at_toe := dribble_foot + Vector3(0.0, 0.18, -0.22)
     # Earlier player-switch coverage freezes the ball; unfreeze it so the
     # impulse contract measures physical response rather than a frozen body.
