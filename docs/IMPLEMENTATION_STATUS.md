@@ -256,3 +256,9 @@ Previously passed PACK05, KinemIQ, Godot import/runtime, source-license, and joy
 - Regression menguji deteksi arah mundur dan urutan prioritas klip. Aset animasi mundur KinemIQ ditemukan (Walk Backwards, CC BY 3.0); klip belum berada di repository, sehingga penggunaan gerak mundur authored masih menunggu file GLB/retarget validation.
 
 - Kandidat sumber CC0 yang lebih baik untuk gerak mundur diagonal: [Walk Backwards Left](https://kinemiq.app/animations/walk-backwards-left/) dan [Walk Backwards Right](https://kinemiq.app/animations/walk-backwards-right/), keduanya 1,3 detik / 41 frame / 30 FPS, GLB tersedia untuk Godot, CC0 1.0. Belum diunduh atau diintegrasikan; kedua file perlu diimpor dan diuji retarget pada rig game sebelum selector dapat menggunakannya.
+
+
+## Foot-plant IK prototype — 2026-12-27
+
+- Skeleton modifier kini menyimpan anchor kaki dalam koordinat dunia selama fase stance dan memakai solver two-bone untuk mengarahkan paha serta betis ke anchor tersebut. Fase diambil dari posisi klip aktif jika tersedia, atau fase gait visual.
+- Regression geometri solver ditambahkan ke workflow; validasi akhir implementasi masih menunggu hasil GitHub Actions dan pemeriksaan visual pada perangkat Android. Fase stance saat ini dibagi dua bagian siklus dan mungkin memerlukan kalibrasi per klip.
