@@ -417,15 +417,20 @@ func _run_contract() -> void:
     game.ball.linear_velocity = Vector3.ZERO
     game.ball.angular_velocity = Vector3.ZERO
     game.ball.freeze = false
+    game.ball.sleeping = false
     ai_kicker.global_position = Vector3(0.0, 0.08, 0.50)
+    ai_kicker.velocity = Vector3.ZERO
+    ai_kicker.set_meta("fall_time", 0.0)
     ai_kicker.rotation.y = 0.0
     var ai_kicker_id := ai_kicker.get_instance_id()
     game.ai_kick_cooldowns[ai_kicker_id] = 0.0
     game.ai_chaser_ids.erase(1)
+    game.pending_ai_contacts.clear()
+    game.pending_ball_contact_time = 0.0
     game.ball_last_touch_home = true
     await physics_frame
     if game.ball.linear_velocity.length() < 2.0 or float(game.ai_kick_cooldowns.get(ai_kicker_id, 0.0)) <= 0.0:
-        push_error("TEST FAILED: AI chaser did not execute a pass or shot")
+        push_error("TEST FAILED: AI chaser did not execute a pass or shot; chaser=%s kicker=%s distance=%.3f cooldown=%.3f pending=%s velocity=%s" % [game.ai_chaser_ids.get(1, 0), ai_kicker_id, ai_kicker.global_position.distance_to(game.ball.global_position), float(game.ai_kick_cooldowns.get(ai_kicker_id, 0.0)), game.pending_ai_contacts.keys(), game.ball.linear_velocity])
         game.free()
         quit(1)
         return
