@@ -12,6 +12,7 @@ var movement_lateral := 0.0
 var movement_backward := false
 var movement_sprinting := false
 var movement_has_ball := false
+var run_style_index := 0
 
 var left_leg: Node3D
 var right_leg: Node3D
@@ -238,6 +239,8 @@ func set_appearance(age_group: int, tint: Color, secondary_tint: Color = Color("
         age_scale = 1.0
     _ensure_grab3d_team_badges()
     face_variant_index = maxi(0, face_variant)
+    # Roster index also selects a stable locomotion personality per player.
+    run_style_index = posmod(face_variant_index, 4)
     skin_color = [Color("#d9a47d"), Color("#b97c56"), Color("#986044"), Color("#704832")][skin_tone_index]
     hair_style_index = clampi(hair_style, 0, 2)
     scale = Vector3.ONE * age_scale
@@ -1168,7 +1171,9 @@ func _sync_lateral_pose_modifier() -> void:
             var animation := rigged_animation_player.get_animation(rigged_animation_name)
             if animation != null and animation.length > 0.001:
                 phase = fposmod(rigged_animation_player.current_animation_position / animation.length, 1.0)
-        lateral_pose_modifier.set_motion_context(movement_lateral, locomotion_weight, phase)
+        lateral_pose_modifier.set_motion_context(
+            movement_lateral, locomotion_weight, phase, movement_sprinting, run_style_index
+        )
 
 
 func set_movement_context(velocity: Vector3, facing: Vector3, sprinting: bool, has_ball: bool) -> void:
