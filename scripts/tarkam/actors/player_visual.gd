@@ -88,6 +88,7 @@ const PACK05_ACTIONS := {
     "Defending_01": "18_Defending_01_ue5.fbx",
     "Defending_02": "19_Defending_02_ue5.fbx",
     "Goalkeeper_Save_01": "15_Goalkeeper_Save_01_ue5.fbx",
+    "Keeper_Overhand_Throw": "action_overhand_throw.glb",
     "Dribble_01": "01_Dribble_01_ue5.fbx",
     "Dribble_02": "02_Dribble_02_ue5.fbx"
 }
@@ -1240,7 +1241,10 @@ func set_locomotion(speed: float, requested_state: String = "") -> void:
         rigged_animation_player.speed_scale = clampf(safe_speed / reference_speed, 0.68, 1.68)
 
 
-func _rename_pack05_animation_tracks(player: AnimationPlayer) -> void:
+func _rename_pack05_animation_tracks(
+        player: AnimationPlayer,
+        source_mapping: Dictionary = PACK05_SOURCE_MAPPING
+    ) -> void:
     for animation_name in player.get_animation_list():
         var animation := player.get_animation(animation_name)
         for track_index in range(animation.get_track_count()):
@@ -1248,11 +1252,10 @@ func _rename_pack05_animation_tracks(player: AnimationPlayer) -> void:
             if old_path.get_subname_count() != 1:
                 continue
             var old_bone := str(old_path.get_subname(0))
-            # The dictionary is Humanoid profile name -> UE5 Manny source bone.
-            # Animation tracks still reference the original UE5 Manny bone name,
-            # so reverse-lookup its profile name before renaming the track.
-            if PACK05_SOURCE_MAPPING.values().has(old_bone):
-                var profile_name: String = str(PACK05_SOURCE_MAPPING.find_key(old_bone))
+            # RetargetModifier3D consumes Humanoid profile bone names. Preserve
+            # the imported skeleton path and rename only the animated bone track.
+            if source_mapping.values().has(old_bone):
+                var profile_name: String = str(source_mapping.find_key(old_bone))
                 animation.track_set_path(
                     track_index,
                     NodePath("%s:%s" % [
@@ -1260,7 +1263,6 @@ func _rename_pack05_animation_tracks(player: AnimationPlayer) -> void:
                         profile_name
                     ])
                 )
-
 
 func _collect_pack05_target_meshes() -> Array[MeshInstance3D]:
     var meshes: Array[MeshInstance3D] = []
@@ -1297,46 +1299,56 @@ func _play_pack05_action(action_name: String, duration: float, loop_action := fa
         push_warning("TARKAM SORE: sumber retarget KinemIQ atau skeleton pemain tidak valid untuk Pack 05.")
         return false
     if not is_instance_valid(pack05_source_scene):
-        var source_path := "res://assets/_ci_mocap_pack05/" + str(PACK05_ACTIONS[action_name])
+        var is_kinemiq_throw := action_name == "Keeper_Overhand_Throw"
+        var source_path := (
+            "res://assets/animations/kinemiq_cc0/" + str(PACK05_ACTIONS[action_name])
+            if is_kinemiq_throw
+            else "res://assets/_ci_mocap_pack05/" + str(PACK05_ACTIONS[action_name])
+        )
         if not FileAccess.file_exists(source_path):
-            push_warning("TARKAM SORE: file Pack 05 tidak ditemukan: " + source_path)
+            push_warning("TARKAM SORE: file aksi animasi tidak ditemukan: " + source_path)
             return false
-        var source_pack := ResourceLoader.load(source_path) as PackedScene
-        if source_pack == null:
-            push_warning("TARKAM SORE: FBX Pack 05 gagal dimuat: " + source_path)
-            return false
-        pack05_source_scene = source_pack.instantiate() as Node3D
+        if is_kinemiq_throw:
+            pack05_source_scene = _load_gltf_scene(source_path, true, true)
+        else:
+            var source_pack := ResourceLoader.load(source_path) as PackedScene
+            if source_pack != null:
+                pack05_source_scene = source_pack.instantiate() as Node3D
         if pack05_source_scene == null:
-            push_warning("TARKAM SORE: PackedScene Pack 05 tidak dapat di-instance: " + source_path)
+            push_warning("TARKAM SORE: scene sumber animasi gagal dimuat: " + source_path)
             return false
-        pack05_source_scene.name = "SoccerMocapPack05ActionSource"
+        pack05_source_scene.name = "KeeperThrowAnimationSource" if is_kinemiq_throw else "SoccerMocapPack05ActionSource"
         add_child(pack05_source_scene)
         pack05_source_skeleton = _find_skeleton(pack05_source_scene)
         pack05_source_player = _find_animation_player(pack05_source_scene)
         if pack05_source_skeleton == null or pack05_source_player == null:
-            push_warning("TARKAM SORE: skeleton atau AnimationPlayer Pack 05 tidak ditemukan pada " + source_path)
+            push_warning("TARKAM SORE: skeleton atau AnimationPlayer aksi tidak ditemukan pada " + source_path)
             _dispose_pack05_source()
             return false
-        for old_bone in PACK05_SOURCE_MAPPING.values():
+        var source_mapping: Dictionary = _kinemiq_source_mapping() if is_kinemiq_throw else PACK05_SOURCE_MAPPING
+        for old_bone in source_mapping.values():
             if pack05_source_skeleton.find_bone(str(old_bone)) < 0:
-                push_warning("TARKAM SORE: tulang Pack 05 tidak ditemukan: " + str(old_bone) + " pada " + source_path)
+                push_warning("TARKAM SORE: tulang sumber animasi tidak ditemukan: " + str(old_bone) + " pada " + source_path)
                 _dispose_pack05_source()
                 return false
         _strip_pack05_source_meshes(pack05_source_scene)
-        # HeadFace is retained hidden so its authored blend-shape tracks resolve.
-        # Detach its Skin before renaming Manny bones, then remap bind names and
-        # indices just as the KinemIQ source/target rigs do.
-        var pack05_skin_bindings := _detach_kinemiq_skin_binds(pack05_source_scene)
-        for profile_bone in PACK05_SOURCE_MAPPING:
-            var source_index := pack05_source_skeleton.find_bone(str(PACK05_SOURCE_MAPPING[profile_bone]))
+        # The GLB source is animation-only; Pack05 FBX source meshes retain
+        # their hidden face mesh and therefore require Skin bind remapping.
+        var source_skin_bindings: Array[Dictionary] = []
+        if not is_kinemiq_throw:
+            source_skin_bindings = _detach_kinemiq_skin_binds(pack05_source_scene)
+        for profile_bone in source_mapping:
+            var source_index := pack05_source_skeleton.find_bone(str(source_mapping[profile_bone]))
             pack05_source_skeleton.set_bone_name(source_index, str(profile_bone))
-        _restore_kinemiq_skin_binds(
-            pack05_skin_bindings,
-            pack05_source_skeleton,
-            PACK05_SOURCE_MAPPING
-        )
-        _rename_pack05_animation_tracks(pack05_source_player)
-        pack05_source_player.root_node = pack05_source_player.get_path_to(pack05_source_scene)
+        if not is_kinemiq_throw:
+            _restore_kinemiq_skin_binds(
+                source_skin_bindings,
+                pack05_source_skeleton,
+                source_mapping
+            )
+        _rename_pack05_animation_tracks(pack05_source_player, source_mapping)
+        if not is_kinemiq_throw:
+            pack05_source_player.root_node = pack05_source_player.get_path_to(pack05_source_scene)
         pack05_retarget_modifier = RetargetModifier3D.new()
         pack05_retarget_modifier.name = "Pack05ToQuaterniusRetarget"
         pack05_retarget_modifier.profile = SkeletonProfileHumanoid.new()
