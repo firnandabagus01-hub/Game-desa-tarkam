@@ -1171,12 +1171,20 @@ func _run_contract() -> void:
     game.tackle_cooldown = 0.0
     game.ball.linear_velocity = Vector3.ZERO
     game.ball.angular_velocity = Vector3.ZERO
+    # Start the slide with the ball inside both the player and opponent
+    # reach envelopes. The animated-foot alignment below then verifies the
+    # actual slide contact independently of the initial carrier-distance gate.
     tackle_feet = tackle_visual.get_foot_contact_positions()
     tackle_foot = tackle_feet.get("left", tackle_feet.values()[0])
-    game.ball.global_position = tackle_foot + Vector3(0.0, 0.12, 0.0)
+    game.ball.global_position = test_opponent.global_position + Vector3(0.0, 0.12, 0.0)
     game.ball.sleeping = false
     game.ball_last_touch_home = false
     game._refresh_control_mode(true)
+    if not game.hud_buttons["SLIDE"].visible:
+        push_error("TEST FAILED: SLIDE control was hidden while the match was in defensive mode")
+        game.free()
+        quit(1)
+        return
     tackles_before = int(game.match_stats.get("tackles", 0))
     _tap_button("SLIDE", 67)
     # Re-align close to the authored 0.28 s slide marker so the ball remains
