@@ -446,9 +446,13 @@ func _load_rigged_body() -> bool:
     if ResourceLoader.exists(model_path) or FileAccess.file_exists(model_path):
         instance = _load_gltf_scene(model_path, true, false, true)
     if instance == null:
-        # Never leave a player invisible because one roster GLB failed to load.
-        # man-slim.glb is a checked-in, full-body CC0 humanoid with a verified
-        # KinemIQ-compatible 24-bone target map; use it only as a safety fallback.
+        # A missing child/teen model must never silently turn a village youth
+        # player into an adult man-slim fallback. CI and Android exports stage
+        # these approved CC0 models; local editor copies must stage them too.
+        if requested_model_path.contains("/_ci_grab3d_children/"):
+            push_error("TARKAM SORE: model anak/remaja belum tersedia di assets/_ci_grab3d_children: " + requested_model_path)
+            return false
+        # Keep the checked-in full-body CC0 fallback only for legacy adult variants.
         push_warning("TARKAM SORE: model roster gagal dimuat; memakai full-body man-slim fallback: " + model_path)
         model_path = FALLBACK_BODY_FILE
         if ResourceLoader.exists(model_path) or FileAccess.file_exists(model_path):
