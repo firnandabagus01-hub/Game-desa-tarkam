@@ -1,6 +1,7 @@
 extends SceneTree
 
 const FLOW_SCRIPT = preload("res://scripts/tarkam/gameplay/match_flow_controller.gd")
+const MATCH_MANAGER = preload("res://scripts/tarkam/gameplay/match_manager.gd")
 
 func _initialize() -> void:
     call_deferred("_run_tests")
@@ -54,5 +55,39 @@ func _run_tests() -> void:
         return
 
     flow.free()
-    print("PASS: match flow start, pause/resume, halftime and full-time transitions.")
+
+    # The production match manager must accumulate fractional frame time.
+    # Rounding each 1/60-second frame upward would finish a five-minute half
+    # in only a few seconds on a typical 60 FPS device.
+    var manager = MATCH_MANAGER.new()
+    root.add_child(manager)
+    manager.half_duration_seconds = 120
+    manager.start_match()
+    for frame in range(30):
+        manager._process(1.0 / 60.0)
+    if manager.seconds_remaining != 120:
+        push_error("TEST FAILED: match clock must not lose a whole second after only half a second of frames")
+        quit(1)
+        return
+    for frame in range(30):
+        manager._process(1.0 / 60.0)
+    if manager.seconds_remaining != 119:
+        push_error("TEST FAILED: sixty 60-FPS frames must advance the match clock by exactly one second")
+        quit(1)
+        return
+    for frame in range(60 * 119):
+        manager._process(1.0 / 60.0)
+    if manager.period != 2 or manager.seconds_remaining != 120 or manager.finished:
+        push_error("TEST FAILED: accumulated first-half time must transition cleanly to halftime")
+        quit(1)
+        return
+    for frame in range(60 * 120):
+        manager._process(1.0 / 60.0)
+    if not manager.finished or manager.running:
+        push_error("TEST FAILED: accumulated second-half time must finish the match")
+        quit(1)
+        return
+    manager.free()
+
+    print("PASS: match flow lifecycle and frame-rate-independent match clock.")
     quit(0)
