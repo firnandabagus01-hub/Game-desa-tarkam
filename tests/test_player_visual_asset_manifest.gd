@@ -94,6 +94,12 @@ func _run() -> void:
         await process_frame
         await process_frame
 
+        visual.set_jersey_number(variant + 1)
+        var world_labels: Array[Label3D] = []
+        _collect_label3d(visual, world_labels)
+        if not world_labels.is_empty():
+            failures.append("Player created floating world-space jersey labels for variant " + str(variant))
+
         var expected_path := str(model_paths[variant])
         if not visual.rigged_model_active:
             failures.append("Runtime player body failed to activate for variant " + str(variant))
@@ -177,7 +183,13 @@ func _collect(node: Node, skeletons: Array[Skeleton3D], meshes: Array[MeshInstan
     for child in node.get_children():
         _collect(child, skeletons, meshes)
 
-func _collect_meshes(node: Node, meshes: Array[MeshInstance3D]) -> void:
+func _collect_label3d(node: Node, labels: Array[Label3D]) -> void:
+    if node is Label3D:
+        labels.append(node as Label3D)
+    for child in node.get_children():
+        _collect_label3d(child, labels)
+
+func _collect_meshes(node: Node, meshes: Array[MeshInstance3D]) -> void
     if node is MeshInstance3D:
         meshes.append(node as MeshInstance3D)
     for child in node.get_children():
