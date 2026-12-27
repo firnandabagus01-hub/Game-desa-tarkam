@@ -98,6 +98,13 @@ jobs:
           timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_lateral_footwork_pose.gd 2>&1 | tee /tmp/lateral-footwork-pose.log
           grep -F "LATERAL FOOTWORK POSE PASS" /tmp/lateral-footwork-pose.log
 
+      - name: Test six distinct roster sprint personalities
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --audio-driver Dummy --path . --script tests/test_sprint_personality_variants.gd 2>&1 | tee /tmp/sprint-personalities.log
+          grep -F "SIX DISTINCT ROSTER SPRINT PERSONALITIES PASS" /tmp/sprint-personalities.log
+
       - name: Inspect CC0 KinemIQ goalkeeper throw GLB source rig and animation
         shell: bash
         run: |
