@@ -115,10 +115,11 @@ func _initialize() -> void:
     if not _expect(int(controller.match_stats["tackles"]) == 1, "Tackle statistics must count only the committed impact."):
         return
 
-    controller.free()
-    actor.free()
-    ai_actor.free()
-    opponent.free()
-    ball.free()
+    controller.queue_free()
+    actor.queue_free()
+    ai_actor.queue_free()
+    opponent.queue_free()
+    ball.queue_free()
+    await process_frame
     print("PLAYER, AI, TACKLE, KEEPER DIVE AND CATCH CONTACT SYNC PASS")
     quit(0)
