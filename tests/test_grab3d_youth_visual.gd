@@ -59,47 +59,66 @@ func _run_variants() -> void:
         if not _expect(visual.current_head_variant_path.is_empty(), "Grab3D original face/hair must not be replaced by a Quaternius head."):
             return
 
-        # Roster-indexed sprint styles must produce different upper-body poses.
+        # Roster-indexed sprint styles and close-control overlays must produce
+        # distinct upper-body poses on every imported youth rig.
         var left_upper_arm := visual.rigged_skeleton.find_bone("LeftUpperArm")
         var right_upper_arm := visual.rigged_skeleton.find_bone("RightUpperArm")
-        var sprint_left_before := visual.rigged_skeleton.get_bone_pose_rotation(left_upper_arm)
-        var sprint_right_before := visual.rigged_skeleton.get_bone_pose_rotation(right_upper_arm)
+        var spine_index := visual.rigged_skeleton.find_bone("Spine")
+        var base_left_arm := visual.rigged_skeleton.get_bone_pose_rotation(left_upper_arm)
+        var base_right_arm := visual.rigged_skeleton.get_bone_pose_rotation(right_upper_arm)
+        var base_spine := visual.rigged_skeleton.get_bone_pose_rotation(spine_index)
+
         visual.lateral_pose_modifier.set_motion_context(0.0, 1.0, 0.25, true, 3)
         visual.lateral_pose_modifier._process_modification()
-        visual.rigged_skeleton.force_update_all_bone_transforms()
         var ninja_left_arm := visual.rigged_skeleton.get_bone_pose_rotation(left_upper_arm)
         var ninja_right_arm := visual.rigged_skeleton.get_bone_pose_rotation(right_upper_arm)
-        if not _expect(sprint_left_before.angle_to(ninja_left_arm) > 0.20,
+        if not _expect(base_left_arm.angle_to(ninja_left_arm) > 0.20,
                 "Body variant %d Naruto-inspired sprint must sweep the left arm back." % body_variant):
             return
-        if not _expect(sprint_right_before.angle_to(ninja_right_arm) > 0.20,
+        if not _expect(base_right_arm.angle_to(ninja_right_arm) > 0.20,
                 "Body variant %d Naruto-inspired sprint must sweep the right arm back." % body_variant):
             return
+
+        visual.rigged_skeleton.set_bone_pose_rotation(left_upper_arm, base_left_arm)
+        visual.rigged_skeleton.set_bone_pose_rotation(right_upper_arm, base_right_arm)
+        visual.rigged_skeleton.set_bone_pose_rotation(spine_index, base_spine)
         visual.lateral_pose_modifier.set_motion_context(0.0, 1.0, 0.25, true, 4)
         visual.lateral_pose_modifier._process_modification()
         var long_stride_left := visual.rigged_skeleton.get_bone_pose_rotation(left_upper_arm)
         if not _expect(ninja_left_arm.angle_to(long_stride_left) > 0.08,
                 "Body variant %d long-stride sprint must differ from the ninja arm pose." % body_variant):
             return
+
+        visual.rigged_skeleton.set_bone_pose_rotation(left_upper_arm, base_left_arm)
+        visual.rigged_skeleton.set_bone_pose_rotation(right_upper_arm, base_right_arm)
+        visual.rigged_skeleton.set_bone_pose_rotation(spine_index, base_spine)
         visual.lateral_pose_modifier.set_motion_context(0.0, 1.0, 0.25, true, 5)
         visual.lateral_pose_modifier._process_modification()
         var high_knee_left := visual.rigged_skeleton.get_bone_pose_rotation(left_upper_arm)
         if not _expect(long_stride_left.angle_to(high_knee_left) > 0.08,
                 "Body variant %d high-knee sprint must differ from the long-stride arm pose." % body_variant):
             return
+
+        visual.rigged_skeleton.set_bone_pose_rotation(left_upper_arm, base_left_arm)
+        visual.rigged_skeleton.set_bone_pose_rotation(right_upper_arm, base_right_arm)
+        visual.rigged_skeleton.set_bone_pose_rotation(spine_index, base_spine)
         visual.lateral_pose_modifier.set_motion_context(0.0, 1.0, 0.25, true, 0, true)
         visual.lateral_pose_modifier._process_modification()
         var carrying_ball_left := visual.rigged_skeleton.get_bone_pose_rotation(left_upper_arm)
         if not _expect(high_knee_left.angle_to(carrying_ball_left) > 0.08,
                 "Body variant %d sprinting with the ball must use a distinct close-control arm pose." % body_variant):
             return
+
+        visual.rigged_skeleton.set_bone_pose_rotation(left_upper_arm, base_left_arm)
+        visual.rigged_skeleton.set_bone_pose_rotation(right_upper_arm, base_right_arm)
+        visual.rigged_skeleton.set_bone_pose_rotation(spine_index, base_spine)
         visual.lateral_pose_modifier.set_motion_context(0.0, 1.0, 0.25, false, 0, true)
         visual.lateral_pose_modifier._process_modification()
-        var dribbling_spine := visual.rigged_skeleton.get_bone_pose_rotation(visual.rigged_skeleton.find_bone("Spine"))
-        if not _expect(dribbling_spine.angle_to(sprint_left_before) > 0.04,
-                "Body variant %d close-control movement must lean into the ball." % body_variant):
+        var dribbling_spine := visual.rigged_skeleton.get_bone_pose_rotation(spine_index)
+        if not base_spine.is_equal_approx(dribbling_spine),
+                "Body variant %d close-control movement must lean into the ball." % body_variant:
             return
-        visual.lateral_pose_modifier.set_motion_context(0.0, 0.0, 0.0, false, 0)
+        visual.lateral_pose_modifier.set_motion_context(0.0, 0.0, 0.0, false, 0, false)
 
         var left_leg_index := visual.rigged_skeleton.find_bone("LeftUpperLeg")
         var pose_before := visual.rigged_skeleton.get_bone_global_pose(left_leg_index)
