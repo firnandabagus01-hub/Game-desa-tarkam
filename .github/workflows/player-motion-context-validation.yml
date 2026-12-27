@@ -97,6 +97,20 @@ jobs:
           timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_lateral_footwork_pose.gd 2>&1 | tee /tmp/lateral-footwork-pose.log
           grep -F "LATERAL FOOTWORK POSE PASS" /tmp/lateral-footwork-pose.log
 
+      - name: Test CC0 KinemIQ goalkeeper throw GLB and retarget tracks
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_kinemiq_keeper_throw_clip.gd 2>&1 | tee /tmp/kinemiq-keeper-throw.log
+          grep -F "KINEMIQ CC0 KEEPER THROW GLB AND HUMANOID RETARGET TRACKS PASS" /tmp/kinemiq-keeper-throw.log
+
+      - name: Test keeper throw action and synchronized release marker
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_keeper_throw_action.gd 2>&1 | tee /tmp/keeper-throw-action.log
+          grep -F "KEEPER AUTHORED THROW ACTION AND RELEASE MARKER PASS" /tmp/keeper-throw-action.log
+
       - name: Test goalkeeper save transitions into authored GetUp recovery
         shell: bash
         run: |
