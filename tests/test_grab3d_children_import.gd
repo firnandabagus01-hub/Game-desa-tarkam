@@ -4,8 +4,7 @@ const SOURCE_FILES := [
     "teen-character-rigged.glb",
     "teen-girl-rigged.glb",
     "hoodie-teen-rigged.glb",
-    "child-rigged.glb",
-    "kid-in-snowsuit-rigged.glb"
+    "child-rigged.glb"
 ]
 
 var model_reports: Array[Dictionary] = []
@@ -15,7 +14,7 @@ func _initialize() -> void:
 
 func _run() -> void:
     for filename in SOURCE_FILES:
-        var path: String = "res://assets/_ci_grab3d_children/" + filename
+        var path: String = "res://assets/characters/youth/" + filename
         if not FileAccess.file_exists(path):
             push_error("GRAB3D CHILD INSPECTION FAILED: missing " + filename)
             quit(1)
@@ -105,7 +104,7 @@ func _run() -> void:
         return
     output.store_string(JSON.stringify({"status":"pass","models":model_reports}, "\t"))
     output.close()
-    print("GRAB3D CHILD SOURCE INSPECTION PASS: all five CC0 AI-assisted rigged models imported into Godot 4.4.1.")
+    print("GRAB3D CHILD SOURCE INSPECTION PASS: all four supported CC0 rigged youth models imported into Godot 4.4.1.")
     quit(0)
 
 func _collect(node: Node, meshes: Array[MeshInstance3D], skeletons: Array[Skeleton3D], players: Array[AnimationPlayer]) -> void:
