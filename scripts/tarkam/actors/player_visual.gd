@@ -86,6 +86,8 @@ var pack05_original_skeleton_transform := Transform3D.IDENTITY
 var pack05_action_token := 0
 var pack05_loop_action_active := false
 var pack05_current_action_name := ""
+var pack05_locomotion_speed_target := 1.0
+var pack05_locomotion_speed_blending := false
 var pack05_previous_animation_player: AnimationPlayer
 var pack05_previous_animation_name := ""
 const PACK05_ACTIONS := {
@@ -1254,23 +1256,27 @@ func set_locomotion(speed: float, requested_state: String = "") -> void:
         var backward_action := _backward_diagonal_action_name()
         if play_authored_loop_action(backward_action):
             if is_instance_valid(pack05_source_player):
-                pack05_source_player.speed_scale = clampf(safe_speed / 2.0, 0.68, 1.68)
+                pack05_locomotion_speed_target = clampf(safe_speed / 2.0, 0.68, 1.68)
+                pack05_locomotion_speed_blending = true
             return
         state = "walk_backwards" if requested_locomotion_state == "walk" else "run_backwards"
     if state == "walk_backwards" and play_authored_loop_action("Walk_Backwards"):
         if is_instance_valid(pack05_source_player):
-            pack05_source_player.speed_scale = clampf(safe_speed / 2.0, 0.68, 1.68)
+            pack05_locomotion_speed_target = clampf(safe_speed / 2.0, 0.68, 1.68)
+                pack05_locomotion_speed_blending = true
         return
     if state == "run_backwards" and play_authored_loop_action("Run_Backwards"):
         if is_instance_valid(pack05_source_player):
-            pack05_source_player.speed_scale = clampf(safe_speed / 4.8, 0.68, 1.68)
+            pack05_locomotion_speed_target = clampf(safe_speed / 4.8, 0.68, 1.68)
+                pack05_locomotion_speed_blending = true
         return
     if state == "dribble" and safe_speed >= 0.15:
         rigged_idle_breathing = false
         var dribble_clip := "Dribble_01" if body_variant_index % 2 == 0 else "Dribble_02"
         if play_authored_loop_action(dribble_clip):
             if is_instance_valid(pack05_source_player):
-                pack05_source_player.speed_scale = clampf(safe_speed / 3.8, 0.68, 1.68)
+                pack05_locomotion_speed_target = clampf(safe_speed / 3.8, 0.68, 1.68)
+                pack05_locomotion_speed_blending = true
             return
     if pack05_loop_action_active or (is_instance_valid(pack05_source_scene) and not pack05_loop_action_active):
         _restore_pack05_action_now()
@@ -1499,6 +1505,21 @@ func stop_authored_loop_action() -> void:
         _restore_pack05_action_now()
 
 
+func _update_pack05_locomotion_animation_speed(delta: float) -> void:
+    if not pack05_locomotion_speed_blending or not is_instance_valid(pack05_source_player):
+        return
+    if not pack05_loop_action_active:
+        pack05_locomotion_speed_blending = false
+        return
+    var blend_weight := 1.0 - exp(-LOCOMOTION_SPEED_BLEND_RATE * maxf(delta, 0.0))
+    pack05_source_player.speed_scale = lerpf(
+        pack05_source_player.speed_scale, pack05_locomotion_speed_target, blend_weight
+    )
+    if absf(pack05_source_player.speed_scale - pack05_locomotion_speed_target) <= 0.005:
+        pack05_source_player.speed_scale = pack05_locomotion_speed_target
+        pack05_locomotion_speed_blending = false
+
+
 func _restore_pack05_action_after(token: int, duration: float) -> void:
     await get_tree().create_timer(duration).timeout
     if token == pack05_action_token:
@@ -1529,6 +1550,8 @@ func _restore_pack05_action_now() -> void:
     pack05_previous_animation_name = ""
     pack05_loop_action_active = false
     pack05_current_action_name = ""
+    pack05_locomotion_speed_blending = false
+    pack05_locomotion_speed_target = 1.0
     _dispose_pack05_source()
 
 
@@ -1870,6 +1893,7 @@ func _update_locomotion_animation_speed(delta: float) -> void:
 func _process(delta: float) -> void:
     _sync_lateral_pose_modifier()
     _update_locomotion_animation_speed(delta)
+    _update_pack05_locomotion_animation_speed(delta)
     if rigged_model_active:
         if rigged_idle_breathing and rigged_animation_player != null and not rigged_animation_player.is_playing():
             # The source GLB has no Idle clip. Add restrained breathing and
