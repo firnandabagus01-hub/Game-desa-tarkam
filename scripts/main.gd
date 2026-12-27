@@ -49,6 +49,9 @@ var pending_ai_contacts: Dictionary = {}
 var pending_player_tackle: Dictionary = {}
 var ai_chaser_ids: Dictionary = {}
 var ball_last_touch_home := true
+var keeper_ball_carrier: CharacterBody3D
+var keeper_hold_elapsed := 0.0
+const KEEPER_HOLD_MIN_TIME := 0.85
 var home_attack_sign := -1.0
 var game_message := "TARKAM SORE"
 var active_team_name := "BIRU"
@@ -892,7 +895,7 @@ func _on_shoot_button_pressed() -> void:
     _on_shoot_charge_up()
 
 func _update_dribble(delta: float) -> void:
-    if not is_instance_valid(player) or not is_instance_valid(ball):
+    if keeper_ball_carrier != null or not is_instance_valid(player) or not is_instance_valid(ball):
         return
     if pending_ball_contact_time > 0.0:
         return
@@ -1110,7 +1113,7 @@ func _on_skill_pressed() -> void:
             audio_manager.play_cue("skill")
 
 func _queue_ball_contact(impulse: Vector3, delay: float, label: String, action: int) -> bool:
-    if not is_instance_valid(ball) or pending_ball_contact_time > 0.0 or not pending_ai_contacts.is_empty():
+    if keeper_ball_carrier != null or not is_instance_valid(ball) or pending_ball_contact_time > 0.0 or not pending_ai_contacts.is_empty():
         return false
     if not is_instance_valid(player) or player.global_position.distance_to(ball.global_position) > 2.15:
         game_message = "BOLA TERLALU JAUH UNTUK MENENDANG"
@@ -1158,16 +1161,20 @@ func _queue_ai_contact(
         action: int,
         duration: float,
         contact_time: float,
-        home_team_contact: bool
+        home_team_contact: bool,
+        capture_ball: bool = false
     ) -> bool:
-    if not is_instance_valid(actor) or not is_instance_valid(ball):
+    if keeper_ball_carrier != null or not is_instance_valid(actor) or not is_instance_valid(ball):
         return false
     if pending_ball_contact_time > 0.0 or not pending_ai_contacts.is_empty():
         return false
     if animation == null:
-        ball.apply_central_impulse(impulse)
-        ball.sleeping = false
-        ball_last_touch_home = home_team_contact
+        if capture_ball and _can_keeper_secure_ball(actor):
+            _begin_keeper_possession(actor, home_team_contact)
+        else:
+            ball.apply_central_impulse(impulse)
+            ball.sleeping = false
+            ball_last_touch_home = home_team_contact
         return true
     _connect_action_contact(animation, actor)
     var actor_id := actor.get_instance_id()
@@ -1175,6 +1182,8 @@ func _queue_ai_contact(
         "impulse": impulse,
         "action": action,
         "home": home_team_contact,
+        "actor": actor,
+        "capture_ball": capture_ball,
         "time_left": maxf(0.04, contact_time + 0.08),
         "marker_fired": false,
     }
@@ -1184,11 +1193,98 @@ func _queue_ai_contact(
 
 func _apply_pending_ai_contact(actor_id: int, pending: Dictionary) -> void:
     if is_instance_valid(ball):
-        var impulse: Vector3 = pending.get("impulse", Vector3.ZERO)
-        ball.apply_central_impulse(impulse)
-        ball.sleeping = false
-        ball_last_touch_home = bool(pending.get("home", false))
+        var actor := pending.get("actor") as CharacterBody3D
+        if bool(pending.get("capture_ball", false)) and _can_keeper_secure_ball(actor):
+            _begin_keeper_possession(actor, bool(pending.get("home", false)))
+        else:
+            var impulse: Vector3 = pending.get("impulse", Vector3.ZERO)
+            ball.apply_central_impulse(impulse)
+            ball.sleeping = false
+            ball_last_touch_home = bool(pending.get("home", false))
     pending_ai_contacts.erase(actor_id)
+
+func _can_keeper_secure_ball(actor: CharacterBody3D) -> bool:
+    return is_instance_valid(actor) and is_instance_valid(ball) and keeper_ball_carrier == null and ball.global_position.distance_to(actor.global_position + Vector3.UP * 0.8) <= 1.35 and ball.global_position.y <= 1.55 and ball.linear_velocity.length() <= 11.5
+
+func _begin_keeper_possession(actor: CharacterBody3D, home_team_carrier: bool) -> void:
+    if not _can_keeper_secure_ball(actor):
+        return
+    keeper_ball_carrier = actor
+    keeper_hold_elapsed = 0.0
+    ball_last_touch_home = home_team_carrier
+    ball.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+    ball.freeze = true
+    ball.linear_velocity = Vector3.ZERO
+    ball.angular_velocity = Vector3.ZERO
+    _position_ball_at_keeper_hands()
+
+func _clear_keeper_possession() -> void:
+    keeper_ball_carrier = null
+    keeper_hold_elapsed = 0.0
+    if is_instance_valid(ball) and ball.freeze:
+        ball.freeze = false
+
+func _position_ball_at_keeper_hands() -> void:
+    if not is_instance_valid(keeper_ball_carrier) or not is_instance_valid(ball):
+        return
+    var hand_offset := keeper_ball_carrier.global_transform.basis * Vector3(0.0, 1.12, -0.42)
+    ball.global_position = keeper_ball_carrier.global_position + hand_offset
+
+func _update_keeper_possession(delta: float) -> void:
+    if not is_instance_valid(keeper_ball_carrier):
+        keeper_ball_carrier = null
+        keeper_hold_elapsed = 0.0
+        return
+    _position_ball_at_keeper_hands()
+    keeper_hold_elapsed += delta
+    if keeper_hold_elapsed >= KEEPER_HOLD_MIN_TIME:
+        _release_keeper_ball()
+
+func _release_keeper_ball() -> void:
+    if not is_instance_valid(keeper_ball_carrier) or not is_instance_valid(ball):
+        _clear_keeper_possession()
+        return
+    var carrier := keeper_ball_carrier
+    var carrier_is_home := false
+    for entry in home_team:
+        if entry.get("node") == carrier:
+            carrier_is_home = true
+            break
+    var roster: Array[Dictionary] = home_team if carrier_is_home else away_team
+    var attack_sign := home_attack_sign if carrier_is_home else -home_attack_sign
+    var receiver: CharacterBody3D
+    var best_score := INF
+    for entry in roster:
+        var teammate := entry.get("node") as CharacterBody3D
+        if not is_instance_valid(teammate) or teammate == carrier:
+            continue
+        var distance := carrier.global_position.distance_to(teammate.global_position)
+        if distance < 3.0 or distance > 16.0:
+            continue
+        var progress := (teammate.global_position.z - carrier.global_position.z) * attack_sign
+        var score := distance - clampf(progress, -4.0, 8.0) * 0.25
+        if score < best_score:
+            best_score = score
+            receiver = teammate
+    var direction := Vector3(0.0, 0.0, attack_sign)
+    if is_instance_valid(receiver):
+        direction = receiver.global_position - carrier.global_position
+        direction.y = 0.0
+        direction = direction.normalized() if direction.length_squared() > 0.01 else Vector3(0.0, 0.0, attack_sign)
+    keeper_ball_carrier = null
+    keeper_hold_elapsed = 0.0
+    ball.freeze = false
+    ball.linear_velocity = Vector3.ZERO
+    ball.angular_velocity = Vector3.ZERO
+    ball.apply_central_impulse(direction * 7.8 + Vector3.UP * 2.2)
+    ball.sleeping = false
+    ball_last_touch_home = carrier_is_home
+    var animation := carrier.get_node_or_null("AnimationDriver") as TarkamAnimationDriver
+    if animation != null:
+        animation.play_action(TarkamAnimationDriver.Motion.PASS, 0.58, 0.16)
+    if is_instance_valid(audio_manager):
+        audio_manager.play_cue("kick")
+    game_message = "KIPER MELEMPAR BOLA"
 
 
 func _resolve_pending_ai_contacts(delta: float) -> void:
@@ -1740,7 +1836,7 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
                 var desired_ball_velocity := clear_direction * 7.0 + Vector3.UP * 1.8
                 var save_impulse := (desired_ball_velocity - ball.linear_velocity) * ball.mass
                 var keeper_animation := bot.get_node_or_null("AnimationDriver") as TarkamAnimationDriver
-                if _queue_ai_contact(bot, keeper_animation, save_impulse, save_motion, save_duration, save_contact_time, is_home_team):
+                if _queue_ai_contact(bot, keeper_animation, save_impulse, save_motion, save_duration, save_contact_time, is_home_team, save_motion == TarkamAnimationDriver.Motion.KEEPER_CATCH):
                     bot.velocity.x += dive_side * 3.8
                     bot.velocity.y = 1.7
                     # Preserve the keeper's immediate physical dive; the ball deflection
@@ -1749,7 +1845,7 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
                     keeper_save_cooldowns[keeper_id] = 1.25
 
 func check_goal():
-    if restart_countdown > 0.0 or ball.freeze:
+    if restart_countdown > 0.0 or ball.freeze or keeper_ball_carrier != null:
         return
     var position := ball.global_position
     if MATCH_GEOMETRY_SCRIPT.has_fully_crossed_goal_line(position):
@@ -1825,6 +1921,7 @@ func _restore_first_half_ends() -> void:
     home_attack_sign = -1.0
 
 func _reset_team_runtime_state() -> void:
+    _clear_keeper_possession()
     for roster in [home_team, away_team]:
         for entry in roster:
             var actor: CharacterBody3D = entry["node"]
@@ -1879,6 +1976,7 @@ func _reset_for_kickoff(awarded_home: bool = true) -> void:
     _start_restart("KICK OFF", awarded_home, Vector3(0, 0.20, 0))
 
 func _start_restart(kind: String, awarded_home: bool, location: Vector3) -> void:
+    _clear_keeper_possession()
     # Never carry a delayed kick across a goal, throw-in, corner, or kickoff.
     pending_ball_contact_time = 0.0
     pending_ball_impulse = Vector3.ZERO
@@ -1942,6 +2040,8 @@ func _finish_restart() -> void:
     _set_match_controls_enabled(true)
 
 func _reset_ball_to(position: Vector3) -> void:
+    _clear_keeper_possession()
+    ball.freeze = false
     ball.linear_velocity = Vector3.ZERO
     ball.angular_velocity = Vector3.ZERO
     ball.global_position = position
@@ -2351,4 +2451,5 @@ func _physics_process(_delta):
 
     move_ai(home_team, true, _delta)
     move_ai(away_team, false, _delta)
+    _update_keeper_possession(_delta)
     check_goal()
