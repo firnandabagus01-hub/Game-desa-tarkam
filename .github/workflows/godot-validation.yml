@@ -98,7 +98,7 @@ jobs:
         run: |
           set -o pipefail
           godot --headless --path . --script tests/test_ai_intercept_selection.gd 2>&1 | tee /tmp/godot-ai-intercept-selection.log
-          if ! grep -F "PASS: AI interception ranking favors reachable teammates using momentum toward or away from the predicted ball landing point." /tmp/godot-ai-intercept-selection.log; then
+          if ! grep -F "PASS: AI interception ranking uses momentum, chaser hysteresis and a stable automatic cursor-switch threshold." /tmp/godot-ai-intercept-selection.log; then
             exit 1
           fi
 
