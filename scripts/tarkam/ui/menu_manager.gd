@@ -612,9 +612,9 @@ func show_player() -> void:
         var options := HBoxContainer.new()
         editor.add_child(options)
         var edit_age := OptionButton.new()
-        for age_name in ["Anak-anak", "Remaja", "Dewasa"]:
+        for age_name in ["Anak-anak", "Remaja"]:
             edit_age.add_item(age_name)
-        edit_age.select(clampi(profile.age_group, 0, 2))
+        edit_age.select(clampi(profile.age_group, PlayerProfile.AgeGroup.CHILD, PlayerProfile.AgeGroup.TEEN))
         edit_age.size_flags_horizontal = Control.SIZE_EXPAND_FILL
         options.add_child(edit_age)
 
@@ -661,7 +661,6 @@ func show_player() -> void:
     age_select = OptionButton.new()
     age_select.add_item("Anak-anak")
     age_select.add_item("Remaja")
-    age_select.add_item("Dewasa")
     age_select.select(PlayerProfile.AgeGroup.CHILD)
     page.add_child(age_select)
 
@@ -746,7 +745,7 @@ func _save_existing_player(index: int, name_input: LineEdit, age_option: OptionB
             return
     var profile: PlayerProfile = team.players[index]
     profile.player_name = new_name
-    profile.age_group = clampi(age_option.selected, 0, 2)
+    profile.age_group = clampi(age_option.selected, PlayerProfile.AgeGroup.CHILD, PlayerProfile.AgeGroup.TEEN)
     profile.position_name = new_position
     profile.jersey_number = new_number
     profile.skin_tone = clampi(skin_option.selected, 0, 3)
@@ -778,7 +777,7 @@ func _add_player() -> void:
         return
     var profile: PlayerProfile = PLAYER_SCRIPT.new()
     profile.player_name = player_name
-    profile.age_group = clampi(age_select.selected, PlayerProfile.AgeGroup.CHILD, PlayerProfile.AgeGroup.ADULT)
+    profile.age_group = clampi(age_select.selected, PlayerProfile.AgeGroup.CHILD, PlayerProfile.AgeGroup.TEEN)
     profile.position_name = new_position
     profile.jersey_number = jersey
     profile.skin_tone = clampi(skin_select.selected, 0, 3)
