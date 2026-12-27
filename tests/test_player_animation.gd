@@ -168,7 +168,8 @@ func _run_tests() -> void:
         [ANIMATION_DRIVER.Motion.SHOOT, "Power_Kick"],
         [ANIMATION_DRIVER.Motion.TACKLE, "Defending_01"],
         [ANIMATION_DRIVER.Motion.KEEPER_CATCH, "Goalkeeper_Save_01"],
-        [ANIMATION_DRIVER.Motion.KEEPER_DIVE, "Goalkeeper_Save_01"]
+        [ANIMATION_DRIVER.Motion.KEEPER_DIVE, "Goalkeeper_Save_01"],
+        [ANIMATION_DRIVER.Motion.THROW_IN, "Keeper_Overhand_Throw"]
     ]:
         driver.motion = action_case[0]
         driver.action_time = 0.0
@@ -177,7 +178,8 @@ func _run_tests() -> void:
         driver._process(0.05)
         var expected_actions: Array[String] = [
             "Fall", "GetUp", "Side_Foot_Kick", "Power_Kick",
-            "Defending_01", "Goalkeeper_Save_01", "Goalkeeper_Save_01"
+            "Defending_01", "Goalkeeper_Save_01", "Goalkeeper_Save_01",
+            "Keeper_Overhand_Throw"
         ]
         if authored_probe.started_actions != expected_actions.slice(0, authored_probe.started_actions.size()):
             push_error("TEST FAILED: soccer mocap action clip did not start exactly once: " + str(action_case[1]))
