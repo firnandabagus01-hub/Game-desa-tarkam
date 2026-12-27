@@ -1107,18 +1107,19 @@ func _find_youth_head_mesh(root: Node) -> MeshInstance3D:
 
 
 func _apply_youth_head_shape_variant(variant_index: int) -> void:
-    if not rigged_model_active or not rigged_grab3d_body or not is_instance_valid(rigged_body):
+    if not rigged_model_active or not rigged_grab3d_body or not is_instance_valid(rigged_skeleton):
         return
-    var head_mesh := _find_youth_head_mesh(rigged_body)
-    if head_mesh == null:
-        push_warning("TARKAM SORE: mesh kepala model youth tidak ditemukan; bentuk wajah tetap memakai model sumber.")
+    # Grab3D youth GLBs use one combined skinned mesh for the whole body, so
+    # the head is a skeleton bone rather than a separately named MeshInstance3D.
+    # Vary the authored Head bone pose scale; this keeps skin weights/animation
+    # intact and avoids silently skipping face variation on these source assets.
+    var head_bone := rigged_skeleton.find_bone("Head")
+    if head_bone < 0:
+        push_warning("TARKAM SORE: tulang Head tidak ditemukan pada rig youth.")
         return
-    # Store the imported head transform once so repeated roster refreshes never
-    # compound scaling. Six restrained silhouette presets make youth faces
-    # distinguishable without replacing the authored mesh or breaking its rig.
-    if not head_mesh.has_meta("tarkam_head_base_transform"):
-        head_mesh.set_meta("tarkam_head_base_transform", head_mesh.transform)
-    var base_transform: Transform3D = head_mesh.get_meta("tarkam_head_base_transform")
+    if not rigged_skeleton.has_meta("tarkam_youth_head_base_scale"):
+        rigged_skeleton.set_meta("tarkam_youth_head_base_scale", rigged_skeleton.get_bone_pose_scale(head_bone))
+    var base_scale: Vector3 = rigged_skeleton.get_meta("tarkam_youth_head_base_scale")
     var face_shapes := [
         Vector3(0.96, 1.04, 1.00),
         Vector3(1.05, 0.97, 1.00),
@@ -1128,9 +1129,7 @@ func _apply_youth_head_shape_variant(variant_index: int) -> void:
         Vector3(1.03, 0.94, 1.07)
     ]
     var shape_scale: Vector3 = face_shapes[posmod(variant_index, face_shapes.size())]
-    var adjusted := base_transform
-    adjusted.basis = base_transform.basis * Basis.from_scale(shape_scale)
-    head_mesh.transform = adjusted
+    rigged_skeleton.set_bone_pose_scale(head_bone, base_scale * shape_scale)
 
 
 func _apply_quaternius_head_variant(variant_index: int) -> bool:
