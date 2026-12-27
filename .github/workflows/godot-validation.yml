@@ -1,5 +1,11 @@
 name: Godot Project Validation
 
+# A single branch should have only one full Godot import/test pipeline at a time.
+# New commits supersede older validation runs for this same branch.
+concurrency:
+  group: godot-validation-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   pull_request:
     branches:
