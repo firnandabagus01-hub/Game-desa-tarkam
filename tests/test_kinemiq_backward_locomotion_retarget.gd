@@ -100,6 +100,28 @@ func _run_test() -> void:
                 "Authored backward leg motion must reach the visible player skeleton."):
             return
 
+    # The dedicated backward RUN asset must be loaded and retargeted, not merely listed.
+    visual.set_movement_context(Vector3(0.0, 0.0, 4.5), Vector3(0.0, 0.0, -1.0), true, false)
+    visual.set_locomotion(4.5, "run")
+    if not _expect(visual.pack05_current_action_name == "Run_Backwards",
+            "Installed backward-run GLB must become the active run loop.") :
+        return
+    if not _expect(
+            is_instance_valid(visual.pack05_source_player) and visual.pack05_source_player.is_playing(),
+            "Dedicated backward-run GLB AnimationPlayer must be playing.") :
+        return
+    var run_leg := visual.rigged_skeleton.find_bone("LeftUpperLeg")
+    if not _expect(run_leg >= 0, "Target rig must expose LeftUpperLeg for backward running.") :
+        return
+    var run_pose_before := visual.rigged_skeleton.get_bone_global_pose(run_leg)
+    await create_timer(0.24).timeout
+    visual.pack05_source_skeleton.force_update_all_bone_transforms()
+    visual.rigged_skeleton.force_update_all_bone_transforms()
+    if not _expect(
+            not run_pose_before.is_equal_approx(visual.rigged_skeleton.get_bone_global_pose(run_leg)),
+            "Dedicated backward-run skeletal motion must reach the visible player.") :
+        return
+
     visual.stop_authored_loop_action()
     await process_frame
     if not _expect(visual.rigged_skeleton.get_parent() == original_parent,
