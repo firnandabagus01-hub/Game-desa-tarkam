@@ -86,22 +86,6 @@ func _run_contract() -> void:
         return
     await process_frame
     await process_frame
-    var ball_visual := game.ball.get_node_or_null("BallVisual") as MeshInstance3D
-    if ball_visual == null or ball_visual.mesh == null or not ball_visual.mesh is SphereMesh:
-        push_error("TEST FAILED: match ball has no visible spherical render mesh")
-        game.free()
-        quit(1)
-        return
-    if (ball_visual.mesh as SphereMesh).radius < 0.13 or ball_visual.get_child_count() < 6:
-        push_error("TEST FAILED: match ball lacks mobile-readable size or high-contrast panels")
-        game.free()
-        quit(1)
-        return
-    if not ball_visual.visible:
-        push_error("TEST FAILED: match ball visual shell is hidden")
-        game.free()
-        quit(1)
-        return
     if not game.hud_buttons["TEMBAK"].disabled or game.joystick.mouse_filter != Control.MOUSE_FILTER_IGNORE or game.match_controls_enabled:
         push_error("TEST FAILED: match controls were active during kickoff restart countdown")
         game.free()
@@ -222,8 +206,8 @@ func _run_contract() -> void:
     var ball_shape := game.ball.get_node("BallCollision").shape as SphereShape3D
     var ball_visual := game.ball.get_node_or_null("BallVisual") as MeshInstance3D
     var ball_mesh := ball_visual.mesh as SphereMesh if ball_visual != null else null
-    if ball_shape == null or absf(ball_shape.radius - 0.12) > 0.001 or ball_mesh == null or absf(ball_mesh.radius - 0.12) > 0.001 or not ball_visual.visible or absf(game.ball.mass - 0.43) > 0.001 or not game.ball.continuous_cd:
-        push_error("TEST FAILED: football size, mass or continuous collision configuration is incorrect")
+    if ball_shape == null or absf(ball_shape.radius - 0.12) > 0.001 or ball_mesh == null or absf(ball_mesh.radius - 0.14) > 0.001 or ball_visual.get_child_count() < 6 or not ball_visual.visible or absf(game.ball.mass - 0.43) > 0.001 or not game.ball.continuous_cd:
+        push_error("TEST FAILED: football mobile visibility, physical size, mass or continuous collision configuration is incorrect")
         game.free()
         quit(1)
         return
