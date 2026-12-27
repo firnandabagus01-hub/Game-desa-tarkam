@@ -9,6 +9,7 @@ on:
       - "tests/**"
       - "assets/animations/kinemiq_cc0/**"
       - ".github/workflows/player-motion-context-validation.yml"
+      - "tools/**"
   pull_request:
     branches:
       - main
@@ -25,6 +26,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Stage approved CC0 youth player models
+        shell: bash
+        run: bash tools/stage-youth-models.sh "$GITHUB_WORKSPACE"
 
       - name: Install Godot 4.4.1
         uses: chickensoft-games/setup-godot@v1
@@ -195,6 +200,10 @@ jobs:
           set -o pipefail
           timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_restart_integration.gd 2>&1 | tee /tmp/restart-integration.log
           grep -F "PASS: corners and goal kicks for both teams hold the ball and match clock until authored foot-kick contact; throw-ins retain marker-synchronized releases." /tmp/restart-integration.log
+
+      - name: Remove staged CC0 youth models
+        if: always()
+        run: rm -rf assets/_ci_grab3d_children
 
       - name: Test distinct football restart audio cues
         shell: bash
