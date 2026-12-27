@@ -86,3 +86,27 @@ static func defensive_shift_scale(role: String) -> float:
             return 0.42
         _:
             return 0.30
+
+static func striker_run_progress(ball_progress: float, last_defender_progress: float) -> float:
+    # Offer a run behind the defensive line while keeping it a short, readable
+    # distance ahead of the ball carrier for a playable through pass.
+    return clampf(last_defender_progress + 0.8, ball_progress + 1.2, ball_progress + 3.5)
+
+static func choose_open_channel(
+        ball_x: float,
+        target_progress: float,
+        attack_sign: float,
+        opponent_positions: Array[Vector3],
+        channel_width: float = 2.0
+    ) -> float:
+    var target_z := target_progress * attack_sign
+    var left_probe := Vector3(ball_x - channel_width, 0.08, target_z)
+    var right_probe := Vector3(ball_x + channel_width, 0.08, target_z)
+    var left_clearance := INF
+    var right_clearance := INF
+    for opponent_position in opponent_positions:
+        left_clearance = minf(left_clearance, left_probe.distance_to(opponent_position))
+        right_clearance = minf(right_clearance, right_probe.distance_to(opponent_position))
+    if is_equal_approx(left_clearance, right_clearance):
+        return -channel_width if ball_x >= 0.0 else channel_width
+    return -channel_width if left_clearance > right_clearance else channel_width
