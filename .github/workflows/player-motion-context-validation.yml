@@ -187,4 +187,4 @@ jobs:
         run: |
           set -o pipefail
           timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_restart_audio.gd 2>&1 | tee /tmp/restart-audio.log
-          grep -F "PASS: corner, goal-kick and throw-in audio cues have distinct WAV signatures and safe headless routing." /tmp/restart-audio.log
+          grep -F "PASS: original offline menu theme loops for eight seconds, village ambience loops, restart cues stay distinct, and headless audio routing is safe." /tmp/restart-audio.log
