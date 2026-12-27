@@ -265,13 +265,14 @@ func make_character(tint: Color, at: Vector3, is_keeper := false, body_variant: 
     visual.set_appearance(youth_age_group, tint, Color("#e7e8ec"), 1, 0, youth_body_variant, 0)
     body.add_child(visual)
 
+    var physical_scale := 0.78 if youth_age_group == PlayerProfile.AgeGroup.CHILD else 0.91
     var collision = CollisionShape3D.new()
     var shape = CapsuleShape3D.new()
-    shape.radius = 0.30
-    shape.height = 1.75
+    shape.radius = 0.30 * physical_scale
+    shape.height = 1.70 * physical_scale
     collision.shape = shape
     collision.name = "PlayerCollision"
-    collision.position.y = 0.87
+    collision.position.y = 0.85 * physical_scale
     body.add_child(collision)
     return body
 
