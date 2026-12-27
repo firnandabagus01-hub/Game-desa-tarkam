@@ -9,7 +9,9 @@ static func can_secure_at_contact(
         max_height: float = 1.55,
         max_speed: float = 11.5
     ) -> bool:
-    var predicted_position := ball_position + ball_velocity * maxf(contact_time, 0.0)
+    var safe_contact_time := maxf(contact_time, 0.0)
+    var predicted_position := ball_position + ball_velocity * safe_contact_time
+    predicted_position.y -= 4.9 * safe_contact_time * safe_contact_time
     var hand_anchor := keeper_position + Vector3.UP * 0.8
     return (
         predicted_position.distance_to(hand_anchor) <= catch_range
