@@ -960,6 +960,14 @@ func _run_contract() -> void:
 
     # Verify defensive actions use the same touch path and affect the match.
     game.ball_last_touch_home = false
+    # Reset the controlled actor to a grounded central test lane; earlier AI
+    # scenarios deliberately move players near the touchline.
+    game.player.global_position = Vector3(0.0, 0.08, 0.0)
+    game.player.velocity = Vector3.ZERO
+    game.player.rotation.y = 0.0
+    game.player.set_meta("fall_time", 0.0)
+    if is_instance_valid(game.player_animation):
+        game.player_animation.reset_motion()
     # Keep the manually selected actor stable while marker-driven tackle tests run.
     game.manual_switch_priority = 1.6
     game._refresh_control_mode(true)
