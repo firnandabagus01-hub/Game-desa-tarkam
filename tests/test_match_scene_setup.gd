@@ -1066,7 +1066,12 @@ func _run_contract() -> void:
         quit(1)
         return
     if game.game_message != "SLIDE TACKLE BERHASIL":
-        push_error("TEST FAILED: SLIDE did not register actual animated-foot ball contact")
+        var final_slide_feet: Dictionary = tackle_visual.get_foot_contact_positions()
+        var nearest_slide_foot_distance := INF
+        for foot_value in final_slide_feet.values():
+            if foot_value is Vector3:
+                nearest_slide_foot_distance = minf(nearest_slide_foot_distance, (foot_value as Vector3).distance_to(game.ball.global_position))
+        push_error("TEST FAILED: SLIDE did not register actual animated-foot ball contact; message=%s nearest_foot=%.3f ball=%s" % [game.game_message, nearest_slide_foot_distance, game.ball.global_position])
         game.free()
         quit(1)
         return
