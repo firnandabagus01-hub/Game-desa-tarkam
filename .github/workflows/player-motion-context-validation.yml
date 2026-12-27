@@ -175,3 +175,9 @@ jobs:
           godot --headless --audio-driver Dummy --path . --script tests/test_restart_rules.gd 2>&1 | tee /tmp/restart-rules.log
           grep -F "PASS: goal-kick, corner and throw-in awards and placements are mirrored across both halves." /tmp/restart-rules.log
 
+      - name: Test integrated match restart lifecycle
+        shell: bash
+        run: |
+          set -o pipefail
+          timeout 90s godot --headless --audio-driver Dummy --path . --script tests/test_restart_integration.gd 2>&1 | tee /tmp/restart-integration.log
+          grep -F "PASS: match scene routes goal-line and touchline exits into frozen, clock-paused restarts with a selected taker." /tmp/restart-integration.log
