@@ -1387,7 +1387,7 @@ func _play_pack05_action(action_name: String, duration: float, loop_action := fa
         var source_path := (
             "res://assets/animations/kinemiq_cc0/" + str(PACK05_ACTIONS[action_name])
             if is_kinemiq_glb_action
-            else "res://assets/_ci_mocap_pack05/" + str(PACK05_ACTIONS[action_name])
+            else "res://assets/animations/soccer_mocap_pack05/" + str(PACK05_ACTIONS[action_name])
         )
         if not FileAccess.file_exists(source_path):
             push_warning("TARKAM SORE: file aksi animasi tidak ditemukan: " + source_path)
