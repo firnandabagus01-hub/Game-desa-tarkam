@@ -243,7 +243,7 @@ func _run_contract() -> void:
     var saved_ball_position: Vector3 = game.ball.global_position
     var saved_ball_velocity: Vector3 = game.ball.linear_velocity
     var saved_ball_frozen: bool = game.ball.freeze
-    var saved_last_touch := game.ball_last_touch_home
+    var saved_last_touch: bool = game.ball_last_touch_home
     var saved_home_positions: Array[Vector3] = []
     var nearest_candidate: CharacterBody3D
     for i in range(game.home_team.size()):
