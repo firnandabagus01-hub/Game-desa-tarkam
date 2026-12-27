@@ -84,6 +84,15 @@ jobs:
             exit 1
           fi
 
+      - name: Run team tactical role regression tests
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script tests/test_team_tactical_roles.gd 2>&1 | tee /tmp/godot-team-tactical-roles.log
+          if ! grep -F "PASS: team tactical roles preserve defensive depth, midfield balance, forward support and distinct lane widths." /tmp/godot-team-tactical-roles.log; then
+            exit 1
+          fi
+
       - name: Run second-ball support lane regression tests
         shell: bash
         run: |
