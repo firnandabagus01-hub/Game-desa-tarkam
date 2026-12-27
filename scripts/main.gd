@@ -1744,8 +1744,15 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
             # Preserve each player's natural lane while shifting the support shape
             # toward the ball; stagger depth so runners do not form one flat line.
             var ball_side_shift := clampf(ball_focus_position.x * 0.22, -1.8, 1.8)
-            var support_lane_offset := float(support_lane_offsets.get(bot.get_instance_id(), 0.0))
-            var support_lane := clampf(home.x * 0.22 + support_lane_offset + ball_side_shift, -6.2, 6.2)
+            var support_lane := 0.0
+            if bool(ball_prediction.get("airborne", false)):
+                # Use distinct lanes only for aerial drops and their second ball.
+                var support_lane_offset := float(support_lane_offsets.get(bot.get_instance_id(), 0.0))
+                support_lane = clampf(home.x * 0.22 + support_lane_offset + ball_side_shift, -6.2, 6.2)
+            else:
+                # Preserve the established ground-possession support shape.
+                var lane_bias := signf(home.x) * 1.25
+                support_lane = clampf(home.x * 0.48 + lane_bias + ball_side_shift, -6.2, 6.2)
             var role_depth := clampf((-home.z * attack_sign - 2.0) * 0.11, 0.0, 1.35)
             var role_depth_scale := 1.0
             if player_role == "DF":
