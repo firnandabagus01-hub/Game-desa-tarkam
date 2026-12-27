@@ -17,7 +17,7 @@ This document tracks code integration separately from final runtime verification
 - Virtual joystick, sprint, pass, shoot, tackle, skill action, and player switching.
 - Android game is configured for landscape play; main menu navigation typography, match HUD, and touch controls still adapt to viewport dimensions.
 - Ball rigid-body physics and close-control dribbling force.
-- Goal detection, throw-ins, corner kicks, goal kicks, and kick-off with a timed restart setup, assigned restart team, nearest taker, and paused match clock. Throw-ins now use the existing authored overhand-throw motion; the ball stays frozen until the animation contact marker, then releases with an inward/forward arc for either team.
+- Goal detection, throw-ins, corner kicks, goal kicks, and kick-off with a timed restart setup, assigned restart team, nearest taker, and paused match clock. Throw-ins use the authored overhand-throw motion; corners use the authored side-foot kick aimed diagonally into the pitch; goal kicks use the authored power-kick motion aimed forward. For all three delivery restarts, the ball remains frozen and the match clock paused until the action contact marker, then releases for either team. Corner takers face diagonally inward, while goal-kick takers face the attacking direction.
 - Match clock, two halves, halftime continuation, pause/resume, winner/draw/loss result screen with personal shots/passes/tackles/skills statistics, and rematch.
 
 ### Players and animation
@@ -54,7 +54,7 @@ This document tracks code integration separately from final runtime verification
 - AI ball carriers can choose a forward teammate in a usable passing lane or attempt a shot toward the opposing goal.
 - Last-touch ownership is tracked for controlled-player shots, passes, tackles, AI kicks, and goalkeeper clearances.
 - Throw-in, corner, and goal-kick awards are derived from last-touch ownership.
-- Restarts freeze the ball and hold player movement during a short countdown; the nearest eligible player on the awarded team is positioned as the taker. Throw-in takers face into the pitch and release the ball from the authored overhand-throw action marker, with separate home-player and away-AI contact routing.
+- Restarts freeze the ball and hold player movement during a short countdown; the nearest eligible player on the awarded team is positioned as the taker. Throw-in takers face into the pitch and release the ball from the authored overhand-throw action marker; corner and goal-kick takers use authored foot-kick actions with team-symmetric home-player and away-AI contact routing. The animation driver keeps THROW_IN in its one-shot action-active/progress state so the authored throw clip is not restarted during its contact window.
 - The match clock pauses during restart setup and resumes after the restart; second-half kickoff is awarded to the opposite team.
 
 ## Defensive AI and goalkeeper response
