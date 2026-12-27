@@ -89,6 +89,7 @@ const PACK05_ACTIONS := {
     "Defending_02": "19_Defending_02_ue5.fbx",
     "Goalkeeper_Save_01": "15_Goalkeeper_Save_01_ue5.fbx",
     "Keeper_Overhand_Throw": "action_overhand_throw.glb",
+    "Walk_Backwards": "walk_backwards.glb",
     "Walk_Backwards_Left": "walk_backwards_left.glb",
     "Walk_Backwards_Right": "walk_backwards_right.glb",
     "Dribble_01": "01_Dribble_01_ue5.fbx",
@@ -1230,6 +1231,10 @@ func set_locomotion(speed: float, requested_state: String = "") -> void:
                 pack05_source_player.speed_scale = clampf(safe_speed / 2.0, 0.68, 1.68)
             return
         state = "walk_backwards" if requested_locomotion_state == "walk" else "run_backwards"
+    if state == "walk_backwards" and play_authored_loop_action("Walk_Backwards"):
+        if is_instance_valid(pack05_source_player):
+            pack05_source_player.speed_scale = clampf(safe_speed / 2.0, 0.68, 1.68)
+        return
     if state == "dribble" and safe_speed >= 0.15:
         rigged_idle_breathing = false
         var dribble_clip := "Dribble_01" if body_variant_index % 2 == 0 else "Dribble_02"
@@ -1325,6 +1330,7 @@ func _play_pack05_action(action_name: String, duration: float, loop_action := fa
     if not is_instance_valid(pack05_source_scene):
         var is_kinemiq_glb_action := action_name in [
             "Keeper_Overhand_Throw",
+            "Walk_Backwards",
             "Walk_Backwards_Left",
             "Walk_Backwards_Right"
         ]
