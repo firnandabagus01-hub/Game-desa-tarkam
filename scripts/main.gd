@@ -2024,6 +2024,8 @@ func _start_restart(kind: String, awarded_home: bool, location: Vector3) -> void
     pending_player_tackle.clear()
     restart_type = kind
     restart_team_home = awarded_home
+    if audio_manager != null:
+        audio_manager.play_restart_cue(kind)
     restart_countdown = 2.6
     _set_match_controls_enabled(false)
     if match_flow != null:
