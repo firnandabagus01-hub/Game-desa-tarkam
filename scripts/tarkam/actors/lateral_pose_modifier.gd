@@ -40,7 +40,7 @@ func set_motion_context(
     locomotion_weight = clampf(weight, 0.0, 1.0)
     gait_phase = fposmod(phase, 1.0)
     sprinting = is_sprinting
-    run_style = posmod(style_index, 4)
+    run_style = posmod(style_index, 6)
     if locomotion_weight <= 0.02:
         left_foot_locked = false
         right_foot_locked = false
@@ -121,6 +121,20 @@ func _apply_sprint_personality() -> void:
             _apply_bone_offset("Spine", Vector3.RIGHT, -0.20)
             _apply_bone_offset("UpperChest", Vector3.RIGHT, -0.08)
             _apply_bone_offset("Head", Vector3.RIGHT, 0.08)
+        4: # Long-stride runner: broad arm drive and longer hip extension.
+            _apply_bone_offset("LeftUpperArm", Vector3.RIGHT, -0.22 + alternating * 0.26)
+            _apply_bone_offset("RightUpperArm", Vector3.RIGHT, -0.22 - alternating * 0.26)
+            _apply_bone_offset("LeftUpperLeg", Vector3.RIGHT, -0.10 - alternating * 0.12)
+            _apply_bone_offset("RightUpperLeg", Vector3.RIGHT, -0.10 + alternating * 0.12)
+            _apply_bone_offset("Spine", Vector3.RIGHT, -0.025)
+        5: # High-knee runner: upright chest, stronger knee lift and compact arms.
+            _apply_bone_offset("LeftUpperArm", Vector3.RIGHT, -0.46 + alternating * 0.16)
+            _apply_bone_offset("RightUpperArm", Vector3.RIGHT, -0.46 - alternating * 0.16)
+            _apply_bone_offset("LeftLowerArm", Vector3.RIGHT, -0.30)
+            _apply_bone_offset("RightLowerArm", Vector3.RIGHT, -0.30)
+            _apply_bone_offset("LeftUpperLeg", Vector3.RIGHT, -0.16 - alternating * 0.18)
+            _apply_bone_offset("RightUpperLeg", Vector3.RIGHT, -0.16 + alternating * 0.18)
+            _apply_bone_offset("Spine", Vector3.RIGHT, -0.04)
 
 
 func _update_foot_lock(side: String, should_lock: bool) -> void:
