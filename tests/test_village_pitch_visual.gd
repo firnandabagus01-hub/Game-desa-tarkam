@@ -70,6 +70,20 @@ func _run() -> void:
         if overlaps_pitch:
             failures.append("Green grass slab overlaps the playable dirt pitch: " + grass_name)
 
+    for required_marking in ["TouchlineNorth_DugGroove", "TouchlineSouth_DugGroove", "HalfwayLine_DugGroove", "CenterCircle_00_DugGroove", "PenaltyWestFront_DugGroove", "PenaltyEastFront_DugGroove"]:
+        if environment.get_node_or_null(required_marking) == null:
+            failures.append("Village pitch marking is missing: " + required_marking)
+
+    var bamboo_posts := 0
+    var bamboo_crossbars := 0
+    for child in environment.get_children():
+        if str(child.name).begins_with("BambooGoalPost"):
+            bamboo_posts += 1
+        elif str(child.name).begins_with("BambooCrossbar"):
+            bamboo_crossbars += 1
+    if bamboo_posts < 4 or bamboo_crossbars < 2:
+        failures.append("Both hand-built village bamboo goals must have complete posts and crossbars.")
+
     var tree_backdrop := environment.get_node_or_null("VillageTreeBackdrop") as Node3D
     if tree_backdrop == null or tree_backdrop.get_child_count() < 26:
         failures.append("Dense village tree backdrop is missing or too sparse.")
