@@ -254,3 +254,5 @@ Previously passed PACK05, KinemIQ, Godot import/runtime, source-license, and joy
 - Visual pemain kini mengukur arah gerak terhadap arah hadap untuk mengenali gerak mundur, tanpa mengubah input atau arah hadap karakter.
 - Selector animasi memprioritaskan klip authored `Walk_Backwards` / `Run_Backwards` (beserta variasi nama umum), lalu fallback ke klip locomotion yang tersedia bila aset khusus belum diimpor.
 - Regression menguji deteksi arah mundur dan urutan prioritas klip. Aset animasi mundur KinemIQ ditemukan (Walk Backwards, CC BY 3.0); klip belum berada di repository, sehingga penggunaan gerak mundur authored masih menunggu file GLB/retarget validation.
+
+- Kandidat sumber CC0 yang lebih baik untuk gerak mundur diagonal: [Walk Backwards Left](https://kinemiq.app/animations/walk-backwards-left/) dan [Walk Backwards Right](https://kinemiq.app/animations/walk-backwards-right/), keduanya 1,3 detik / 41 frame / 30 FPS, GLB tersedia untuk Godot, CC0 1.0. Belum diunduh atau diintegrasikan; kedua file perlu diimpor dan diuji retarget pada rig game sebelum selector dapat menggunakannya.
