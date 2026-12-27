@@ -328,3 +328,10 @@ Previously passed PACK05, KinemIQ, Godot import/runtime, source-license, and joy
 - Attacking support lanes and sprint-distance decisions also use the landing focus, keeping team movement coherent while the ball is airborne; grounded-ball behavior continues to use the ball's current position.
 - This is a tactical target adjustment only: it does not invent or trigger an unverified heading animation, nor does it alter ball physics or player movement speed.
 - GitHub Actions validation is running for the change. Headless regression does not replace Android visual review of crowding, contest spacing, or actual match feel.
+
+
+## Low rebound second-ball prediction — 2026-12-27
+
+- Aerial interception now recognizes short, low-height rebound hops using a smaller vertical-height threshold and a bidirectional vertical-speed threshold. This lets the AI estimate the landing point of a ball that has bounced off the pitch or a player without requiring a high clearance.
+- Grounded, stationary/rolling-height balls remain on the existing ground-ball path; the prediction still clamps chase time and accounts for horizontal drag.
+- Dedicated headless regressions cover low rising and low descending rebounds in addition to the existing high aerial and grounded cases. Android match feel and actual bounce tuning still require on-device review.
