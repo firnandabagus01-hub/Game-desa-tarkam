@@ -55,6 +55,31 @@ func _run_tests() -> void:
         quit(1)
         return
 
+    var menu_theme: AudioStreamWAV = manager._make_menu_theme()
+    var expected_theme_bytes := 22050 * 8 * 2
+    if menu_theme.data.size() != expected_theme_bytes:
+        push_error("TEST FAILED: original menu theme must contain eight seconds of 22050 Hz audio")
+        manager.queue_free()
+        quit(1)
+        return
+    if menu_theme.loop_mode != AudioStreamWAV.LOOP_FORWARD or menu_theme.loop_end != 22050 * 8:
+        push_error("TEST FAILED: original menu theme must loop over its complete four-bar phrase")
+        manager.queue_free()
+        quit(1)
+        return
+    var has_audible_samples := false
+    for sample_index in range(0, menu_theme.data.size(), 128):
+        if absi(menu_theme.data.decode_s16(sample_index)) > 80:
+            has_audible_samples = true
+            break
+    if not has_audible_samples:
+        push_error("TEST FAILED: original menu theme must contain non-silent musical samples")
+        manager.queue_free()
+        quit(1)
+        return
+    manager.start_menu_music()
+    manager.stop_menu_music()
+
     manager.set_master_volume(0.0)
     if not is_equal_approx(float(manager.master_volume), 0.0):
         push_error("TEST FAILED: audio volume did not clamp to silence")
@@ -73,5 +98,5 @@ func _run_tests() -> void:
     manager.play_restart_cue("TENDANGAN GAWANG")
     manager.play_restart_cue("LEMPARAN KE DALAM")
     manager.queue_free()
-    print("PASS: corner, goal-kick and throw-in audio cues have distinct WAV signatures and safe headless routing.")
+    print("PASS: original offline menu theme loops for eight seconds, village ambience loops, restart cues stay distinct, and headless audio routing is safe.")
     quit(0)
