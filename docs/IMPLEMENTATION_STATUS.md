@@ -278,4 +278,4 @@ Previously passed PACK05, KinemIQ, Godot import/runtime, source-license, and joy
 - Candidate right hand: KinemIQ `Block - right high`, 3.1 s / 93 frames / 30 fps, GLB export, in-place. Same CC BY 3.0 source and credit.
 - The two one-arm high-block GLBs are now integrated as left/right upper-body parry motions and are combined with the existing physical lateral dive and ball-contact marker. They are not goalkeeper-specific football saves; final acceptance still requires successful four-variant retarget regression and Android visual review.
 - Do not substitute the paid PlayerMotion `Parry Right` asset or assume the premium KinemIQ `Does a goalkeeper dive` clip is free.
-- Pending source files from user: `keeper_parry_left.glb` and `keeper_parry_right.glb` under `assets/animations/kinemiq_cc0/`. Do not add mappings or claim parry completion until both exports are present and inspected.
+- Both source GLBs are present in `assets/animations/kinemiq_cc0/` and registered in the native KinemIQ action map. The runtime action-state regression also verifies that parry playback does not fall back to locomotion before the GetUp transition.
