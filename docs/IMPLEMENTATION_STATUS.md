@@ -51,7 +51,7 @@ This document tracks code integration separately from final runtime verification
 
 ## AI possession and restart improvements
 
-- AI ball carriers can choose a forward teammate in a usable passing lane or attempt a shot toward the opposing goal.
+- AI ball carriers can choose a forward teammate in a usable passing lane or attempt a shot toward the opposing goal. During aerial deliveries, AI chasers now converge on a gravity-and-drag landing estimate rather than chasing the ball's elevated current position; supporting runners spread around that landing zone to contest the loose second ball. Ground-ball pursuit keeps its existing short-lead behavior. A dedicated regression covers grounded, rising, descending, and prediction-horizon cases.
 - Last-touch ownership is tracked for controlled-player shots, passes, tackles, AI kicks, and goalkeeper clearances.
 - Throw-in, corner, and goal-kick awards are derived from last-touch ownership.
 - Restarts freeze the ball and hold player movement during a short countdown; the nearest eligible player on the awarded team is positioned as the taker. Throw-in takers face into the pitch and release the ball from the authored overhand-throw action marker; corner and goal-kick takers use authored foot-kick actions with team-symmetric home-player and away-AI contact routing. The animation driver keeps THROW_IN in its one-shot action-active/progress state so the authored throw clip is not restarted during its contact window.
