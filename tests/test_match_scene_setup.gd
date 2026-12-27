@@ -1191,7 +1191,7 @@ func _run_contract() -> void:
     # The slide contact marker is authored at 0.28 s; the production safety
     # fallback allows another 0.08 s if the animation signal is unavailable.
     # Wait beyond that full window before asserting the tackle was applied.
-    await create_timer(0.12).timeout
+    await create_timer(0.42).timeout
     if int(game.match_stats.get("tackles", 0)) != tackles_before + 1:
         push_error("TEST FAILED: SLIDE touch did not execute a sliding tackle")
         game.free()
