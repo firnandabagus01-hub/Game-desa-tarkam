@@ -338,35 +338,33 @@ func _run_variants() -> void:
                     "Body variant %d must restore its target rig after %s." % [body_variant, parry_case["name"]]):
                 return
 
-        var backward_cases := [
-            {"name": "Walk_Backwards", "velocity": Vector3(0.0, 0.0, 3.5), "bone": "LeftUpperLeg"},
-            {"name": "Walk_Backwards_Left", "velocity": Vector3(-2.4, 0.0, 3.0), "bone": "LeftUpperLeg"},
-            {"name": "Walk_Backwards_Right", "velocity": Vector3(2.4, 0.0, 3.0), "bone": "RightUpperLeg"}
+        # A 180-degree stick reversal must turn the actor and keep a forward
+        # walk cycle. Backward clips are not used for normal joystick movement.
+        var directional_walk_cases := [
+            {"name": "forward-facing reversal", "velocity": Vector3(0.0, 0.0, 3.5), "bone": "LeftUpperLeg"},
+            {"name": "left diagonal reversal", "velocity": Vector3(-2.4, 0.0, 3.0), "bone": "LeftUpperLeg"},
+            {"name": "right diagonal reversal", "velocity": Vector3(2.4, 0.0, 3.0), "bone": "RightUpperLeg"}
         ]
-        for backward_case in backward_cases:
-            var backward_velocity: Vector3 = backward_case["velocity"]
-            visual.set_movement_context(backward_velocity, Vector3(0.0, 0.0, -1.0), false, false)
-            visual.set_locomotion(backward_velocity.length(), "walk")
-            if not _expect(visual.pack05_current_action_name == backward_case["name"],
-                    "Body variant %d must select authored %s locomotion." % [body_variant, backward_case["name"]]):
+        for walk_case in directional_walk_cases:
+            var walk_velocity: Vector3 = walk_case["velocity"]
+            visual.set_movement_context(walk_velocity, Vector3(0.0, 0.0, -1.0), false, false)
+            visual.set_locomotion(walk_velocity.length(), "walk")
+            if not _expect(visual.rigged_animation_player != null and visual.rigged_animation_player.is_playing()
+                    and not visual.rigged_animation_name.is_empty()
+                    and not visual.rigged_animation_name.to_lower().contains("back"),
+                    "Body variant %d %s must use an active forward-facing walk cycle." % [body_variant, walk_case["name"]]):
                 return
-            if not _expect(visual.rigged_skeleton.get_parent() == visual.pack05_retarget_modifier,
-                    "Body variant %d backward locomotion must use the Humanoid retarget modifier." % body_variant):
-                return
-            var backward_bone_index := visual.rigged_skeleton.find_bone(backward_case["bone"])
-            var backward_pose_before := visual.rigged_skeleton.get_bone_global_pose(backward_bone_index)
-            await create_timer(0.24).timeout
-            visual.pack05_source_skeleton.force_update_all_bone_transforms()
-            visual.rigged_skeleton.force_update_all_bone_transforms()
-            var backward_pose_after := visual.rigged_skeleton.get_bone_global_pose(backward_bone_index)
-            if not _expect(not backward_pose_before.is_equal_approx(backward_pose_after),
-                    "Body variant %d must receive visible %s leg motion." % [body_variant, backward_case["name"]]):
-                return
-            visual.stop_authored_loop_action()
+            var walk_bone_index := visual.rigged_skeleton.find_bone(walk_case["bone"])
+            var walk_pose_before := visual.rigged_skeleton.get_bone_global_pose(walk_bone_index)
+            visual.rigged_animation_player.advance(0.24)
             await process_frame
-            if not _expect(visual.rigged_skeleton.get_parent() == original_skeleton_parent and visual.pack05_source_scene == null,
-                    "Body variant %d must clean up after %s locomotion." % [body_variant, backward_case["name"]]):
+            visual.rigged_skeleton.force_update_all_bone_transforms()
+            var walk_pose_after := visual.rigged_skeleton.get_bone_global_pose(walk_bone_index)
+            if not _expect(not walk_pose_before.is_equal_approx(walk_pose_after),
+                    "Body variant %d %s must animate the leg while the actor turns toward movement." % [body_variant, walk_case["name"]]):
                 return
+        visual.set_locomotion(0.0, "idle")
+        await process_frame
 
         print("GRAB3D BODY VARIANT PASS: ", body_variant, " / ", visual.rigged_body.get_meta("source_path"))
         visual.queue_free()
