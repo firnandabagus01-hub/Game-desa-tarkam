@@ -92,7 +92,10 @@ func play_skill(skill_id: String, duration: float) -> void:
         "elastico": 3, "rainbow_flick": 4, "heel_flick": 5,
         "nutmeg": 6, "bicycle_kick": 7, "power_shot": 8
     }
-    skill_variant = int(variants.get(skill_id, 0))
+    if not variants.has(skill_id):
+        push_warning("TARKAM SORE: skill sepak bola tidak dikenal: " + skill_id)
+        return
+    skill_variant = int(variants[skill_id])
     play_action(Motion.SKILL, duration, duration * 0.42)
 
 func _process(delta: float):
