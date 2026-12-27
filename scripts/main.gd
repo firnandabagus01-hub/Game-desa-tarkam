@@ -238,7 +238,7 @@ func _pitch_ground_y(x: float, z: float) -> float:
     return 0.083
 
 
-func _grounded_pitch_position(position: Vector3, clearance: float = 0.02) -> Vector3:
+func _grounded_pitch_position(position: Vector3, clearance: float = 0.0) -> Vector3:
     position.y = _pitch_ground_y(position.x, position.z) + clearance
     return position
 
@@ -2760,8 +2760,8 @@ func _clamp_actor_to_pitch(actor: CharacterBody3D) -> void:
     position.z = clamped_z
     # This game has no jump mechanic; recover immediately if a player drops below the pitch.
     var ground_y := _pitch_ground_y(clamped_x, clamped_z)
-    if position.y < ground_y + 0.015:
-        position.y = ground_y + 0.02
+    if position.y < ground_y:
+        position.y = ground_y
         actor.velocity.y = 0.0
     actor.global_position = position
 
