@@ -48,9 +48,17 @@ func _run_test() -> void:
     if not _expect(found_right_hand_track,
             "Authored right-hand animation track must follow the renamed Humanoid bone."):
         return
-    await create_timer(0.20).timeout
+    var target_arm_index := visual.rigged_skeleton.find_bone("RightUpperArm")
+    if not _expect(target_arm_index >= 0, "Target rig must expose the Humanoid RightUpperArm bone."):
+        return
+    var target_arm_before := visual.rigged_skeleton.get_bone_global_pose(target_arm_index)
+    await create_timer(0.24).timeout
     visual.pack05_source_skeleton.force_update_all_bone_transforms()
     visual.rigged_skeleton.force_update_all_bone_transforms()
+    if not _expect(
+            not target_arm_before.is_equal_approx(visual.rigged_skeleton.get_bone_global_pose(target_arm_index)),
+            "Retargeted right arm pose must change while the authored throw animation plays."):
+        return
     visual._restore_pack05_action_now()
     if not _expect(visual.rigged_skeleton.get_parent() == original_parent,
             "Player skeleton must return to its original KinemIQ retarget parent after the throw clip."):
