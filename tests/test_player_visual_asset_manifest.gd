@@ -108,8 +108,11 @@ func _run() -> void:
             failures.append("Runtime player skeleton has fewer than 20 bones for variant " + str(variant))
 
         var runtime_meshes: Array[MeshInstance3D] = []
-        if is_instance_valid(visual.rigged_body):
-            _collect_meshes(visual.rigged_body, runtime_meshes)
+        # Production retarget reparents the target Skeleton3D (and its skinned
+        # meshes) beneath RetargetModifier3D. Inspect that live subtree rather
+        # than the now-skeleton-less original body root.
+        if is_instance_valid(visual.kinemiq_retarget_modifier):
+            _collect_meshes(visual.kinemiq_retarget_modifier, runtime_meshes)
         var visible_skinned_meshes := 0
         var correctly_bound_meshes := 0
         for mesh in runtime_meshes:
