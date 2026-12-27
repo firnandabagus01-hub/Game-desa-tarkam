@@ -192,6 +192,24 @@ func _run_variants() -> void:
                 "Body variant %d right foot must remain near its stance anchor while the run pose advances." % body_variant):
             return
 
+        # Validate the stance lock under the strongest combined lateral-turn overlay.
+        visual.lateral_pose_modifier.set_motion_context(0.85, 1.0, 0.25, true, 0, false, 0.8)
+        visual.lateral_pose_modifier._process_modification()
+        visual.rigged_skeleton.force_update_all_bone_transforms()
+        if not _expect(visual.lateral_pose_modifier.left_foot_locked,
+                "Body variant %d turning/strafe overlay must retain the left stance lock." % body_variant):
+            return
+        var turn_stance_anchor: Vector3 = visual.lateral_pose_modifier.left_foot_anchor_world
+        visual.rigged_animation_player.advance(0.12)
+        visual.rigged_skeleton.force_update_all_bone_transforms()
+        visual.lateral_pose_modifier.set_motion_context(0.85, 1.0, 0.25, true, 0, false, 0.8)
+        visual.lateral_pose_modifier._process_modification()
+        visual.rigged_skeleton.force_update_all_bone_transforms()
+        var turn_stance_world := visual.rigged_skeleton.global_transform * visual.rigged_skeleton.get_bone_global_pose(left_foot_index).origin
+        if not _expect(turn_stance_world.distance_to(turn_stance_anchor) < 0.045,
+                "Body variant %d planted foot must remain within 4.5 cm during combined sprint, lateral, and turn pose overlays." % body_variant):
+            return
+
         visual.lateral_pose_modifier.set_motion_context(0.0, 0.0, 0.75)
         if not _expect(not visual.lateral_pose_modifier.left_foot_locked and not visual.lateral_pose_modifier.right_foot_locked,
                 "Body variant %d both foot locks must release when locomotion stops." % body_variant):
