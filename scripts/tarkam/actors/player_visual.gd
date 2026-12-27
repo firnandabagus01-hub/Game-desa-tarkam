@@ -89,6 +89,8 @@ const PACK05_ACTIONS := {
     "Defending_02": "19_Defending_02_ue5.fbx",
     "Goalkeeper_Save_01": "15_Goalkeeper_Save_01_ue5.fbx",
     "Keeper_Overhand_Throw": "action_overhand_throw.glb",
+    "Walk_Backwards_Left": "walk_backwards_left.glb",
+    "Walk_Backwards_Right": "walk_backwards_right.glb",
     "Dribble_01": "01_Dribble_01_ue5.fbx",
     "Dribble_02": "02_Dribble_02_ue5.fbx"
 }
@@ -1181,6 +1183,16 @@ func set_movement_context(velocity: Vector3, facing: Vector3, sprinting: bool, h
         movement_backward = false
 
 
+func _backward_diagonal_action_name() -> String:
+    # KinemIQ "backwards left/right" clips are diagonal reverse-walk cycles.
+    # Select them only when reverse movement also has a clear lateral component.
+    if movement_lateral < -0.18:
+        return "Walk_Backwards_Left"
+    if movement_lateral > 0.18:
+        return "Walk_Backwards_Right"
+    return ""
+
+
 func _locomotion_candidates_for_state(state: String) -> PackedStringArray:
     match state.to_lower():
         "walk_backwards":
@@ -1204,8 +1216,20 @@ func set_locomotion(speed: float, requested_state: String = "") -> void:
         return
 
     var state := requested_state.to_lower()
+    var requested_state := state
     if not movement_has_ball and movement_backward:
-        state = "walk_backwards" if state == "walk" else "run_backwards" if state in ["run", "sprint"] else state
+        state = "backward_diagonal" if not _backward_diagonal_action_name().is_empty() else (
+            "walk_backwards" if state == "walk"
+            else "run_backwards" if state in ["run", "sprint"]
+            else state
+        )
+    if state == "backward_diagonal":
+        var backward_action := _backward_diagonal_action_name()
+        if play_authored_loop_action(backward_action):
+            if is_instance_valid(pack05_source_player):
+                pack05_source_player.speed_scale = clampf(safe_speed / 2.0, 0.68, 1.68)
+            return
+        state = "walk_backwards" if requested_state == "walk" else "run_backwards"
     if state == "dribble" and safe_speed >= 0.15:
         rigged_idle_breathing = false
         var dribble_clip := "Dribble_01" if body_variant_index % 2 == 0 else "Dribble_02"
@@ -1299,16 +1323,20 @@ func _play_pack05_action(action_name: String, duration: float, loop_action := fa
         push_warning("TARKAM SORE: sumber retarget KinemIQ atau skeleton pemain tidak valid untuk Pack 05.")
         return false
     if not is_instance_valid(pack05_source_scene):
-        var is_kinemiq_throw := action_name == "Keeper_Overhand_Throw"
+        var is_kinemiq_glb_action := action_name in [
+            "Keeper_Overhand_Throw",
+            "Walk_Backwards_Left",
+            "Walk_Backwards_Right"
+        ]
         var source_path := (
             "res://assets/animations/kinemiq_cc0/" + str(PACK05_ACTIONS[action_name])
-            if is_kinemiq_throw
+            if is_kinemiq_glb_action
             else "res://assets/_ci_mocap_pack05/" + str(PACK05_ACTIONS[action_name])
         )
         if not FileAccess.file_exists(source_path):
             push_warning("TARKAM SORE: file aksi animasi tidak ditemukan: " + source_path)
             return false
-        if is_kinemiq_throw:
+        if is_kinemiq_glb_action:
             pack05_source_scene = _load_gltf_scene(source_path, true, true)
         else:
             var source_pack := ResourceLoader.load(source_path) as PackedScene
@@ -1326,7 +1354,7 @@ func _play_pack05_action(action_name: String, duration: float, loop_action := fa
             push_warning("TARKAM SORE: skeleton atau AnimationPlayer aksi tidak ditemukan pada " + source_path)
             _dispose_pack05_source()
             return false
-        var source_mapping: Dictionary = _kinemiq_source_mapping() if is_kinemiq_throw else PACK05_SOURCE_MAPPING
+        var source_mapping: Dictionary = _kinemiq_source_mapping() if is_kinemiq_glb_action else PACK05_SOURCE_MAPPING
         for old_bone in source_mapping.values():
             if pack05_source_skeleton.find_bone(str(old_bone)) < 0:
                 push_warning("TARKAM SORE: tulang sumber animasi tidak ditemukan: " + str(old_bone) + " pada " + source_path)
@@ -1336,19 +1364,19 @@ func _play_pack05_action(action_name: String, duration: float, loop_action := fa
         # The GLB source is animation-only; Pack05 FBX source meshes retain
         # their hidden face mesh and therefore require Skin bind remapping.
         var source_skin_bindings: Array[Dictionary] = []
-        if not is_kinemiq_throw:
+        if not is_kinemiq_glb_action:
             source_skin_bindings = _detach_kinemiq_skin_binds(pack05_source_scene)
         for profile_bone in source_mapping:
             var source_index := pack05_source_skeleton.find_bone(str(source_mapping[profile_bone]))
             pack05_source_skeleton.set_bone_name(source_index, str(profile_bone))
-        if not is_kinemiq_throw:
+        if not is_kinemiq_glb_action:
             _restore_kinemiq_skin_binds(
                 source_skin_bindings,
                 pack05_source_skeleton,
                 source_mapping
             )
         _rename_pack05_animation_tracks(pack05_source_player, source_mapping)
-        if not is_kinemiq_throw:
+        if not is_kinemiq_glb_action:
             pack05_source_player.root_node = pack05_source_player.get_path_to(pack05_source_scene)
         pack05_retarget_modifier = RetargetModifier3D.new()
         pack05_retarget_modifier.name = "Pack05ToQuaterniusRetarget"
