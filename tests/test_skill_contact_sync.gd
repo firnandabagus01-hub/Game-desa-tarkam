@@ -69,6 +69,28 @@ func _run_test() -> void:
         if not _expect(ball.linear_velocity.length_squared() > 0.001 and not ball.sleeping,
                 "Skill %s must apply a non-zero impulse and wake the ball." % skill_id):
             return
+        var forward_speed := ball.linear_velocity.dot(Vector3(0.0, 0.0, -1.0))
+        if not _expect(forward_speed > 0.5,
+                "Skill %s must move the ball into the player's forward lane." % skill_id):
+            return
+        if skill_id in ["rainbow_flick", "heel_flick", "bicycle_kick"]:
+            if not _expect(ball.linear_velocity.y > 1.0,
+                    "Aerial skill %s must lift the ball." % skill_id):
+                return
+        elif skill_id != "nutmeg":
+            if not _expect(ball.linear_velocity.y < 1.0,
+                    "Ground skill %s must not accidentally launch the ball." % skill_id):
+                return
+        if skill_id == "power_shot":
+            if not _expect(forward_speed > 8.0,
+                    "Power Shot must retain its stronger forward impulse." ):
+                return
+        if skill_id == "nutmeg":
+            if not _expect(is_instance_valid(opponent)
+                    and opponent.get_meta("fall_time", 0.0) > 0.0
+                    and opponent.velocity.z < -0.1,
+                    "Nutmeg must interact with the defender in the forward lane."):
+                return
 
         # A subsequent physics tick must leave the consumed action untouched.
         # Velocity is deliberately not compared: normal rigid-body damping and
