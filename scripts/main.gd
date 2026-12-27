@@ -1852,7 +1852,7 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
             # Base the support triangle on the landing point during aerial
             # deliveries; this spreads runners around the expected second ball.
             target = ball_focus_position + Vector3(support_lane, 0.0, attack_sign * support_depth)
-            if player_role in ["ST", "FW", "CF"] and ball_focus_position.z * attack_sign > 5.0:
+            if player_role in ["ST", "FW", "CF", "LW", "RW"] and ball_focus_position.z * attack_sign > 5.0:
                 var opposing_roster: Array[Dictionary] = away_team if is_home_team else home_team
                 var opponent_positions: Array[Vector3] = []
                 var last_defender_progress := 0.0
