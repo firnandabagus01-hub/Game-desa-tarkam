@@ -103,13 +103,13 @@ func _process_modification() -> void:
         if absf(turn_amount) > 0.04:
             _apply_turn_pose()
     _apply_head_tracking(lateral_pose)
-    if locomotion_weight > 0.02 and not sprinting:
-        # Authored run/sprint cycles already contain fast foot flight and
-        # contact timing. Locking a foot across a sprint half-cycle can pull
-        # the knee into an unnatural arc on short youth rigs.
+    var sharp_direction_change := absf(lateral_amount) > 0.68 or absf(turn_amount) > 0.68
+    if locomotion_weight > 0.02 and not sprinting and not sharp_direction_change:
+        # Keep stance IK for straight locomotion, but release it during sharp
+        # lateral cuts/turns so it cannot pull short youth legs into a curved reach.
         _update_foot_lock("left", gait_phase < 0.5)
         _update_foot_lock("right", gait_phase >= 0.5)
-    elif sprinting:
+    else:
         left_foot_locked = false
         right_foot_locked = false
 
