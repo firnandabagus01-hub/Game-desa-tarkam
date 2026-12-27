@@ -1,9 +1,7 @@
-# Opt-in ARM64 debug visual-test export only; this workflow never creates a release APK.
+# Builds the real TARKAM SORE ARM64 Android app for direct device testing.
+# This is a debug-signed game APK using the canonical application ID.
 name: TARKAM SORE Android APK
 
-# Debug visual-test export is gated behind the complete Godot/runtime visual regression suite.
-# A push with [android-visual-test] in its commit message exports the validated snapshot.
-# This workflow never creates a release APK.
 on:
   workflow_dispatch:
   push:
@@ -15,8 +13,8 @@ permissions:
 
 jobs:
   export:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[android-visual-test]')
-    name: Export ARM64 debug APK
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[android-build]')
+    name: Export TARKAM SORE ARM64 game APK
     runs-on: ubuntu-latest
     steps:
       - name: Checkout project
@@ -55,11 +53,9 @@ jobs:
       - name: Configure Godot Android export
         shell: bash
         run: |
-          # Keep the existing installed app and its local saves untouched:
-          # the visual-test APK is a side-by-side package with a distinct ID.
-          sed -i 's/package\/unique_name="com.palapa.tarkamsore"/package\/unique_name="com.palapa.tarkamsore.visualtest"/' export_presets.cfg
-          sed -i 's/package\/name="TARKAM SORE"/package\/name="TARKAM SORE Visual Test"/' export_presets.cfg
-          grep -E 'package/(unique_name|name)=' export_presets.cfg
+          # Preserve the canonical game identity from export_presets.cfg.
+          grep -F 'package/unique_name="com.palapa.tarkamsore"' export_presets.cfg
+          grep -F 'package/name="TARKAM SORE"' export_presets.cfg
           mkdir -p "$HOME/.config/godot" "$HOME/.android" build
           keytool -genkeypair -v \
             -keystore "$HOME/.android/debug.keystore" \
@@ -100,15 +96,15 @@ jobs:
           echo "APK_SIZE_BYTES=$APK_BYTES"
           echo "APK_SIZE_MIB=$APK_MIB"
           if [ "$APK_BYTES" -gt 52428800 ]; then
-            echo "::warning::APK masih di atas target optimasi 50 MiB; periksa daftar file terbesar di bawah."
+            echo "::warning::APK is above the 50 MiB optimization target."
           fi
           echo "--- Largest packaged APK entries ---"
           unzip -l build/TARKAM-SORE-debug.apk | sort -nr | head -n 20
 
-      - name: Upload APK artifact
+      - name: Upload real game APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: TARKAM-SORE-Android-ARM64-debug
+          name: TARKAM-SORE-Android-ARM64-game-test
           path: build/TARKAM-SORE-debug.apk
           if-no-files-found: error
           retention-days: 14
