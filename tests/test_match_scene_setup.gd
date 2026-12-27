@@ -1070,7 +1070,8 @@ func _run_contract() -> void:
         var nearest_slide_foot_distance := INF
         for foot_value in final_slide_feet.values():
             if foot_value is Vector3:
-                nearest_slide_foot_distance = minf(nearest_slide_foot_distance, (foot_value as Vector3).distance_to(game.ball.global_position))
+                var slide_foot_position: Vector3 = foot_value
+                nearest_slide_foot_distance = minf(nearest_slide_foot_distance, slide_foot_position.distance_to(game.ball.global_position))
         push_error("TEST FAILED: SLIDE did not register actual animated-foot ball contact; message=%s nearest_foot=%.3f ball=%s" % [game.game_message, nearest_slide_foot_distance, game.ball.global_position])
         game.free()
         quit(1)
