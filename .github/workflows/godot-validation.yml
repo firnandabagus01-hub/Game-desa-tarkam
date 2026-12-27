@@ -38,6 +38,17 @@ jobs:
         shell: bash
         run: bash tools/stage-youth-models.sh "$GITHUB_WORKSPACE"
 
+      - name: Stage approved soccer mocap clips when intake access is configured
+        env:
+          GH_TOKEN: ${{ secrets.MOCAP_INTAKE_READ_TOKEN }}
+        shell: bash
+        run: |
+          if [ -n "${GH_TOKEN:-}" ]; then
+            bash tools/stage-soccer-mocap.sh "$GITHUB_WORKSPACE"
+          else
+            echo "Private mocap intake is not configured for this validation run; local and Android staging remain available."
+          fi
+
       - name: Install Godot 4.4.1
         uses: chickensoft-games/setup-godot@v1
         with:
@@ -212,7 +223,7 @@ jobs:
 
       - name: Remove staged CC0 source models
         if: always()
-        run: rm -rf assets/characters/youth
+        run: rm -rf assets/characters/youth assets/animations/soccer_mocap_pack05
 
       - name: Run virtual joystick input regression tests
         shell: bash
