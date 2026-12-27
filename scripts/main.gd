@@ -16,7 +16,7 @@ const TEAM_TACTICAL_ROLES_SCRIPT = preload("res://scripts/tarkam/gameplay/team_t
 const KEEPER_SAVE_DECISION_SCRIPT = preload("res://scripts/tarkam/gameplay/keeper_save_decision.gd")
 
 var player: CharacterBody3D
-var controlled_cursor: MeshInstance3D
+var controlled_cursor: Label3D
 var manual_switch_priority := 0.0
 var manual_steering_grace := 0.0
 var auto_switch_cooldown := 0.0
