@@ -311,6 +311,20 @@ func _run_contract() -> void:
     # Let the kickoff setup finish so the live AI physics path is enabled.
     game.restart_countdown = 0.0
     game._finish_restart()
+    # Exercise the real physics floor contact after kickoff, not only spawn math.
+    for _frame in range(45):
+        await physics_frame
+    for roster in [game.home_team, game.away_team]:
+        for entry in roster:
+            var physics_actor: CharacterBody3D = entry["node"]
+            var physics_ground_y: float = game.village_environment.get_pitch_surface_height(
+                physics_actor.global_position.x, physics_actor.global_position.z
+            )
+            if physics_actor.global_position.y < physics_ground_y - 0.025:
+                push_error("TEST FAILED: player fell through the uneven pitch during live physics")
+                game.free()
+                quit(1)
+                return
     if game.hud_buttons["TEMBAK"].disabled or game.joystick.mouse_filter != Control.MOUSE_FILTER_STOP or not game.match_controls_enabled:
         push_error("TEST FAILED: match controls did not reactivate after restart countdown")
         game.free()
