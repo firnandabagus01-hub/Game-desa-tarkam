@@ -262,7 +262,7 @@ func _run_variants() -> void:
                 "Body variant %d authored leg animation must continue moving the foot without custom IK." % body_variant):
             return
 
-        # Validate the stance lock under the strongest combined lateral-turn overlay.
+        # Confirm no procedural foot lock is reintroduced by sprint or sharp turns.
         visual.lateral_pose_modifier.set_motion_context(0.85, 1.0, 0.25, true, 0, false, 0.8)
         visual.lateral_pose_modifier._process_modification()
         visual.rigged_skeleton.force_update_all_bone_transforms()
