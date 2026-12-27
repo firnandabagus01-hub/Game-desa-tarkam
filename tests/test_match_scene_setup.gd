@@ -120,6 +120,32 @@ func _run_contract() -> void:
         game.free()
         quit(1)
         return
+    for roster in [game.home_team, game.away_team]:
+        for roster_entry in roster:
+            var youth_actor: CharacterBody3D = roster_entry["node"]
+            var youth_visual := youth_actor.get_node("BodyVisual") as TarkamPlayerVisual
+            if not youth_visual.rigged_grab3d_body or youth_visual.body_variant_index < 2 or int(youth_actor.get_meta("age_group", 2)) > PLAYER_PROFILE.AgeGroup.TEEN:
+                push_error("TEST FAILED: match roster contains an adult/fallback body instead of a child or teen model")
+                game.free()
+                quit(1)
+                return
+            if youth_actor.get_node_or_null("NameTag") != null:
+                push_error("TEST FAILED: floating player name/number debug labels must not appear over the pitch")
+                game.free()
+                quit(1)
+                return
+
+    var selected_before_steering: CharacterBody3D = game.player
+    game.manual_switch_priority = 0.0
+    game.auto_switch_cooldown = 0.0
+    game.move_axis = Vector2(1.0, 0.0)
+    game._update_auto_player_switch(0.2)
+    if game.player != selected_before_steering:
+        push_error("TEST FAILED: automatic interception switched the controlled player during active joystick steering")
+        game.free()
+        quit(1)
+        return
+    game.move_axis = Vector2.ZERO
 
     var goalkeeper_index := -1
     var goalkeeper_count := 0
@@ -148,7 +174,9 @@ func _run_contract() -> void:
             return
 
     var ball_shape := game.ball.get_node("BallCollision").shape as SphereShape3D
-    if ball_shape == null or absf(ball_shape.radius - 0.11) > 0.001 or absf(game.ball.mass - 0.43) > 0.001 or not game.ball.continuous_cd:
+    var ball_visual := game.ball.get_node_or_null("BallVisual") as MeshInstance3D
+    var ball_mesh := ball_visual.mesh as SphereMesh if ball_visual != null else null
+    if ball_shape == null or absf(ball_shape.radius - 0.15) > 0.001 or ball_mesh == null or absf(ball_mesh.radius - 0.15) > 0.001 or not ball_visual.visible or absf(game.ball.mass - 0.43) > 0.001 or not game.ball.continuous_cd:
         push_error("TEST FAILED: football size, mass or continuous collision configuration is incorrect")
         game.free()
         quit(1)
