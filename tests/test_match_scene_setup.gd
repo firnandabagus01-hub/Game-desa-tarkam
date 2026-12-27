@@ -1218,6 +1218,18 @@ func _run_contract() -> void:
     game.pending_ball_contact_time = 0.0
     game.pending_ball_impulse = Vector3.ZERO
     game.pending_ball_contact_label = ""
+    # Earlier slide-contact physics can leave the ball outside the controlled
+    # player's clearance radius or enqueue an AI contact. Isolate this touch
+    # test with a reachable, stationary ball and an empty AI contact queue.
+    game.pending_ai_contacts.clear()
+    game.ball.linear_velocity = Vector3.ZERO
+    game.ball.angular_velocity = Vector3.ZERO
+    game.ball.global_position = game.player.global_position + Vector3(0.0, 0.2, 0.0)
+    if not game.hud_buttons["SAPU"].visible:
+        push_error("TEST FAILED: SAPU control was hidden while the match was in defensive mode")
+        game.free()
+        quit(1)
+        return
     _tap_button("SAPU", 68)
     if game.pending_ball_contact_time <= 0.0 or game.pending_ball_contact_label != "BOLA DISAPU JAUH":
         push_error("TEST FAILED: SAPU touch did not queue a clearance")
