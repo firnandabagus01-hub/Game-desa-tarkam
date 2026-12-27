@@ -1935,7 +1935,7 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
         var facing_ball := -bot.global_transform.basis.z
         var to_ball := ball.global_position - bot.global_position
         to_ball.y = 0.0
-        var can_challenge: bool = not bot.get_meta("keeper", false) and ball_last_touch_home != is_home_team and tackle_timer <= 0.0 and tackle_distance < 1.0 and ball.global_position.y < 0.60 and ball.linear_velocity.length() < 3.6 and to_ball.length_squared() > 0.01 and facing_ball.dot(to_ball.normalized()) > 0.20
+        var can_challenge: bool = bot == closest and not bot.get_meta("keeper", false) and ball_last_touch_home != is_home_team and tackle_timer <= 0.0 and tackle_distance < 1.0 and ball.global_position.y < 0.60 and ball.linear_velocity.length() < 3.6 and to_ball.length_squared() > 0.01 and facing_ball.dot(to_ball.normalized()) > 0.20
         if can_challenge:
             var clearance_direction := Vector3(0, 0, home_attack_sign if is_home_team else -home_attack_sign)
             var side_pressure := signf(bot.global_position.x - ball.global_position.x) * 0.18
