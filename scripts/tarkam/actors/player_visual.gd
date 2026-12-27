@@ -125,10 +125,16 @@ const PACK05_SOURCE_MAPPING := {
 # set of head meshes with the same skeleton rest pose; no procedural head fallback.
 const GRAB3D_BODY_START_INDEX := 2
 const RIGGED_BODY_FILES := [
-    # Only ship authored models that are present in the repository and included
-    # in Android exports. Never point a player at CI-only or missing GLB assets.
+    # Quaternius full-body models are checked into the repository.
     "res://assets/characters/quaternius/base/beach_character.glb",
-    "res://assets/characters/quaternius/base/animated_woman.glb"
+    "res://assets/characters/quaternius/base/animated_woman.glb",
+    # Approved CC0 youth/teen bodies are staged by both validation and Android
+    # export workflows before import. Keep them in the live roster; if a local
+    # development run lacks staged files, _load_rigged_body uses man-slim fallback.
+    "res://assets/_ci_grab3d_children/teen-character-rigged.glb",
+    "res://assets/_ci_grab3d_children/teen-girl-rigged.glb",
+    "res://assets/_ci_grab3d_children/hoodie-teen-rigged.glb",
+    "res://assets/_ci_grab3d_children/child-rigged.glb"
 ]
 const FALLBACK_BODY_FILE := "res://assets/characters/base_bodies/man-slim.glb"
 const QUATERNIUS_HEAD_VARIANTS := [
