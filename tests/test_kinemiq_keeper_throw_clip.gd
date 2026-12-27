@@ -1,6 +1,5 @@
 extends SceneTree
 
-const CONVERTER = preload("res://scripts/tarkam/actors/kinemiq_animation_converter.gd")
 const CLIP_PATH := "res://assets/animations/kinemiq_cc0/action_overhand_throw.glb"
 const REQUIRED_SOURCE_BONES := [
     "pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "Head",
@@ -61,11 +60,7 @@ func _run_test() -> void:
         return
     for track_index in range(animation.get_track_count()):
         print("KEEPER THROW SOURCE TRACK ", track_index, ": ", animation.track_get_path(track_index))
-    var valid_bones: Dictionary = {}
-    for bone_name in REQUIRED_SOURCE_BONES:
-        valid_bones[CONVERTER._normalize_bone_name(bone_name)] = true
-    var skeleton_path := player.get_path_to(skeleton)
-    var converted: Animation = CONVERTER.to_skeleton_tracks(animation, skeleton_path, valid_bones)
-    print("KEEPER THROW LEGACY CONVERTER TRACK COUNT: ", converted.get_track_count() if converted != null else -1)
+    if not _expect(animation.get_track_count() >= 40, "Native keeper throw must retain its full-body humanoid bone tracks."):
+        return
     print("KINEMIQ CC0 KEEPER THROW GLB SOURCE SKELETON AND ANIMATION PASS")
     quit(0)
