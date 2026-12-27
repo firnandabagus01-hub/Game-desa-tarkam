@@ -77,13 +77,17 @@ func _run_test() -> void:
             if not _expect(ball.linear_velocity.y > 1.0,
                     "Aerial skill %s must lift the ball." % skill_id):
                 return
+        elif skill_id == "power_shot":
+            if not _expect(ball.linear_velocity.y > 0.5 and ball.linear_velocity.y < 2.0,
+                    "Power Shot must keep its controlled, low lift rather than becoming an aerial flick."):
+                return
         elif skill_id != "nutmeg":
             if not _expect(ball.linear_velocity.y < 1.0,
                     "Ground skill %s must not accidentally launch the ball." % skill_id):
                 return
         if skill_id == "power_shot":
             if not _expect(forward_speed > 8.0,
-                    "Power Shot must retain its stronger forward impulse." ):
+                    "Power Shot must retain its stronger forward impulse."):
                 return
         if skill_id == "nutmeg":
             if not _expect(is_instance_valid(opponent)
