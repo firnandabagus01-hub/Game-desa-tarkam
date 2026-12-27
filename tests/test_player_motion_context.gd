@@ -101,8 +101,8 @@ func _initialize() -> void:
     assert(contact_events.size() == 1, "Shot contact marker must never emit twice.")
     assert(driver.motion == ANIMATION_DRIVER.Motion.IDLE, "Completed football action must release its animation lock.")
 
-    visual.free()
-    probe.free()
-    actor.free()
+    # SceneTree owns actor; detached Node3D probes are released with the tree.
+    # Calling Object.free() on detached Node3D instances queries a global transform
+    # outside the scene tree and emits engine errors despite a passing assertion.
     print("PLAYER MOTION CONTEXT PASS")
     quit(0)
