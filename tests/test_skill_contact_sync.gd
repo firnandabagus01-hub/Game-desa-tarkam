@@ -2,6 +2,10 @@ extends SceneTree
 
 const SKILL_CONTROLLER = preload("res://scripts/tarkam/gameplay/skill_controller.gd")
 const ANIMATION_DRIVER = preload("res://scripts/tarkam/actors/animation_driver.gd")
+const SKILL_IDS := [
+    "step_over", "body_feint", "roulette", "elastico", "rainbow_flick",
+    "heel_flick", "nutmeg", "bicycle_kick", "power_shot"
+]
 
 func _expect(condition: bool, message: String) -> bool:
     if condition:
@@ -14,40 +18,67 @@ func _initialize() -> void:
     call_deferred("_run_test")
 
 func _run_test() -> void:
-    var actor := CharacterBody3D.new()
-    var ball := RigidBody3D.new()
-    var driver = ANIMATION_DRIVER.new()
-    var skills = SKILL_CONTROLLER.new()
-    actor.add_child(driver)
-    root.add_child(actor)
-    ball.position = Vector3(0.0, 0.0, -1.0)
-    root.add_child(ball)
-    root.add_child(skills)
-    skills.configure(actor, ball, driver)
-    ball.sleeping = true
+    for skill_id in SKILL_IDS:
+        var actor := CharacterBody3D.new()
+        var ball := RigidBody3D.new()
+        var driver = ANIMATION_DRIVER.new()
+        var skills = SKILL_CONTROLLER.new()
+        actor.add_child(driver)
+        root.add_child(actor)
+        root.add_child(ball)
+        root.add_child(skills)
+        skills.configure(actor, ball, driver)
 
-    if not _expect(skills.request_skill("power_shot"), "A valid power shot must start."):
-        return
-    var duration := float(skills.SKILLS["power_shot"]["duration"])
-    var contact_time := duration * 0.42
-    driver._process(contact_time)
-    if not _expect(skills.ball_action_contact_fired, "Skill animation must emit its contact marker."):
-        return
-    skills._process(contact_time)
-    if not _expect(skills.ball_action_ready and not skills.ball_action_applied, "Skill contact must queue before physics applies it."):
-        return
-    if not _expect(ball.linear_velocity.length_squared() < 0.001, "Ball must not receive the skill impulse in render/update processing."):
-        return
-    skills._physics_process(0.016)
-    if not _expect(skills.ball_action_applied and not skills.ball_action_ready, "Skill impulse must resolve once on the physics tick."):
-        return
-    await physics_frame
-    if not _expect(ball.linear_velocity.length_squared() > 0.001 and not ball.sleeping, "Physics tick must apply and wake the ball."):
-        return
+        ball.position = Vector3(0.0, 0.0, -1.0)
+        if skill_id == "bicycle_kick":
+            ball.position.y = 0.8
+        ball.sleeping = true
 
-    skills.reset_state()
-    skills.free()
-    actor.free()
-    ball.free()
-    print("SKILL CONTACT MARKER PHYSICS SYNC PASS")
+        var opponent: CharacterBody3D
+        if skill_id == "nutmeg":
+            opponent = CharacterBody3D.new()
+            opponent.position = Vector3(0.0, 0.0, -1.6)
+            root.add_child(opponent)
+            var nearby_opponents: Array[Node3D] = [opponent]
+            skills.set_opponents(nearby_opponents)
+
+        if not _expect(skills.request_skill(skill_id), "Skill %s must start with valid ball/opponent conditions." % skill_id):
+            return
+
+        var duration := float(skills.SKILLS[skill_id]["duration"])
+        var contact_time := duration * 0.42
+        driver._process(contact_time)
+        if not _expect(skills.ball_action_contact_fired,
+                "Skill %s must emit its animation contact marker." % skill_id):
+            return
+        skills._process(contact_time)
+        if not _expect(skills.ball_action_ready and not skills.ball_action_applied,
+                "Skill %s must queue contact before physics applies it." % skill_id):
+            return
+        if not _expect(ball.linear_velocity.length_squared() < 0.001,
+                "Skill %s must not apply its ball impulse during render/update processing." % skill_id):
+            return
+
+        skills._physics_process(0.016)
+        if not _expect(skills.ball_action_applied and not skills.ball_action_ready,
+                "Skill %s must resolve its impulse on the physics tick." % skill_id):
+            return
+        if not _expect(ball.linear_velocity.length_squared() > 0.001 and not ball.sleeping,
+                "Skill %s must apply a non-zero impulse and wake the ball." % skill_id):
+            return
+
+        var velocity_after_contact := ball.linear_velocity
+        skills._physics_process(0.016)
+        if not _expect(ball.linear_velocity.is_equal_approx(velocity_after_contact),
+                "Skill %s must never apply its ball impulse more than once." % skill_id):
+            return
+
+        skills.reset_state()
+        if is_instance_valid(opponent):
+            opponent.free()
+        skills.free()
+        actor.free()
+        ball.free()
+
+    print("ALL NINE SKILL CONTACT MARKERS AND PHYSICS IMPULSES PASS")
     quit(0)
