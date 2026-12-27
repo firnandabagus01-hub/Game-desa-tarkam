@@ -9,6 +9,7 @@ var walk_phase := 0.0
 var walk_amount := 0.0
 var movement_turn := 0.0
 var movement_lateral := 0.0
+var movement_backward := false
 var movement_sprinting := false
 var movement_has_ball := false
 
@@ -1167,9 +1168,27 @@ func set_movement_context(velocity: Vector3, facing: Vector3, sprinting: bool, h
         var right_direction := facing_direction.cross(Vector3.UP).normalized()
         movement_turn = clampf(facing_direction.cross(horizontal_velocity.normalized()).y, -1.0, 1.0)
         movement_lateral = clampf(horizontal_velocity.normalized().dot(right_direction), -1.0, 1.0)
+        movement_backward = horizontal_velocity.normalized().dot(facing_direction) < -0.25
     else:
         movement_turn = move_toward(movement_turn, 0.0, 0.14)
         movement_lateral = move_toward(movement_lateral, 0.0, 0.14)
+        movement_backward = false
+
+
+func _locomotion_candidates_for_state(state: String) -> PackedStringArray:
+    match state.to_lower():
+        "walk_backwards":
+            return PackedStringArray(["Walk_Backwards", "WalkBackwards", "Backwards_Walk", "Walk_Backward", "Walk"])
+        "run_backwards":
+            return PackedStringArray(["Run_Backwards", "RunBackwards", "Backwards_Run", "Run_Backward", "Run"])
+        "dribble":
+            return PackedStringArray(["Dribble", "Run", "Jog", "Walk"])
+        "sprint":
+            return PackedStringArray(["Sprint", "Run", "Jog"])
+        "walk":
+            return PackedStringArray(["Walk", "Jog", "Run"])
+        _:
+            return PackedStringArray(["Run", "Jog", "Walk"])
 
 
 func set_locomotion(speed: float, requested_state: String = "") -> void:
@@ -1179,6 +1198,8 @@ func set_locomotion(speed: float, requested_state: String = "") -> void:
         return
 
     var state := requested_state.to_lower()
+    if not movement_has_ball and movement_backward:
+        state = "walk_backwards" if state == "walk" else "run_backwards" if state in ["run", "sprint"] else state
     if state == "dribble" and safe_speed >= 0.15:
         rigged_idle_breathing = false
         var dribble_clip := "Dribble_01" if body_variant_index % 2 == 0 else "Dribble_02"
@@ -1195,27 +1216,19 @@ func set_locomotion(speed: float, requested_state: String = "") -> void:
         return
 
     rigged_idle_breathing = false
-    var candidates := PackedStringArray()
+    var candidates := _locomotion_candidates_for_state(state)
     var reference_speed := 4.0
     match state:
         "dribble":
             # If a Pack05 loop cannot be loaded, use only an existing authored
             # KinemIQ locomotion clip; never synthesize a dribble pose.
-            candidates = PackedStringArray(["Dribble", "Run", "Jog", "Walk"])
             reference_speed = 3.8
-        "sprint":
-            candidates = PackedStringArray(["Sprint", "Run", "Jog"])
-            reference_speed = 6.0
-        "walk":
-            candidates = PackedStringArray(["Walk", "Jog", "Run"])
+        "sprint", "run_backwards":
+            reference_speed = 6.0 if state == "sprint" else 4.8
+        "walk", "walk_backwards":
             reference_speed = 2.0
         _:
-            if safe_speed > 4.8:
-                candidates = PackedStringArray(["Run", "Sprint", "Jog"])
-                reference_speed = 4.8
-            else:
-                candidates = PackedStringArray(["Run", "Jog", "Walk"])
-                reference_speed = 4.0
+            reference_speed = 4.8 if safe_speed > 4.8 else 4.0
 
     _play_rigged_animation(candidates)
     if rigged_animation_player != null and not rigged_animation_name.is_empty():
