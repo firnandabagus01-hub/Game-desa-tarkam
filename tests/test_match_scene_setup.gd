@@ -1048,12 +1048,13 @@ func _run_contract() -> void:
     game._refresh_control_mode(true)
     tackles_before = int(game.match_stats.get("tackles", 0))
     _tap_button("SLIDE", 67)
-    # Re-align to the moving foot before the authored 0.28 s slide marker.
-    await create_timer(0.22).timeout
+    # Re-align close to the authored 0.28 s slide marker so the ball remains
+    # inside the live foot-contact window when the animation emits contact.
+    await create_timer(0.26).timeout
     var active_slide_feet: Dictionary = tackle_visual.get_foot_contact_positions()
     var active_slide_foot: Vector3 = active_slide_feet.get("left", active_slide_feet.values()[0])
     game.ball.global_position = active_slide_foot + Vector3(0.0, 0.11, 0.0)
-    await create_timer(0.12).timeout
+    await create_timer(0.04).timeout
     if int(game.match_stats.get("tackles", 0)) != tackles_before + 1:
         push_error("TEST FAILED: SLIDE touch did not execute a sliding tackle")
         game.free()
