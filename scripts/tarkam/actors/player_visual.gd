@@ -644,7 +644,8 @@ func _get_kinemiq_animation_library(skeleton_path: NodePath,
         "Jog": "Run_jog_forwards.glb",
         "Sprint": "Run_sprint.glb",
         "Fall": "Death_fall_backwards.glb",
-        "GetUp": "Move_get_up_from_the_ground.glb"
+        "GetUp": "Move_get_up_from_the_ground.glb",
+        "Keeper_Overhand_Throw": "Action_-_overhand_throw.glb"
     }
     for animation_name in clips:
         var clip_path := "res://assets/animations/kinemiq_cc0/" + str(clips[animation_name])
