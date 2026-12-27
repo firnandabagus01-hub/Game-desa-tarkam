@@ -1252,6 +1252,10 @@ func set_locomotion(speed: float, requested_state: String = "") -> void:
         if is_instance_valid(pack05_source_player):
             pack05_source_player.speed_scale = clampf(safe_speed / 2.0, 0.68, 1.68)
         return
+    if state == "run_backwards" and play_authored_loop_action("Run_Backwards"):
+        if is_instance_valid(pack05_source_player):
+            pack05_source_player.speed_scale = clampf(safe_speed / 4.8, 0.68, 1.68)
+        return
     if state == "dribble" and safe_speed >= 0.15:
         rigged_idle_breathing = false
         var dribble_clip := "Dribble_01" if body_variant_index % 2 == 0 else "Dribble_02"
