@@ -125,12 +125,10 @@ const PACK05_SOURCE_MAPPING := {
 # set of head meshes with the same skeleton rest pose; no procedural head fallback.
 const GRAB3D_BODY_START_INDEX := 2
 const RIGGED_BODY_FILES := [
+    # Only ship authored models that are present in the repository and included
+    # in Android exports. Never point a player at CI-only or missing GLB assets.
     "res://assets/characters/quaternius/base/beach_character.glb",
-    "res://assets/characters/quaternius/base/animated_woman.glb",
-    "res://assets/_ci_grab3d_children/teen-character-rigged.glb",
-    "res://assets/_ci_grab3d_children/teen-girl-rigged.glb",
-    "res://assets/_ci_grab3d_children/hoodie-teen-rigged.glb",
-    "res://assets/_ci_grab3d_children/child-rigged.glb"
+    "res://assets/characters/quaternius/base/animated_woman.glb"
 ]
 const QUATERNIUS_HEAD_VARIANTS := [
     [
@@ -243,7 +241,7 @@ func set_appearance(age_group: int, tint: Color, secondary_tint: Color = Color("
     shirt_color = tint
     secondary_color = secondary_tint
     skin_tone_index = clampi(skin_tone, 0, 3)
-    body_variant_index = clampi(body_variant, 0, RIGGED_BODY_FILES.size() - 1)
+    body_variant_index = posmod(body_variant, RIGGED_BODY_FILES.size())
     rigged_grab3d_body = body_variant_index >= GRAB3D_BODY_START_INDEX
     if rigged_grab3d_body:
         age_scale = 1.0
