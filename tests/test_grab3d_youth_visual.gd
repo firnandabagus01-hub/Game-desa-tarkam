@@ -146,6 +146,32 @@ func _run_variants() -> void:
                 "Body variant %d must restore and dispose the temporary throw source rig." % body_variant):
             return
 
+        var parry_cases := [
+            {"name": "Keeper_Parry_Left", "bone": "LeftHand"},
+            {"name": "Keeper_Parry_Right", "bone": "RightHand"}
+        ]
+        for parry_case in parry_cases:
+            var parry_bone_index := visual.rigged_skeleton.find_bone(parry_case["bone"])
+            var parry_pose_before := visual.rigged_skeleton.get_bone_global_pose(parry_bone_index)
+            if not _expect(visual.play_authored_action(parry_case["name"], 0.78),
+                    "Body variant %d must load %s from the native KinemIQ GLB." % [body_variant, parry_case["name"]]):
+                return
+            if not _expect(visual.rigged_skeleton.get_parent() == visual.pack05_retarget_modifier,
+                    "Body variant %d %s must use the Humanoid retarget modifier." % [body_variant, parry_case["name"]]):
+                return
+            await create_timer(0.24).timeout
+            visual.pack05_source_skeleton.force_update_all_bone_transforms()
+            visual.rigged_skeleton.force_update_all_bone_transforms()
+            var parry_pose_after := visual.rigged_skeleton.get_bone_global_pose(parry_bone_index)
+            var parry_pose_delta := parry_pose_before.origin.distance_to(parry_pose_after.origin) + parry_pose_before.basis.get_rotation_quaternion().angle_to(parry_pose_after.basis.get_rotation_quaternion())
+            if not _expect(parry_pose_delta > 0.005,
+                    "Body variant %d must receive visible %s hand motion." % [body_variant, parry_case["name"]]):
+                return
+            await create_timer(0.62).timeout
+            if not _expect(visual.rigged_skeleton.get_parent() == original_skeleton_parent and visual.pack05_source_scene == null,
+                    "Body variant %d must restore its target rig after %s." % [body_variant, parry_case["name"]]):
+                return
+
         var backward_cases := [
             {"name": "Walk_Backwards", "velocity": Vector3(0.0, 0.0, 3.5), "bone": "LeftUpperLeg"},
             {"name": "Walk_Backwards_Left", "velocity": Vector3(-2.4, 0.0, 3.0), "bone": "LeftUpperLeg"},
