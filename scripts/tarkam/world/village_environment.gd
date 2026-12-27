@@ -176,15 +176,30 @@ func _build_pitch() -> void:
     ground.material_override = _make_earth_material()
     add_child(ground)
 
-    # Use the exact same triangulated height surface for physics, not a flat box.
+    # A heightmap collider gives CharacterBody3D a stable continuous floor.
+    # The visual mesh remains triangulated; both use the same sampled heights.
+    var pitch_height_data := PackedFloat32Array()
+    for z_index in range(GRID_Z):
+        var z := -PITCH_LENGTH * 0.5 + PITCH_LENGTH * float(z_index) / float(GRID_Z - 1)
+        for x_index in range(GRID_X):
+            var x := -PITCH_WIDTH * 0.5 + PITCH_WIDTH * float(x_index) / float(GRID_X - 1)
+            pitch_height_data.append(_pitch_height(x, z))
     var pitch_body := StaticBody3D.new()
     pitch_body.name = "PitchCollision"
+    pitch_body.collision_layer = 1
+    pitch_body.collision_mask = 0
     add_child(pitch_body)
     var pitch_collision := CollisionShape3D.new()
-    var pitch_shape := ConcavePolygonShape3D.new()
-    pitch_shape.set_faces(pitch_mesh.get_faces())
+    var pitch_shape := HeightMapShape3D.new()
+    pitch_shape.map_width = GRID_X
+    pitch_shape.map_depth = GRID_Z
+    pitch_shape.map_data = pitch_height_data
     pitch_collision.shape = pitch_shape
     pitch_collision.position.y = 0.083
+    pitch_collision.scale = Vector3(
+        PITCH_WIDTH / float(GRID_X - 1), 1.0,
+        PITCH_LENGTH / float(GRID_Z - 1)
+    )
     pitch_body.add_child(pitch_collision)
 
     # Chalk follows the broad surface contour instead of floating above a plane.
