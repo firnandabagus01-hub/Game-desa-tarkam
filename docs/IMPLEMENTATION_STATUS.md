@@ -28,7 +28,7 @@ This document tracks code integration separately from final runtime verification
 - Procedural locomotion, acceleration, turning, and action poses for pass, shot, tackle, and skills.
 - Tackle action has a cooldown; hit opponents enter a temporary fall state and play a recovery pose before returning to AI movement.
 - Nine skill entries: Step Over, Body Feint, Roulette, Elastico, Rainbow Flick, Heel Flick, Nutmeg, Bicycle Kick, and Power Shot.
-- All nine skill entries now have distinct procedural body/footwork arcs rather than the earlier grouped poses. The new regression verifies all nine poses are different. Skills trigger color-coded expanding glow bursts and their ball impulse is queued from the same action-timeline contact marker, then applied on the physics tick; a dedicated regression passes. These poses are still procedural, not nine authored football mocap clips.
+- All nine skill entries now have distinct procedural body/footwork arcs rather than the earlier grouped poses. The live animation driver now dispatches the selected skill variant and normalized action progress to the matching pose; the regression exercises this real driver path and verifies all nine poses remain distinct. Skills trigger color-coded expanding glow bursts and their ball impulse is queued from the same action-timeline contact marker, then applied on the physics tick; a dedicated regression passes. These poses are still procedural, not nine authored football mocap clips.
 - Original procedural offline sound cues for whistle, kick, tackle, goal, and skill actions.
 - A quiet, generated village crowd ambience loop plays during matches and stops when returning to the main menu.
 - Master audio volume is adjustable from settings and saved locally for future sessions.
