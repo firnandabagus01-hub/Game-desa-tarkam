@@ -1057,7 +1057,9 @@ func _update_dribble(delta: float) -> void:
         return
     var touch_proximity := clampf(1.0 - best_foot_distance / 0.58, 0.0, 1.0)
     var tap_strength := clampf(speed_gap * ball.mass * 0.22 * touch_proximity, 0.05, 0.30)
-    ball.apply_central_impulse(forward * tap_strength)
+    # Apply the equivalent delta-v directly so a toe tap is deterministic
+    # even immediately after a menu/restart freeze transition.
+    ball.linear_velocity += forward * (tap_strength / maxf(ball.mass, 0.001))
     ball.sleeping = false
     ball_last_touch_home = true
     dribble_touch_time = lerpf(0.28, 0.20, clampf(speed / 8.0, 0.0, 1.0))
