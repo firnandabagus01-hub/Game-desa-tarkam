@@ -1153,7 +1153,8 @@ func _apply_pending_player_tackle() -> void:
     if ball_was_touched and is_instance_valid(ball) and keeper_ball_carrier == null:
         var clear_direction: Vector3 = pending.get("clear_direction", Vector3(0.0, 0.0, -1.0))
         var sliding := bool(pending.get("sliding", false))
-        ball.apply_central_impulse(clear_direction * (3.2 if sliding else 2.3) + Vector3.UP * 0.28)
+        var clear_impulse := clear_direction * (3.2 if sliding else 2.3) + Vector3.UP * 0.28
+        ball.linear_velocity += clear_impulse / maxf(ball.mass, 0.001)
         ball.sleeping = false
         ball_last_touch_home = true
     match_stats["tackles"] = int(match_stats.get("tackles", 0)) + 1
@@ -1240,7 +1241,7 @@ func _apply_pending_ball_contact() -> void:
     if is_instance_valid(ball):
         var contact_action := pending_ball_contact_action
         ball.freeze = false
-        ball.apply_central_impulse(pending_ball_impulse)
+        ball.linear_velocity += pending_ball_impulse / maxf(ball.mass, 0.001)
         ball.sleeping = false
         ball_last_touch_home = true
         game_message = pending_ball_contact_label
