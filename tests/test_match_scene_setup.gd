@@ -791,10 +791,15 @@ func _run_contract() -> void:
         game.free()
         quit(1)
         return
-    # The pending impulse resolves at 0.20 s. The shot animation must place
-    # its contact peak at 40% of a fixed 0.50 s action for every charge level.
-    if not is_equal_approx(game.pending_ball_contact_time, 0.20):
-        push_error("TEST FAILED: TEMBAK ball-contact delay changed unexpectedly")
+    # The authored animation marker fires at 0.20 s; the queued 0.08 s
+    # safety fallback keeps the pending contact alive until 0.28 s.
+    if not is_equal_approx(game.pending_ball_contact_time, 0.28):
+        push_error("TEST FAILED: TEMBAK safety fallback window changed unexpectedly")
+        game.free()
+        quit(1)
+        return
+    if not is_equal_approx(game.player_animation.action_contact_time, 0.20):
+        push_error("TEST FAILED: TEMBAK authored contact marker moved away from 0.20 s")
         game.free()
         quit(1)
         return
