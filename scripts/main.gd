@@ -20,7 +20,9 @@ var controlled_cursor: MeshInstance3D
 var manual_switch_priority := 0.0
 var manual_steering_grace := 0.0
 var auto_switch_cooldown := 0.0
-const MANUAL_STEERING_GRACE_DURATION := 2.4
+# Keep manual control stable after a joystick release; auto-switch must not
+# make the selected player appear to snap back to their formation spot.
+const MANUAL_STEERING_GRACE_DURATION := 5.0
 const AUTO_SWITCH_INTERVAL := 0.16
 const MANUAL_SWITCH_PRIORITY := 1.6
 var default_player: CharacterBody3D
