@@ -1324,24 +1324,12 @@ func set_locomotion(speed: float, requested_state: String = "") -> void:
     # The player always turns to face the movement direction. Never play
     # reverse-walk/run clips while the body is catching up with a stick turn.
     var state := requested_state.to_lower()
-    if state == "backward_diagonal":
-        var backward_action := _backward_diagonal_action_name()
-        if play_authored_loop_action(backward_action):
-            if is_instance_valid(pack05_source_player):
-                pack05_locomotion_speed_target = clampf(safe_speed / 2.0, 0.68, 1.68)
-                pack05_locomotion_speed_blending = true
-            return
-        state = "walk_backwards" if requested_locomotion_state == "walk" else "run_backwards"
-    if state == "walk_backwards" and play_authored_loop_action("Walk_Backwards"):
-        if is_instance_valid(pack05_source_player):
-            pack05_locomotion_speed_target = clampf(safe_speed / 2.0, 0.68, 1.68)
-            pack05_locomotion_speed_blending = true
-        return
-    if state == "run_backwards" and play_authored_loop_action("Run_Backwards"):
-        if is_instance_valid(pack05_source_player):
-            pack05_locomotion_speed_target = clampf(safe_speed / 4.8, 0.68, 1.68)
-            pack05_locomotion_speed_blending = true
-        return
+    # A stick reversal turns the actor; locomotion always remains forward.
+    # Never route gameplay movement into reverse or backward-diagonal clips.
+    if state in ["backward_diagonal", "walk_backwards"]:
+        state = "walk"
+    elif state == "run_backwards":
+        state = "run"
     if state == "dribble" and safe_speed >= 0.15:
         rigged_idle_breathing = false
         var dribble_clip := "Dribble_01" if body_variant_index % 2 == 0 else "Dribble_02"
