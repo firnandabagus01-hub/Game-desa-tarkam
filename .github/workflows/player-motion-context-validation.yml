@@ -182,6 +182,13 @@ jobs:
           godot --headless --audio-driver Dummy --path . --script tests/test_ball_intercept_prediction.gd 2>&1 | tee /tmp/ball-intercept-prediction.log
           grep -F "PASS: ground-ball pursuit stays unchanged; rising, descending, and low rebound balls predict bounded landing zones with horizontal drag." /tmp/ball-intercept-prediction.log
 
+      - name: Test momentum-aware AI second-ball chaser selection
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --audio-driver Dummy --path . --script tests/test_ai_intercept_selection.gd 2>&1 | tee /tmp/ai-intercept-selection.log
+          grep -F "PASS: AI interception ranking favors reachable teammates using momentum toward or away from the predicted ball landing point." /tmp/ai-intercept-selection.log
+
       - name: Test integrated match restart lifecycle
         shell: bash
         run: |
