@@ -1196,7 +1196,10 @@ func _queue_ai_contact(
         else:
             if restart_delivery_pending:
                 ball.freeze = false
-            ball.apply_central_impulse(impulse)
+            # Apply the impulse as an equivalent velocity change. This is deterministic
+            # for both live gameplay and marker-driven tests, including immediately
+            # after a frozen restart or a manually resumed rigid body.
+            ball.linear_velocity += impulse / maxf(ball.mass, 0.001)
             ball.sleeping = false
             ball_last_touch_home = home_team_contact
             if restart_delivery_pending and match_flow != null:
@@ -1230,7 +1233,9 @@ func _apply_pending_ai_contact(actor_id: int, pending: Dictionary) -> void:
             if is_restart_delivery:
                 ball.freeze = false
             var impulse: Vector3 = pending.get("impulse", Vector3.ZERO)
-            ball.apply_central_impulse(impulse)
+            # Convert central impulse to delta-v explicitly so the save/clear
+            # takes effect on the exact animation contact frame.
+            ball.linear_velocity += impulse / maxf(ball.mass, 0.001)
             ball.sleeping = false
             ball_last_touch_home = bool(pending.get("home", false))
             if is_restart_delivery and match_flow != null:
