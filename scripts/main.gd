@@ -1282,9 +1282,8 @@ func _release_keeper_ball() -> void:
     ball.apply_central_impulse(direction * 7.8 + Vector3.UP * 2.2)
     ball.sleeping = false
     # Catch ownership already records the defending team's last touch; keep it through distribution.
-    var animation := carrier.get_node_or_null("AnimationDriver") as TarkamAnimationDriver
-    if animation != null:
-        animation.play_action(TarkamAnimationDriver.Motion.PASS, 0.58, 0.16)
+    # Do not play the outfield Side_Foot_Kick clip for a goalkeeper hand distribution.
+    # A dedicated authored keeper-throw clip is not yet integrated.
     if is_instance_valid(audio_manager):
         audio_manager.play_cue("kick")
     game_message = "KIPER MELEMPAR BOLA"
