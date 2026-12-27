@@ -28,6 +28,8 @@ func _run_test() -> void:
     animation_player.add_animation_library("", library)
 
     visual.rigged_model_active = true
+    visual.movement_backward = false
+    visual.movement_has_ball = false
     visual.rigged_animation_player = animation_player
     visual._play_rigged_animation(PackedStringArray(["Run"]))
     if not _expect(animation_player.current_animation == "Run",
