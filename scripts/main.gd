@@ -2636,7 +2636,7 @@ func _restart_match() -> void:
         if actor == player:
             current_is_in_team = true
     if not current_is_in_team:
-        player.global_position = Vector3(0, 0, 8)
+        player.global_position = _grounded_pitch_position(Vector3(0, 0, 8))
         player.velocity = Vector3.ZERO
     for entry in away_team:
         var opponent: CharacterBody3D = entry["node"]
