@@ -21,7 +21,7 @@ func _run() -> void:
             failures.append("Configured player model cannot be imported: " + model_path)
             continue
         var instance := packed.instantiate()
-        var has_skeleton := _has_type(instance, Skeleton3D)
+        var has_skeleton := _has_skeleton(instance)
         var has_skinned_mesh := _has_skinned_mesh(instance)
         if not has_skeleton or not has_skinned_mesh:
             failures.append("Configured player model is not a complete skinned humanoid: " + model_path)
@@ -34,11 +34,11 @@ func _run() -> void:
     print("PASS: every configured Android player model exists, imports and contains a skinned humanoid.")
     quit(0)
 
-func _has_type(node: Node, wanted: Variant) -> bool:
-    if is_instance_of(node, wanted):
+func _has_skeleton(node: Node) -> bool:
+    if node is Skeleton3D:
         return true
     for child in node.get_children():
-        if _has_type(child, wanted):
+        if _has_skeleton(child):
             return true
     return false
 
