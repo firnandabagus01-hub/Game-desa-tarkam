@@ -13,6 +13,7 @@ var movement_backward := false
 var movement_sprinting := false
 var movement_has_ball := false
 const RUN_STYLE_COUNT := 6
+const IDLE_TRANSITION_BLEND_SECONDS := 0.18
 var run_style_index := 0
 
 var left_leg: Node3D
@@ -360,7 +361,7 @@ func _hold_rigged_idle_pose() -> void:
 
     var idle_clip := _find_animation_name(PackedStringArray(["Idle"]))
     if not idle_clip.is_empty():
-        _play_rigged_animation(PackedStringArray(["Idle"]), 0.0)
+        _play_rigged_animation(PackedStringArray(["Idle"]), IDLE_TRANSITION_BLEND_SECONDS)
         rigged_animation_player.speed_scale = 0.52
         return
 
