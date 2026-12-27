@@ -10,6 +10,7 @@ const AUDIO_SCRIPT = preload("res://scripts/tarkam/core/audio_manager.gd")
 const MATCH_GEOMETRY_SCRIPT = preload("res://scripts/tarkam/gameplay/match_geometry.gd")
 const RESTART_RULES_SCRIPT = preload("res://scripts/tarkam/gameplay/restart_rules.gd")
 const BALL_INTERCEPT_SCRIPT = preload("res://scripts/tarkam/gameplay/ball_intercept_prediction.gd")
+const AI_INTERCEPT_SELECTION_SCRIPT = preload("res://scripts/tarkam/gameplay/ai_intercept_selection.gd")
 
 var player: CharacterBody3D
 var default_player: CharacterBody3D
@@ -1610,23 +1611,31 @@ func _orbit_camera(delta_pointer: Vector2) -> void:
 
 func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
     var closest: CharacterBody3D
-    var best_distance := INF
+    var best_arrival_time := INF
     var team_key := 1 if is_home_team else 0
     var ball_prediction: Dictionary = BALL_INTERCEPT_SCRIPT.predict_landing_position(ball.global_position, ball.linear_velocity)
     var ball_focus_position: Vector3 = ball_prediction["position"] if bool(ball_prediction.get("airborne", false)) else ball.global_position
+    var intercept_base_speed := 3.1 if is_home_team else 2.8
+    if not is_home_team and match_config != null:
+        intercept_base_speed *= [0.88, 1.0, 1.18][clampi(match_config.difficulty - 1, 0, 2)]
     for entry in team:
         var candidate: CharacterBody3D = entry["node"]
         if candidate == player or candidate.get_meta("keeper", false):
             continue
         if float(candidate.get_meta("fall_time", 0.0)) > 0.25:
             continue
-        var distance_to_ball := candidate.global_position.distance_to(ball_focus_position)
-        if distance_to_ball < best_distance:
-            best_distance = distance_to_ball
+        var to_focus := ball_focus_position - candidate.global_position
+        to_focus.y = 0.0
+        var candidate_arrival_time := AI_INTERCEPT_SELECTION_SCRIPT.estimate_arrival_time(
+            to_focus.length(), candidate.velocity, to_focus, intercept_base_speed
+        )
+        if candidate_arrival_time < best_arrival_time:
+            best_arrival_time = candidate_arrival_time
             closest = candidate
 
-    # Keep the current chaser unless another teammate is meaningfully closer.
-    # This prevents the defensive role from oscillating between players every frame.
+    # Keep the current chaser unless another teammate can arrive meaningfully sooner.
+    # A short time margin prevents role oscillation while still allowing a better
+    # positioned or already-moving player to take over the loose-ball contest.
     var previous_chaser_id := int(ai_chaser_ids.get(team_key, 0))
     if previous_chaser_id != 0:
         for entry in team:
@@ -1634,8 +1643,12 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
             if previous_chaser.get_instance_id() != previous_chaser_id:
                 continue
             if previous_chaser != player and not previous_chaser.get_meta("keeper", false) and float(previous_chaser.get_meta("fall_time", 0.0)) <= 0.25:
-                var previous_distance := previous_chaser.global_position.distance_to(ball_focus_position)
-                if previous_distance <= best_distance + 1.15:
+                var previous_to_focus := ball_focus_position - previous_chaser.global_position
+                previous_to_focus.y = 0.0
+                var previous_arrival_time := AI_INTERCEPT_SELECTION_SCRIPT.estimate_arrival_time(
+                    previous_to_focus.length(), previous_chaser.velocity, previous_to_focus, intercept_base_speed
+                )
+                if previous_arrival_time <= best_arrival_time + 0.18:
                     closest = previous_chaser
             break
     # When the controlled home player already has the ball, nearby teammates
