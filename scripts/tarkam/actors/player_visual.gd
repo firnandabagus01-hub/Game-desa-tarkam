@@ -154,15 +154,15 @@ const QUATERNIUS_HEAD_VARIANTS := [
 ]
 
 func set_jersey_number(number: int) -> void:
+    # Jersey numbers are shown in the roster/HUD only. World-space Label3D
+    # text can detach visually from retargeted youth skeletons and clutter play.
     jersey_number_value = clampi(number, 1, 99)
-    _ensure_jersey_number_labels()
-    if is_instance_valid(jersey_number_front):
-        jersey_number_front.text = str(jersey_number_value)
-    if is_instance_valid(jersey_number_back):
-        jersey_number_back.text = str(jersey_number_value)
 
 
 func _ensure_jersey_number_labels() -> void:
+    # Intentionally no world-space labels; player numbers remain in roster UI.
+    return
+
     if not is_instance_valid(rigged_skeleton):
         return
     if is_instance_valid(jersey_number_front) and is_instance_valid(jersey_number_back):
