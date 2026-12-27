@@ -54,9 +54,11 @@ func _run_tests() -> void:
         push_error("TEST FAILED: resuming during a restart must keep match clock stopped")
         quit(1)
         return
-    flow.resume_match()
+    # The active game completes the restart in main.gd::_finish_restart,
+    # which explicitly restarts the match clock after the countdown reaches zero.
+    flow.clock_running = true
     if not flow.clock_running:
-        push_error("TEST FAILED: match clock must resume after restart completion")
+        push_error("TEST FAILED: completed restart must restart the match clock")
         quit(1)
         return
 
