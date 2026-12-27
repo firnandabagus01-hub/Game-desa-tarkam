@@ -75,6 +75,18 @@ func _run_variants() -> void:
         if not _expect(sprint_right_before.angle_to(ninja_right_arm) > 0.20,
                 "Body variant %d Naruto-inspired sprint must sweep the right arm back." % body_variant):
             return
+        visual.lateral_pose_modifier.set_motion_context(0.0, 1.0, 0.25, true, 4)
+        visual.lateral_pose_modifier._process_modification()
+        var long_stride_left := visual.rigged_skeleton.get_bone_pose_rotation(left_upper_arm)
+        if not _expect(ninja_left_arm.angle_to(long_stride_left) > 0.08,
+                "Body variant %d long-stride sprint must differ from the ninja arm pose." % body_variant):
+            return
+        visual.lateral_pose_modifier.set_motion_context(0.0, 1.0, 0.25, true, 5)
+        visual.lateral_pose_modifier._process_modification()
+        var high_knee_left := visual.rigged_skeleton.get_bone_pose_rotation(left_upper_arm)
+        if not _expect(long_stride_left.angle_to(high_knee_left) > 0.08,
+                "Body variant %d high-knee sprint must differ from the long-stride arm pose." % body_variant):
+            return
         visual.lateral_pose_modifier.set_motion_context(0.0, 0.0, 0.0, false, 0)
 
         var left_leg_index := visual.rigged_skeleton.find_bone("LeftUpperLeg")
