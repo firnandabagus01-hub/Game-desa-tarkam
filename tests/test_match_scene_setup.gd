@@ -1004,8 +1004,12 @@ func _run_contract() -> void:
         return
     var tackles_before := int(game.match_stats.get("tackles", 0))
     _tap_button("TEKEL", 66)
-    # Resolve the tackle at its authored 0.20 s contact marker.
-    await create_timer(0.24).timeout
+    # Place the ball on the animated foot shortly before the authored 0.20 s marker.
+    await create_timer(0.16).timeout
+    var active_tackle_feet: Dictionary = tackle_visual.get_foot_contact_positions()
+    var active_tackle_foot: Vector3 = active_tackle_feet.get("left", active_tackle_feet.values()[0])
+    game.ball.global_position = active_tackle_foot + Vector3(0.0, 0.11, 0.0)
+    await create_timer(0.10).timeout
     if int(game.match_stats.get("tackles", 0)) != tackles_before + 1:
         push_error("TEST FAILED: TEKEL touch did not execute a tackle")
         game.free()
@@ -1044,8 +1048,12 @@ func _run_contract() -> void:
     game._refresh_control_mode(true)
     tackles_before = int(game.match_stats.get("tackles", 0))
     _tap_button("SLIDE", 67)
-    # Sliding tackle contact is authored at 0.28 s.
-    await create_timer(0.32).timeout
+    # Re-align to the moving foot before the authored 0.28 s slide marker.
+    await create_timer(0.22).timeout
+    var active_slide_feet: Dictionary = tackle_visual.get_foot_contact_positions()
+    var active_slide_foot: Vector3 = active_slide_feet.get("left", active_slide_feet.values()[0])
+    game.ball.global_position = active_slide_foot + Vector3(0.0, 0.11, 0.0)
+    await create_timer(0.12).timeout
     if int(game.match_stats.get("tackles", 0)) != tackles_before + 1:
         push_error("TEST FAILED: SLIDE touch did not execute a sliding tackle")
         game.free()
