@@ -19,6 +19,7 @@ var carrying_ball := false
 var turn_amount := 0.0
 var smoothed_gaze_yaw := 0.0
 var smoothed_gaze_pitch := 0.0
+const TWO_BONE_REACH_MARGIN := 0.045
 
 func configure(target: Skeleton3D) -> void:
     target_skeleton = target
@@ -59,8 +60,8 @@ static func clamp_two_bone_target(hip: Vector3, ankle_target: Vector3, upper_len
     var distance := offset.length()
     if distance <= 0.0001 or upper_length <= 0.0001 or lower_length <= 0.0001:
         return hip
-    var minimum_distance := absf(upper_length - lower_length) + 0.001
-    var maximum_distance := maxf(minimum_distance, upper_length + lower_length - 0.001)
+    var minimum_distance := absf(upper_length - lower_length) + TWO_BONE_REACH_MARGIN
+    var maximum_distance := maxf(minimum_distance, upper_length + lower_length - TWO_BONE_REACH_MARGIN
     return hip + offset / distance * clampf(distance, minimum_distance, maximum_distance)
 
 static func solve_two_bone_knee(hip: Vector3, current_knee: Vector3, ankle_target: Vector3, upper_length: float, lower_length: float) -> Vector3:
@@ -68,8 +69,8 @@ static func solve_two_bone_knee(hip: Vector3, current_knee: Vector3, ankle_targe
     var raw_distance := to_target.length()
     if raw_distance <= 0.0001 or upper_length <= 0.0001 or lower_length <= 0.0001:
         return current_knee
-    var minimum_distance := absf(upper_length - lower_length) + 0.001
-    var maximum_distance := maxf(minimum_distance, upper_length + lower_length - 0.001)
+    var minimum_distance := absf(upper_length - lower_length) + TWO_BONE_REACH_MARGIN
+    var maximum_distance := maxf(minimum_distance, upper_length + lower_length - TWO_BONE_REACH_MARGIN
     var distance := clampf(raw_distance, minimum_distance, maximum_distance)
     var direction := to_target / raw_distance
     var knee_offset := current_knee - hip
