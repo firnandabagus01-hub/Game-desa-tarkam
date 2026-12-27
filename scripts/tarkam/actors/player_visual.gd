@@ -402,7 +402,10 @@ func _hold_rigged_idle_pose() -> void:
 
 func _load_gltf_scene(resource_path: String, require_skeleton := false,
         require_animation_player := false, require_skinned_mesh := false) -> Node3D:
-    if not FileAccess.file_exists(resource_path):
+    # In exported Android PCKs, imported GLB resources are available through
+    # ResourceLoader even when the original source path is not exposed to
+    # FileAccess. Checking FileAccess alone silently disables every player.
+    if not ResourceLoader.exists(resource_path) and not FileAccess.file_exists(resource_path):
         return null
     if ResourceLoader.exists(resource_path):
         var packed := load(resource_path) as PackedScene
@@ -440,7 +443,7 @@ func _load_rigged_body() -> bool:
     var requested_model_path: String = RIGGED_BODY_FILES[body_variant_index]
     var model_path := requested_model_path
     var instance: Node3D = null
-    if FileAccess.file_exists(model_path):
+    if ResourceLoader.exists(model_path) or FileAccess.file_exists(model_path):
         instance = _load_gltf_scene(model_path, true, false, true)
     if instance == null:
         # Never leave a player invisible because one roster GLB failed to load.
@@ -448,7 +451,7 @@ func _load_rigged_body() -> bool:
         # KinemIQ-compatible 24-bone target map; use it only as a safety fallback.
         push_warning("TARKAM SORE: model roster gagal dimuat; memakai full-body man-slim fallback: " + model_path)
         model_path = FALLBACK_BODY_FILE
-        if FileAccess.file_exists(model_path):
+        if ResourceLoader.exists(model_path) or FileAccess.file_exists(model_path):
             instance = _load_gltf_scene(model_path, true, false, true)
     if instance == null:
         push_error("TARKAM SORE: model roster dan full-body fallback gagal dimuat.")
