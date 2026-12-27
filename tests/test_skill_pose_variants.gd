@@ -70,6 +70,21 @@ func _run_test() -> void:
                 return
         signatures.append(signature)
 
+        # Advance the same live action into late follow-through, then let it
+        # finish. The visual must keep its selected variant and normalized
+        # progress before returning to the normal locomotion state.
+        driver._process(0.11)
+        await process_frame
+        if not _expect(visual.action_pose_id == 8 and visual.skill_variant == variant
+                and visual.action_blend > 0.68 and visual.action_blend < 0.76,
+                "Skill %s must advance to its follow-through phase." % SKILL_IDS[variant]):
+            return
+        driver._process(0.15)
+        await process_frame
+        if not _expect(visual.action_pose_id == -1,
+                "Skill %s must release its action pose after completion." % SKILL_IDS[variant]):
+            return
+
     driver.free()
     visual.queue_free()
     await process_frame
