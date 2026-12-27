@@ -1230,7 +1230,11 @@ func _run_contract() -> void:
     # The preceding full-match lifecycle scenarios may leave a skill/contact
     # guard active. Clear transient action state so this physics contract tests
     # the dribble lane and impulse in isolation.
+    game._clear_keeper_possession()
+    game.pending_ai_contacts.clear()
+    game.pending_player_tackle.clear()
     game.pending_ball_contact_time = 0.0
+    game.pending_ball_contact_actor_id = 0
     game.pending_ball_impulse = Vector3.ZERO
     game.player_skills.active_skill = ""
     game.player_skills.cooldown_time = 0.0
@@ -1242,7 +1246,7 @@ func _run_contract() -> void:
     # RigidBody3D applies queued impulses on the next physics tick; wait before asserting velocity.
     await physics_frame
     if game.ball.linear_velocity.z >= -0.01 or absf(game.ball.linear_velocity.x) > 0.01:
-        push_error("TEST FAILED: forward dribble did not produce a forward-only foot tap; ball_velocity=%s player_velocity=%s ball=%s foot=%s freeze=%s sleeping=%s" % [game.ball.linear_velocity, game.player.velocity, game.ball.global_position, dribble_foot, game.ball.freeze, game.ball.sleeping])
+        push_error("TEST FAILED: forward dribble did not produce a forward-only foot tap; ball_velocity=%s player_velocity=%s ball=%s foot=%s freeze=%s sleeping=%s keeper=%s pending=%s skill=%s" % [game.ball.linear_velocity, game.player.velocity, game.ball.global_position, dribble_foot, game.ball.freeze, game.ball.sleeping, game.keeper_ball_carrier, game.pending_ball_contact_time, game.player_skills.active_skill])
         game.free()
         quit(1)
         return
