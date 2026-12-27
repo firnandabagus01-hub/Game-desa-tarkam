@@ -4,6 +4,7 @@ class_name TarkamVillageEnvironment
 @export var build_on_ready := true
 @export var include_spectators := true
 @export var include_village_props := true
+@export var include_tree_backdrop := true
 
 var materials := {}
 
@@ -23,8 +24,9 @@ func build_environment():
         _build_houses()
         _build_warung()
         _build_coconut_trees()
-        _build_tree_backdrop()
         _build_kampung_details()
+    if include_tree_backdrop:
+        _build_tree_backdrop()
     if include_spectators:
         _build_spectators()
 
