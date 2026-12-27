@@ -326,6 +326,7 @@ func make_teams():
         var p = make_character(red, away_positions[i], keeper, away_body_variants[i], away_age_groups[i])
         p.set_meta("position_name", ["GK", "DF", "DF", "MF", "FW"][i])
         _apply_ai_appearance(p, i + 2, red, Color("#252b34"), away_body_variants[i], away_age_groups[i])
+        _attach_player_components(p)
         away_team.append({"node": p, "home": away_positions[i]})
 
 func _apply_ai_appearance(
