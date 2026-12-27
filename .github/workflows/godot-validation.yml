@@ -49,6 +49,7 @@ jobs:
           grep -F 'export_filter="all_resources"' export_presets.cfg
           ! grep -F 'export_filter="resources"' export_presets.cfg
           grep -F 'gradle_build/compress_native_libraries=true' export_presets.cfg
+          grep -F 'gradle_build/use_gradle_build=true' export_presets.cfg
           grep -F 'architectures/arm64-v8a=true' export_presets.cfg
           grep -F 'assets/characters/youth/*.glb' export_presets.cfg
           grep -F 'assets/animations/kinemiq_cc0/*.glb' export_presets.cfg
