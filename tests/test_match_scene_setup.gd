@@ -960,6 +960,8 @@ func _run_contract() -> void:
 
     # Verify defensive actions use the same touch path and affect the match.
     game.ball_last_touch_home = false
+    # Keep the manually selected actor stable while marker-driven tackle tests run.
+    game.manual_switch_priority = 1.6
     game._refresh_control_mode(true)
     # Use an outfield opponent: the goalkeeper is not a valid tackle target
     # for this field-player contact contract.
