@@ -34,6 +34,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Validate Android/Termux asset staging scripts
+        run: bash -n tools/stage-youth-models.sh tools/stage-soccer-mocap.sh tools/stage-project-assets.sh
+
       - name: Stage previously approved CC0 youth models
         shell: bash
         run: bash tools/stage-youth-models.sh "$GITHUB_WORKSPACE"
