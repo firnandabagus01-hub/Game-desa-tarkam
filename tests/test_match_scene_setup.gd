@@ -1188,7 +1188,10 @@ func _run_contract() -> void:
         var active_slide_right_foot: Vector3 = active_slide_feet["right"]
         active_slide_foot = active_slide_foot.lerp(active_slide_right_foot, 0.5)
     game.ball.global_position = active_slide_foot + Vector3(0.0, 0.12, 0.0)
-    await create_timer(0.04).timeout
+    # The slide contact marker is authored at 0.28 s; the production safety
+    # fallback allows another 0.08 s if the animation signal is unavailable.
+    # Wait beyond that full window before asserting the tackle was applied.
+    await create_timer(0.12).timeout
     if int(game.match_stats.get("tackles", 0)) != tackles_before + 1:
         push_error("TEST FAILED: SLIDE touch did not execute a sliding tackle")
         game.free()
