@@ -2053,7 +2053,11 @@ func _start_restart(kind: String, awarded_home: bool, location: Vector3) -> void
         var restart_attack_sign := home_attack_sign if awarded_home else -home_attack_sign
         var own_side_offset := Vector3(0, 0, -restart_attack_sign * 1.15)
         restart_taker.global_position = location + own_side_offset
-        restart_taker.rotation.y = PI if restart_attack_sign > 0.0 else 0.0
+        if kind == "LEMPARAN KE DALAM":
+            var throw_facing := Vector3(-signf(location.x) * 0.55, 0.0, restart_attack_sign * 0.83).normalized()
+            restart_taker.rotation.y = atan2(-throw_facing.x, -throw_facing.z)
+        else:
+            restart_taker.rotation.y = PI if restart_attack_sign > 0.0 else 0.0
         if awarded_home:
             player = restart_taker
             player_animation = player.get_node("AnimationDriver") as TarkamAnimationDriver
@@ -2066,17 +2070,52 @@ func _start_restart(kind: String, awarded_home: bool, location: Vector3) -> void
     game_message = "%s • %s • 3" % [kind, "BIRU" if awarded_home else "MERAH"]
 
 func _finish_restart() -> void:
+    var completed_type := restart_type
+    var completed_team_home := restart_team_home
+    var completed_taker := restart_taker
     ball.linear_velocity = Vector3.ZERO
     ball.angular_velocity = Vector3.ZERO
     ball.freeze = false
     if match_flow != null:
         match_flow.complete_restart()
-    game_message = "MULAI LAGI • %s" % ("BIRU" if restart_team_home else "MERAH")
-    if not restart_team_home and is_instance_valid(restart_taker):
-        ai_kick_cooldowns[restart_taker.get_instance_id()] = 0.0
+    game_message = "MULAI LAGI • %s" % ("BIRU" if completed_team_home else "MERAH")
+    if completed_type == "LEMPARAN KE DALAM":
+        _start_throw_in_delivery(completed_taker, completed_team_home)
+    elif not completed_team_home and is_instance_valid(completed_taker):
+        ai_kick_cooldowns[completed_taker.get_instance_id()] = 0.0
     restart_type = ""
     restart_taker = null
     _set_match_controls_enabled(true)
+
+func _start_throw_in_delivery(taker: CharacterBody3D, awarded_home: bool) -> void:
+    if not is_instance_valid(taker) or not is_instance_valid(ball):
+        return
+    var attack_sign := home_attack_sign if awarded_home else -home_attack_sign
+    var inward_sign := -signf(ball.global_position.x)
+    var desired_velocity := Vector3(inward_sign * 5.5, 4.0, attack_sign * 6.5)
+    var impulse := (desired_velocity - ball.linear_velocity) * ball.mass
+    var animation := taker.get_node_or_null("AnimationDriver") as TarkamAnimationDriver
+    if awarded_home:
+        pending_ball_impulse = impulse
+        pending_ball_contact_time = 0.70
+        pending_ball_contact_label = "LEMPARAN KE DALAM"
+        pending_ball_contact_action = TarkamAnimationDriver.Motion.THROW_IN
+        pending_ball_contact_actor_id = taker.get_instance_id()
+        pending_ball_contact_marker_fired = false
+        if animation != null:
+            animation.play_action(TarkamAnimationDriver.Motion.THROW_IN, 1.05, 0.62)
+        else:
+            _apply_pending_ball_contact()
+    else:
+        _queue_ai_contact(
+            taker,
+            animation,
+            impulse,
+            TarkamAnimationDriver.Motion.THROW_IN,
+            1.05,
+            0.62,
+            false
+        )
 
 func _reset_ball_to(position: Vector3) -> void:
     _clear_keeper_possession()
