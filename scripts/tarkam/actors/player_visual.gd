@@ -160,53 +160,8 @@ func set_jersey_number(number: int) -> void:
 
 
 func _ensure_jersey_number_labels() -> void:
-    # Intentionally no world-space labels; player numbers remain in roster UI.
-    return
-
-    if not is_instance_valid(rigged_skeleton):
-        return
-    if is_instance_valid(jersey_number_front) and is_instance_valid(jersey_number_back):
-        _ensure_grab3d_team_badges()
-        return
-    var attachment_bone := "UpperChest"
-    if rigged_skeleton.find_bone(attachment_bone) < 0:
-        attachment_bone = "Chest"
-    if rigged_skeleton.find_bone(attachment_bone) < 0:
-        return
-
-    jersey_front_attachment = BoneAttachment3D.new()
-    jersey_front_attachment.name = "JerseyNumberFrontAttachment"
-    jersey_front_attachment.bone_name = attachment_bone
-    rigged_skeleton.add_child(jersey_front_attachment)
-
-    jersey_back_attachment = BoneAttachment3D.new()
-    jersey_back_attachment.name = "JerseyNumberBackAttachment"
-    jersey_back_attachment.bone_name = attachment_bone
-    rigged_skeleton.add_child(jersey_back_attachment)
-    _ensure_grab3d_team_badges()
-
-    jersey_number_front = Label3D.new()
-    jersey_number_front.name = "JerseyNumberFront"
-    jersey_number_front.font_size = 48
-    jersey_number_front.pixel_size = 0.0024
-    jersey_number_front.outline_size = 8
-    jersey_number_front.modulate = Color("#fff3d7")
-    jersey_number_front.position = Vector3(0.0, 0.02, -0.21 if rigged_grab3d_body else -0.20)
-    jersey_front_attachment.add_child(jersey_number_front)
-
-    jersey_number_back = Label3D.new()
-    jersey_number_back.name = "JerseyNumberBack"
-    jersey_number_back.font_size = 48
-    jersey_number_back.pixel_size = 0.0024
-    jersey_number_back.outline_size = 8
-    jersey_number_back.modulate = Color("#fff3d7")
-    jersey_number_back.position = Vector3(0.0, 0.02, 0.21 if rigged_grab3d_body else 0.20)
-    jersey_number_back.rotation.y = PI
-    jersey_back_attachment.add_child(jersey_number_back)
-
-    if jersey_number_value > 0:
-        jersey_number_front.text = str(jersey_number_value)
-        jersey_number_back.text = str(jersey_number_value)
+	# World-space jersey numbers are intentionally disabled; the roster/HUD owns numbering.
+	return
 
 
 func _ensure_grab3d_team_badges() -> void:
