@@ -84,6 +84,15 @@ jobs:
             exit 1
           fi
 
+      - name: Run goalkeeper catch decision regression tests
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script tests/test_keeper_save_decision.gd 2>&1 | tee /tmp/godot-keeper-save-decision.log
+          if ! grep -F "PASS: goalkeeper catch decisions account for predicted contact position, reach, height and ball speed." /tmp/godot-keeper-save-decision.log; then
+            exit 1
+          fi
+
       - name: Run team tactical role regression tests
         shell: bash
         run: |
