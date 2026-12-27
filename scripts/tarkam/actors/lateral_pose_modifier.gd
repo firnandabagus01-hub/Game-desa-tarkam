@@ -38,6 +38,15 @@ func set_motion_context(lateral: float, weight: float, phase: float = 0.0) -> vo
         left_foot_locked = false
         right_foot_locked = false
 
+static func clamp_two_bone_target(hip: Vector3, ankle_target: Vector3, upper_length: float, lower_length: float) -> Vector3:
+    var offset := ankle_target - hip
+    var distance := offset.length()
+    if distance <= 0.0001 or upper_length <= 0.0001 or lower_length <= 0.0001:
+        return hip
+    var minimum_distance := absf(upper_length - lower_length) + 0.001
+    var maximum_distance := maxf(minimum_distance, upper_length + lower_length - 0.001)
+    return hip + offset / distance * clampf(distance, minimum_distance, maximum_distance)
+
 static func solve_two_bone_knee(hip: Vector3, current_knee: Vector3, ankle_target: Vector3, upper_length: float, lower_length: float) -> Vector3:
     var to_target := ankle_target - hip
     var raw_distance := to_target.length()
@@ -100,8 +109,11 @@ func _apply_two_bone_foot_ik(side: String, anchor_world: Vector3) -> void:
     var hip := upper_pose.origin
     var knee := lower_pose.origin
     var ankle := foot_pose.origin
-    var target := target_skeleton.global_transform.affine_inverse() * anchor_world
-    var knee_target := solve_two_bone_knee(hip, knee, target, hip.distance_to(knee), knee.distance_to(ankle))
+    var requested_target := target_skeleton.global_transform.affine_inverse() * anchor_world
+    var upper_length := hip.distance_to(knee)
+    var lower_length := knee.distance_to(ankle)
+    var target := clamp_two_bone_target(hip, requested_target, upper_length, lower_length)
+    var knee_target := solve_two_bone_knee(hip, knee, target, upper_length, lower_length)
     var upper_delta := Quaternion(knee - hip, knee_target - hip)
     target_skeleton.set_bone_global_pose(upper_index, Transform3D(Basis(upper_delta) * upper_pose.basis, hip))
     lower_pose = target_skeleton.get_bone_global_pose(lower_index)
