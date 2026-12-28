@@ -25,13 +25,9 @@ static func save_team(team: TeamData) -> bool:
     return true
 
 static func load_team(team_name: String) -> TeamData:
-    var active_path := "user://tarkam/teams/active_team.json"
-    if FileAccess.file_exists(active_path):
-        var active_data = JSON.parse_string(FileAccess.get_file_as_string(active_path))
-        if active_data is Dictionary:
-            var active_team := TeamData.from_dict(active_data)
-            if active_team != null:
-                return active_team
+    # A named lookup must never return a different team's active save.
+    if team_name.strip_edges().is_empty():
+        return load_active_team()
 
     var path := _team_path(team_name)
     if not FileAccess.file_exists(path):
@@ -40,7 +36,23 @@ static func load_team(team_name: String) -> TeamData:
     var parsed = JSON.parse_string(FileAccess.get_file_as_string(path))
     if not parsed is Dictionary:
         return null
-    return TeamData.from_dict(parsed)
+    var team := TeamData.from_dict(parsed)
+    if team == null:
+        return null
+    # Guard against a hash collision or stale/misnamed file.
+    if team.team_name.strip_edges().to_lower() != team_name.strip_edges().to_lower():
+        push_warning("TARKAM SORE: nama tim pada file simpan tidak cocok.")
+        return null
+    return team
+
+static func load_active_team() -> TeamData:
+    var active_path := "user://tarkam/teams/active_team.json"
+    if not FileAccess.file_exists(active_path):
+        return null
+    var active_data = JSON.parse_string(FileAccess.get_file_as_string(active_path))
+    if not active_data is Dictionary:
+        return null
+    return TeamData.from_dict(active_data)
 
 static func _team_path(team_name: String) -> String:
     var safe_hash := str(hash(team_name.strip_edges().to_lower()))

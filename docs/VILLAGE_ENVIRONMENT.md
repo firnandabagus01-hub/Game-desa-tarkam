@@ -1,20 +1,25 @@
 # Lingkungan Kampung TARKAM SORE
 
-`TarkamVillageEnvironment` membangun lingkungan prosedural:
-- Lapangan hijau dan garis dasar.
+## Status integrasi
+`TarkamVillageEnvironment` sudah dipasang pada jalur runtime aktif. `scripts/main.gd` membuat node lingkungan dan memasang `village_environment.gd` saat scene utama siap. Lingkungan bukan lagi sekadar modul contoh yang menunggu dipasang.
+
+## Komponen yang dibangun
+- Lapangan tanah/rumput, garis kapur, lingkaran tengah, area penalti, dan collision permukaan.
 - Gawang sederhana.
-- Rumah kampung dan warung.
-- Pohon kelapa.
-- Penonton sederhana.
-- Cahaya sore dan langit senja.
+- Rumah kampung, warung, pohon kelapa, pepohonan rindang berdaun lebar yang membingkai lapangan, detail sekitar, dan penonton.
+- Pencahayaan sore dan material prosedural.
 
-Cara penggunaan pada tahap integrasi:
-1. Buat Node3D baru pada scene arena.
-2. Pasang `village_environment.gd` sebagai script.
-3. Atur opsi penonton dan properti sesuai kebutuhan.
+## Batas kualitas yang masih terbuka
+- Geometri bangunan, penonton, pepohonan, dan gawang masih sederhana/prosedural; kepadatan serta komposisi vegetasi perlu dibandingkan lagi dengan referensi gameplay kampung.
+- Penonton belum memiliki animasi individu.
+- Belum ada audio keramaian crowd yang terhubung ke reaksi spesifik penonton.
+- Belum ada pemeriksaan visual pada Android untuk keterbacaan garis, kedalaman lingkungan, occlusion, dan frame rate.
+- Batas lapangan, collision, dan koordinat gol di `main.gd` harus tetap konsisten dengan ukuran lapangan yang dibangun di sini.
 
-Catatan:
-- File ini belum dipasang ke scene utama.
-- Bentuk bangunan, daun, penonton, dan gawang masih geometri sederhana.
-- Belum ada collision, animasi penonton, tekstur, suara keramaian, atau optimasi final.
-- Perlu penyesuaian skala lapangan dengan sistem pertandingan sebelum digabungkan.
+## Kriteria penerimaan
+1. Pemain dan bola tidak jatuh menembus pitch.
+2. Garis lapangan, lingkaran tengah, area penalti, dan kedua gawang bambu cocok dengan koordinat aturan.
+3. Latar pepohonan tropis membingkai lapangan tanpa masuk ke area bermain.
+3. Objek latar tidak menghalangi kamera atau kontrol pemain.
+4. Lingkungan tidak menghasilkan lonjakan frame time yang mengganggu.
+5. Tampilan terasa seperti lapangan kampung sore, bukan arena kosong.

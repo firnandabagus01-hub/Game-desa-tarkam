@@ -28,11 +28,19 @@ func pause_match():
         clock_running = false
         _set_phase(Phase.PAUSED)
 
-func resume_match():
+func resume_match(run_clock: bool = true):
     if phase == Phase.PAUSED:
-        clock_running = true
+        # Restarts may still be counting down after a pause. Restore the half
+        # without advancing match time until the restart whistle is complete.
+        clock_running = run_clock
         phase = Phase.FIRST_HALF if elapsed_seconds < _half_seconds() else Phase.SECOND_HALF
         phase_changed.emit(_phase_name())
+
+func complete_restart() -> bool:
+    if phase not in [Phase.FIRST_HALF, Phase.SECOND_HALF]:
+        return false
+    clock_running = true
+    return true
 
 func register_goal(is_home_team: bool):
     if phase not in [Phase.FIRST_HALF, Phase.SECOND_HALF]:
