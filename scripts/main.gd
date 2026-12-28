@@ -13,6 +13,7 @@ const BALL_INTERCEPT_SCRIPT = preload("res://scripts/tarkam/gameplay/ball_interc
 const AI_INTERCEPT_SELECTION_SCRIPT = preload("res://scripts/tarkam/gameplay/ai_intercept_selection.gd")
 const SECOND_BALL_SUPPORT_SCRIPT = preload("res://scripts/tarkam/gameplay/second_ball_support.gd")
 const TEAM_TACTICAL_ROLES_SCRIPT = preload("res://scripts/tarkam/gameplay/team_tactical_roles.gd")
+const STAMINA_SYSTEM_SCRIPT = preload("res://scripts/tarkam/gameplay/stamina_system.gd")
 const KEEPER_SAVE_DECISION_SCRIPT = preload("res://scripts/tarkam/gameplay/keeper_save_decision.gd")
 
 var player: CharacterBody3D
@@ -34,6 +35,7 @@ var hud: Label
 var clock_label: Label
 var message_label: Label
 var control_mode_label: Label
+var stamina_label: Label
 var halftime_button: Button
 var match_flow: TarkamMatchFlowController
 var audio_manager: TarkamAudioManager
@@ -623,6 +625,14 @@ func make_hud():
     clock_label.add_theme_color_override("font_color", Color.WHITE)
     layer.add_child(clock_label)
 
+    stamina_label = Label.new()
+    stamina_label.name = "PlayerStamina"
+    stamina_label.text = "TENAGA 100%"
+    stamina_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    stamina_label.add_theme_font_size_override("font_size", 15)
+    stamina_label.add_theme_color_override("font_color", Color("#a8d6a0"))
+    layer.add_child(stamina_label)
+
     message_label = Label.new()
     message_label.position = Vector2(470, 24)
     message_label.size = Vector2(340, 42)
@@ -745,6 +755,8 @@ func _layout_hud() -> void:
     hud.position = Vector2(margin, margin)
     title_label.position = Vector2(margin, margin + 38.0)
     clock_label.position = Vector2(margin, margin + 66.0)
+    stamina_label.position = Vector2((width - 170.0) * 0.5, margin + 54.0)
+    stamina_label.size = Vector2(170.0, 24.0)
     message_label.position = Vector2(margin, margin + 98.0) if portrait else Vector2(width * 0.36, margin + 8.0)
     message_label.size = Vector2(width - margin * 2.0, 38.0) if portrait else Vector2(width * 0.30, 42.0)
     message_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -2000,6 +2012,12 @@ func move_ai(team: Array[Dictionary], is_home_team: bool, delta: float):
         direction.y = 0
         var ai_sprinting := bot == closest and bot.global_position.distance_to(ball_focus_position) > 5.5
         var current_ai_velocity := Vector3(bot.velocity.x, 0.0, bot.velocity.z)
+        ai_sprinting = ai_sprinting and STAMINA_SYSTEM_SCRIPT.can_sprint(_get_actor_stamina(bot))
+        var ai_moving := direction.length_squared() > 0.64 or current_ai_velocity.length_squared() > 0.25
+        _update_actor_stamina(
+            bot, delta, ai_sprinting, ai_moving,
+            bot.global_position.distance_to(ball.global_position) < 1.65
+        )
         if direction.length() > 0.8:
             direction = direction.normalized()
             var opponent_scale := 1.0
@@ -2771,6 +2789,34 @@ func _clamp_actor_to_pitch(actor: CharacterBody3D) -> void:
         actor.velocity.y = 0.0
     actor.global_position = position
 
+func _get_actor_stamina(actor: CharacterBody3D) -> float:
+    if not is_instance_valid(actor):
+        return 0.0
+    if not actor.has_meta("tarkam_stamina"):
+        actor.set_meta("tarkam_stamina", STAMINA_SYSTEM_SCRIPT.MAX_STAMINA)
+    return clampf(
+        float(actor.get_meta("tarkam_stamina", STAMINA_SYSTEM_SCRIPT.MAX_STAMINA)),
+        0.0,
+        STAMINA_SYSTEM_SCRIPT.MAX_STAMINA
+    )
+
+
+func _update_actor_stamina(
+        actor: CharacterBody3D,
+        delta: float,
+        sprint_active: bool,
+        moving: bool,
+        carrying_ball: bool = false
+    ) -> float:
+    if not is_instance_valid(actor):
+        return 0.0
+    var updated := STAMINA_SYSTEM_SCRIPT.advance(
+        _get_actor_stamina(actor), delta, sprint_active, moving, carrying_ball
+    )
+    actor.set_meta("tarkam_stamina", updated)
+    return updated
+
+
 func _accelerate_horizontal(
         current: Vector3,
         desired: Vector3,
@@ -2820,18 +2866,31 @@ func _physics_process(_delta):
     var was_dribbling := is_instance_valid(player_animation) and player_animation.motion == TarkamAnimationDriver.Motion.DRIBBLE
     var ball_control_distance := 1.85 if was_dribbling else 1.55
     var has_ball_control := ball_distance < ball_control_distance
-    # Keep ordinary movement readable and reserve sprint for short bursts.
-    # Possession is deliberately slower so dribbling remains controllable.
-    var player_speed := 4.2 if not sprinting else 6.0
-    if has_ball_control:
-        player_speed = 3.6 if not sprinting else 4.9
-    var desired_velocity: Vector3 = direction * player_speed
+    # Sprint is a short burst. Stamina is tracked per footballer so switching
+    # players does not magically restore energy; carrying the ball costs more.
     var current_horizontal := Vector3(player.velocity.x, 0.0, player.velocity.z)
     var has_input := direction.length_squared() > 0.0025
+    var player_sprinting := sprinting and has_input and STAMINA_SYSTEM_SCRIPT.can_sprint(_get_actor_stamina(player))
+    var player_stamina := _update_actor_stamina(
+        player, _delta, player_sprinting, has_input or current_horizontal.length_squared() > 0.25,
+        has_ball_control
+    )
+    var player_speed := 4.2 if not player_sprinting else 6.0
+    if has_ball_control:
+        player_speed = 3.6 if not player_sprinting else 4.9
+    var desired_velocity: Vector3 = direction * player_speed
     current_horizontal = _accelerate_horizontal(
         current_horizontal, desired_velocity, _delta,
-        15.0, 11.5, 21.0, 19.0, sprinting
+        15.0, 11.5, 21.0, 19.0, player_sprinting
     )
+    if is_instance_valid(stamina_label):
+        stamina_label.text = "TENAGA %d%%" % roundi(player_stamina)
+        var stamina_color := Color("#a8d6a0")
+        if player_stamina < 25.0:
+            stamina_color = Color("#e98262")
+        elif player_stamina < 50.0:
+            stamina_color = Color("#f0c66d")
+        stamina_label.add_theme_color_override("font_color", stamina_color)
     player.velocity.x = current_horizontal.x
     player.velocity.z = current_horizontal.z
     if player.is_on_floor():
@@ -2860,10 +2919,10 @@ func _physics_process(_delta):
         var facing_direction := direction if has_input else current_horizontal
         if facing_direction.length_squared() > 0.04:
             var target_angle := atan2(-facing_direction.x, -facing_direction.z)
-            var turn_rate := 9.0 if sprinting else 11.0
+            var turn_rate := 9.0 if player_sprinting else 11.0
             player.rotation.y = lerp_angle(player.rotation.y, target_angle, minf(_delta * turn_rate, 1.0))
     if is_instance_valid(player_animation):
-        player_animation.set_motion_from_speed(actual_speed, has_ball_control, sprinting)
+        player_animation.set_motion_from_speed(actual_speed, has_ball_control, player_sprinting)
 
     move_ai(home_team, true, _delta)
     move_ai(away_team, false, _delta)
