@@ -7,6 +7,7 @@ const ANIMATION_SCRIPT = preload("res://scripts/tarkam/actors/animation_driver.g
 const SKILL_CATALOG_SCRIPT = preload("res://scripts/tarkam/gameplay/skill_catalog.gd")
 const VILLAGE_ENVIRONMENT_SCRIPT = preload("res://scripts/tarkam/world/village_environment.gd")
 const AUDIO_SCRIPT = preload("res://scripts/tarkam/core/audio_manager.gd")
+const COMMENTARY_SCRIPT = preload("res://scripts/tarkam/core/commentary_manager.gd")
 const MATCH_GEOMETRY_SCRIPT = preload("res://scripts/tarkam/gameplay/match_geometry.gd")
 const RESTART_RULES_SCRIPT = preload("res://scripts/tarkam/gameplay/restart_rules.gd")
 const BALL_INTERCEPT_SCRIPT = preload("res://scripts/tarkam/gameplay/ball_intercept_prediction.gd")
@@ -34,6 +35,9 @@ var joystick: Control
 var hud: Label
 var clock_label: Label
 var message_label: Label
+var commentary_label: Label
+var commentary_manager: TarkamCommentaryManager
+var commentary_time_left := 0.0
 var control_mode_label: Label
 var stamina_label: Label
 var halftime_button: Button
@@ -123,6 +127,9 @@ func _ready():
     add_child(match_flow)
     audio_manager = AUDIO_SCRIPT.new()
     add_child(audio_manager)
+    commentary_manager = COMMENTARY_SCRIPT.new()
+    commentary_manager.name = "CommentaryManager"
+    add_child(commentary_manager)
     match_flow.phase_changed.connect(_on_match_phase_changed)
     village_environment = VILLAGE_ENVIRONMENT_SCRIPT.new()
     add_child(village_environment)
@@ -641,6 +648,18 @@ func make_hud():
     message_label.add_theme_color_override("font_color", Color("#ffcf8b"))
     layer.add_child(message_label)
 
+    commentary_label = Label.new()
+    commentary_label.name = "CommentaryTicker"
+    commentary_label.position = Vector2(300, 68)
+    commentary_label.size = Vector2(680, 40)
+    commentary_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    commentary_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+    commentary_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    commentary_label.add_theme_font_size_override("font_size", 16)
+    commentary_label.add_theme_color_override("font_color", Color("#fff0c2"))
+    commentary_label.visible = false
+    layer.add_child(commentary_label)
+
     control_mode_label = Label.new()
     control_mode_label.text = "MENYERANG"
     control_mode_label.add_theme_font_size_override("font_size", 16)
@@ -953,6 +972,7 @@ func _on_through_pass() -> void:
     if not _queue_ball_contact(target.normalized() * 8.5 + Vector3.UP * 0.65, 0.20, "TEROBOSAN", TarkamAnimationDriver.Motion.PASS):
         return
     match_stats["passes"] = int(match_stats.get("passes", 0)) + 1
+    _announce_commentary("through_pass")
 
 func _on_lofted_pass() -> void:
     if pending_ball_contact_time > 0.0 or player.global_position.distance_to(ball.global_position) > 2.15:
@@ -987,6 +1007,7 @@ func _on_lofted_pass() -> void:
     ball_last_touch_home = true
     match_stats["passes"] = int(match_stats.get("passes", 0)) + 1
     game_message = "UMPAN LAMBUNG"
+    _announce_commentary("lofted_pass")
 
 func _on_clearance() -> void:
     if pending_ball_contact_time > 0.0 or player.global_position.distance_to(ball.global_position) > 2.15:
@@ -996,6 +1017,7 @@ func _on_clearance() -> void:
     if not _queue_ball_contact(clear_direction * 10.0 + Vector3.UP * 1.8, 0.20, "BOLA DISAPU JAUH", TarkamAnimationDriver.Motion.SHOOT):
         return
     audio_manager.play_cue("kick")
+    _announce_commentary("clearance")
     if is_instance_valid(player_animation):
         player_animation.play_action(TarkamAnimationDriver.Motion.SHOOT, 0.5, 0.20)
 
@@ -1045,6 +1067,7 @@ func _on_shoot_charge_up() -> void:
     game_message = "TEMBAKAN • POWER %d%%" % roundi(charge * 100.0)
     match_stats["shots"] = int(match_stats.get("shots", 0)) + 1
     audio_manager.play_cue("kick")
+    _announce_commentary("shot")
     if is_instance_valid(player_animation):
         # Ball contact is queued 0.20 s after input. Keep the action window at
         # 0.50 s so the authored strike reaches its 40% contact peak for every
@@ -1283,6 +1306,7 @@ func _execute_tackle(sliding: bool) -> void:
         return
     tackle_cooldown = 1.15 if sliding else 0.82
     audio_manager.play_cue("tackle")
+    _announce_commentary("tackle")
 
 func _on_skill_pressed() -> void:
     if not is_instance_valid(player_skills) or not is_instance_valid(skill_select):
@@ -1298,6 +1322,7 @@ func _on_skill_pressed() -> void:
         if player_skills.request_skill(str(skills[skill_select.selected]["id"])):
             match_stats["skills"] = int(match_stats.get("skills", 0)) + 1
             audio_manager.play_cue("skill")
+            _announce_commentary("skill")
 
 func _queue_ball_contact(impulse: Vector3, delay: float, label: String, action: int) -> bool:
     if keeper_ball_carrier != null or not is_instance_valid(ball) or pending_ball_contact_time > 0.0 or not pending_ai_contacts.is_empty():
@@ -1587,6 +1612,7 @@ func _on_pass():
     audio_manager.play_cue("kick")
     if is_instance_valid(player_animation):
         player_animation.play_action(TarkamAnimationDriver.Motion.PASS, 0.42, 0.18)
+    _announce_commentary("pass")
 
 func _reset_match_stats() -> void:
     match_stats = {"shots": 0, "passes": 0, "tackles": 0, "skills": 0}
@@ -2195,6 +2221,7 @@ func check_goal():
                 away_score += 1
                 match_flow.register_goal(false)
             audio_manager.play_cue("goal")
+            _announce_commentary("goal", true)
             update_score()
             game_message = "GOL!"
             _reset_for_kickoff(not home_scored)
@@ -2313,6 +2340,17 @@ func _start_restart(kind: String, awarded_home: bool, location: Vector3) -> void
     restart_team_home = awarded_home
     if audio_manager != null:
         audio_manager.play_restart_cue(kind)
+    var commentary_event := "throw_in"
+    match kind:
+        "TENDANGAN SUDUT":
+            commentary_event = "corner"
+        "TENDANGAN GAWANG":
+            commentary_event = "goal_kick"
+        "LEMPARAN KE DALAM":
+            commentary_event = "throw_in"
+        "KICK OFF":
+            commentary_event = "kickoff"
+    _announce_commentary(commentary_event)
     restart_countdown = 2.6
     _set_match_controls_enabled(false)
     if match_flow != null:
@@ -2576,8 +2614,10 @@ func _apply_team_appearance(team_data: TeamData) -> void:
 func _on_match_phase_changed(phase: String) -> void:
     if phase == "FIRST_HALF":
         game_message = "KICK OFF"
+        _announce_commentary("kickoff", true)
     elif phase == "HALF_TIME":
         audio_manager.play_cue("whistle")
+        _announce_commentary("halftime", true)
         move_axis = Vector2.ZERO
         _clear_control_holds()
         set_physics_process(false)
@@ -2586,12 +2626,14 @@ func _on_match_phase_changed(phase: String) -> void:
         game_message = "ISTIRAHAT BABAK PERTAMA"
     elif phase == "SECOND_HALF":
         halftime_button.visible = false
+        _announce_commentary("second_half", true)
         _switch_ends_for_second_half()
         set_physics_process(true)
         _reset_for_kickoff(false)
         game_message = "BABAK KEDUA"
     elif phase == "FULL_TIME":
         audio_manager.play_cue("whistle")
+        _announce_commentary("full_time", true)
         move_axis = Vector2.ZERO
         _clear_control_holds()
         set_physics_process(false)
@@ -2733,8 +2775,21 @@ func _resume_match() -> void:
 func _begin_second_half() -> void:
     match_flow.begin_second_half()
 
+func _announce_commentary(event_name: String, urgent: bool = false) -> void:
+    if not is_instance_valid(commentary_manager):
+        return
+    var line := commentary_manager.announce_event(event_name, urgent)
+    if not line.is_empty() and is_instance_valid(commentary_label):
+        commentary_label.text = line
+        commentary_label.visible = true
+        commentary_time_left = 3.8
+
 func _process(delta: float) -> void:
     tackle_cooldown = maxf(0.0, tackle_cooldown - delta)
+    if commentary_time_left > 0.0:
+        commentary_time_left = maxf(0.0, commentary_time_left - delta)
+        if commentary_time_left <= 0.0 and is_instance_valid(commentary_label):
+            commentary_label.visible = false
     header_cooldown = maxf(0.0, header_cooldown - delta)
     if is_instance_valid(clock_label) and match_flow != null:
         clock_label.text = match_flow.get_clock_text()
