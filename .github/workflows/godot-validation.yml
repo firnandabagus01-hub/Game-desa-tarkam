@@ -118,6 +118,15 @@ jobs:
             exit 1
           fi
 
+      - name: Test match commentary event coverage and cooldowns
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --audio-driver Dummy --path . --script tests/test_commentary_manager.gd 2>&1 | tee /tmp/godot-commentary-tests.log
+          if ! grep -F "PASS: commentary covers match events, ignores unknown events, and prevents repeated lines." /tmp/godot-commentary-tests.log; then
+            exit 1
+          fi
+
       - name: Verify every configured player model is packaged and skinned
         shell: bash
         run: |
