@@ -123,7 +123,7 @@ jobs:
         run: |
           set -o pipefail
           godot --headless --audio-driver Dummy --path . --script tests/test_commentary_manager.gd 2>&1 | tee /tmp/godot-commentary-tests.log
-          if ! grep -F "PASS: commentary covers match events, ignores unknown events, and prevents repeated lines." /tmp/godot-commentary-tests.log; then
+          if ! grep -F "PASS: commentary event coverage, signal delivery, unknown-event filtering, and cooldown rules." /tmp/godot-commentary-tests.log; then
             exit 1
           fi
 
