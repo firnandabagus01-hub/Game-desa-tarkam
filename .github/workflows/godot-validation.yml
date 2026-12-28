@@ -163,6 +163,15 @@ jobs:
             exit 1
           fi
 
+      - name: Run player stamina regression tests
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --script tests/test_stamina_system.gd 2>&1 | tee /tmp/godot-stamina-tests.log
+          if ! grep -F "PASS: sprint drains stamina, ball-carry sprint costs more, and rest/movement recover at distinct rates." /tmp/godot-stamina-tests.log; then
+            exit 1
+          fi
+
       - name: Run team tactical role regression tests
         shell: bash
         run: |
